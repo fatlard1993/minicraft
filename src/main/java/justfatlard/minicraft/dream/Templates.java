@@ -81,7 +81,12 @@ final class Templates {
 
 	/** A miniature of one of the game's own pieces, or null if none of those tried would fit. */
 	static ItemStack dream(MinecraftServer server, Random random) {
-		List<List<Identifier>> all = families(server);
+		return dream(server, random, family -> true);
+	}
+
+	/** As {@link #dream(MinecraftServer, Random)}, from the families {@code fits} accepts by name ("village/plains", "fossil", "a-mod:dream"). */
+	static ItemStack dream(MinecraftServer server, Random random, java.util.function.Predicate<String> fits) {
+		List<List<Identifier>> all = families(server).stream().filter(list -> fits.test(family(list.getFirst()))).toList();
 		if (all.isEmpty()) return null;
 		for (int i = 0; i < TRIES; i++) {
 			List<Identifier> family = all.get(random.nextInt(all.size()));
@@ -93,6 +98,15 @@ final class Templates {
 			return stack;
 		}
 		return null;
+	}
+
+	/** The template named, as a miniature, or null if it does not fit or cannot be read. */
+	static ItemStack piece(MinecraftServer server, Identifier name, Random random) {
+		Optional<Shape> shape = shape(server, name);
+		if (shape.isEmpty()) return null;
+		ItemStack stack = Looks.plain(cut(shape.get(), random)).toItem();
+		stack.set(DataComponents.CUSTOM_NAME, Component.literal("The " + Reveries.mood(random) + " " + title(name)));
+		return stack;
 	}
 
 	private static synchronized List<List<Identifier>> families(MinecraftServer server) {
@@ -190,6 +204,11 @@ final class Templates {
 			states.add(state);
 			places.add((y * Miniature.MAX_SIZE + z) * Miniature.MAX_SIZE + x);
 			distinct.add(state);
+		}
+		if (states.isEmpty() && !placed.isEmpty()) {
+			// Blocks listed and none read: a palette in a form this game does not know, such as the
+			// "Name"/"Properties" keys older versions wrote, which read as air.
+			LOG.warn("Structure template {} read as empty: its palette may be in an older form", name);
 		}
 		if (states.size() < MIN_FILLED_CELLS || distinct.size() > Miniature.MAX_STATES) return null;
 		return new Shape(sx, sy, sz, states.toArray(BlockState[]::new), places.stream().mapToInt(Integer::intValue).toArray());

@@ -40,6 +40,17 @@ public final class Dreams implements FabricClientGameTest {
 			connection.waitForChunksRender();
 			server.runCommand("gamemode survival @a");
 			server.runCommand("difficulty peaceful");
+			// Server settings are an operator's to change; /op is a dedicated server's command, so straight to the list.
+			server.runOnServer(s -> s.getPlayerList().op(connection.getServerPlayer().nameAndId()));
+			// A settings command refused for want of op says so only in chat: checked here instead of found later.
+			check(server.computeOnServer(s -> s.getPlayerList().isOp(connection.getServerPlayer().nameAndId())),
+				"the test player is not an operator, so its server settings commands would be refused");
+
+			// Another mod's maker shares the draw.
+			server.runOnServer(s -> justfatlard.minicraft.dream.DreamMiniatures.register(
+				net.minecraft.resources.Identifier.fromNamespaceAndPath("minicraft-gametest", "golden_bar"), 1,
+				random -> new justfatlard.minicraft.dream.DreamMiniatures.Made(justfatlard.minicraft.dream.DreamMiniatures.sketch(random,
+					cells -> cells.box(1, 0, 3, 6, 1, 4, net.minecraft.world.level.block.Blocks.GOLD_BLOCK.defaultBlockState())), "Golden Bar")));
 
 			// Many made, every one a miniature, not all of them a full block's cut.
 			Set<Integer> cuts = server.computeOnServer(s -> {
@@ -67,6 +78,10 @@ public final class Dreams implements FabricClientGameTest {
 				return left;
 			});
 			check(missing.isEmpty(), "never made: " + missing);
+			check(server.computeOnServer(s -> {
+				for (int seed = 0; seed < 4000; seed++) if (Reveries.made(new Random(seed)).getHoverName().getString().endsWith(" Golden Bar")) return true;
+				return false;
+			}), "another mod's registered maker was never drawn");
 
 			// The dream's own draw mixes in the game's structure pieces: names no made piece has.
 			Set<String> fromTheGame = server.computeOnServer(s -> {
@@ -83,6 +98,93 @@ public final class Dreams implements FabricClientGameTest {
 			});
 			System.out.println("[minicraft dreams] the game's pieces dreamt: " + fromTheGame);
 			check(fromTheGame.size() >= 10, "too few of the game's own pieces were dreamt: " + fromTheGame);
+
+			// With structure miniatures on, a village generated now has miniatures standing in it.
+			server.runCommand("execute as @p run pandorical settings minicraft-justfatlard structureMiniatures true");
+			server.runCommand("execute as @p run pandorical settings minicraft-justfatlard structureMiniatureChance 100");
+			BlockPos village = server.computeOnServer(s -> {
+				var overworld = s.overworld();
+				var holders = overworld.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
+				var plains = net.minecraft.core.HolderSet.direct(holders.getOrThrow(net.minecraft.resources.ResourceKey.create(
+					net.minecraft.core.registries.Registries.STRUCTURE, net.minecraft.resources.Identifier.withDefaultNamespace("village_plains"))),
+					holders.getOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.STRUCTURE,
+						net.minecraft.resources.Identifier.withDefaultNamespace("village_taiga"))),
+					holders.getOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.STRUCTURE,
+						net.minecraft.resources.Identifier.withDefaultNamespace("village_desert"))));
+				var found = overworld.getChunkSource().getGenerator().findNearestMapStructure(overworld, plains, new BlockPos(4000, 64, 4000), 200, true);
+				return found == null ? null : found.getFirst();
+			});
+			check(village != null, "no unexplored village to find");
+			int standing = server.computeOnServer(s -> {
+				var overworld = s.overworld();
+				for (int dx = -4; dx <= 4; dx++) for (int dz = -4; dz <= 4; dz++) overworld.getChunk((village.getX() >> 4) + dx, (village.getZ() >> 4) + dz);
+				return 0;
+			});
+			context.waitTicks(10);
+			standing = server.computeOnServer(s -> {
+				int count = 0;
+				for (int dx = -4; dx <= 4; dx++) for (int dz = -4; dz <= 4; dz++) {
+					for (var entity : s.overworld().getChunk((village.getX() >> 4) + dx, (village.getZ() >> 4) + dz).getBlockEntities().values()) {
+						if (entity instanceof MiniatureBlockEntity) count++;
+					}
+				}
+				return count;
+			});
+			System.out.println("[minicraft dreams] miniatures standing in the village at " + village + ": " + standing);
+			check(standing > 0, "a village generated with structure miniatures on has none standing in it");
+			server.runCommand("execute as @p run pandorical settings minicraft-justfatlard structureMiniatures false");
+
+			// Another mod's structure stands miniatures at its chosen spots: its own model in a bottle, one of
+			// its templates, a kind of piece. Asked for before the chunk there is even loaded, placed once it is,
+			// and a spot something already fills is left as it is.
+			BlockPos far = new BlockPos(-6000, 200, -6000);
+			BlockPos bottle = far, cairn = far.east(2), furniture = far.east(4), taken = far.east(6), walled = far.east(8);
+			server.runOnServer(s -> {
+				var overworld = s.overworld();
+				net.minecraft.world.level.block.state.BlockState[][][] model = new net.minecraft.world.level.block.state.BlockState[20][6][3];
+				for (int x = 0; x < 20; x++) for (int y = 0; y < 3; y++) for (int z = 0; z < 3; z++) {
+					model[x][y][z] = net.minecraft.world.level.block.Blocks.DARK_OAK_PLANKS.defaultBlockState();
+				}
+				for (int y = 3; y < 6; y++) model[10][y][1] = net.minecraft.world.level.block.Blocks.SPRUCE_LOG.defaultBlockState();
+				justfatlard.minicraft.dream.DreamMiniatures.standAt(overworld, bottle, model, "Test Ship in a Bottle", "bottle");
+				justfatlard.minicraft.dream.DreamMiniatures.standAt(overworld, cairn, "template:minicraft-gametest:structure/dream/golden_cairn.nbt");
+				justfatlard.minicraft.dream.DreamMiniatures.standAt(overworld, furniture, "FURNITURE");
+				justfatlard.minicraft.dream.DreamMiniatures.standAt(overworld, taken, "HOARD");
+				// A castle-sized shell of one-block walls: shrunk seven to one, its walls must still show.
+				net.minecraft.world.level.block.state.BlockState[][][] keep = new net.minecraft.world.level.block.state.BlockState[100][20][100];
+				for (int x = 0; x < 100; x++) for (int y = 0; y < 20; y++) for (int z = 0; z < 100; z++) {
+					if (x == 0 || x == 99 || z == 0 || z == 99 || y == 0) keep[x][y][z] = net.minecraft.world.level.block.Blocks.STONE_BRICKS.defaultBlockState();
+				}
+				justfatlard.minicraft.dream.DreamMiniatures.standAt(overworld, walled, keep, "Test Keep", "plinth");
+			});
+			context.waitTicks(5);
+			server.runOnServer(s -> {
+				s.overworld().getChunk(far.getX() >> 4, far.getZ() >> 4);
+				s.overworld().setBlockAndUpdate(taken, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+			});
+			context.waitTicks(10);
+			java.util.function.Function<BlockPos, String> standingAt = at -> server.computeOnServer(s ->
+				s.overworld().getBlockEntity(at) instanceof MiniatureBlockEntity placed ? placed.name().getString() : null);
+			String bottled = standingAt.apply(bottle), cairned = standingAt.apply(cairn), furnished = standingAt.apply(furniture);
+			System.out.println("[minicraft dreams] stood by another mod: " + bottled + " / " + cairned + " / " + furnished);
+			check(bottled != null && bottled.endsWith(" Test Ship in a Bottle"), "a model asked for was not stood, or misnamed: " + bottled);
+			check(server.computeOnServer(s -> s.overworld().getBlockEntity(bottle) instanceof MiniatureBlockEntity placed
+				&& placed.miniature().n() == 16), "a model in a bottle is not a whole block's cut");
+			check(cairned != null && cairned.endsWith(" Golden Cairn"), "a template asked for was not stood, or misnamed: " + cairned);
+			check(furnished != null && List.of("Chair", "Table", "Bed", "Bookcase", "Dresser").stream().anyMatch(furnished::endsWith),
+				"a kind of piece asked for was not stood, or was not that kind: " + furnished);
+			check(server.computeOnServer(s -> s.overworld().getBlockState(taken).is(net.minecraft.world.level.block.Blocks.STONE)),
+				"a spot already filled was not left alone");
+			// Its walls and floor whole, not just the corners where two planes happen to fill a cell between them.
+			int brickCells = server.computeOnServer(s -> {
+				if (!(s.overworld().getBlockEntity(walled) instanceof MiniatureBlockEntity placed)) return 0;
+				Miniature keepMiniature = placed.miniature();
+				int brick = keepMiniature.palette().indexOf(net.minecraft.world.level.block.Blocks.STONE_BRICKS.defaultBlockState()) + 1;
+				int count = 0;
+				for (byte cell : keepMiniature.cells()) if (brick > 0 && cell == brick) count++;
+				return count;
+			});
+			check(brickCells >= 60, "a big model of thin walls kept only " + brickCells + " cells of its walls and floor");
 
 			// A pedestal fills its block, so a head set on it sits on its top, and says so.
 			server.runOnServer(s -> {
@@ -123,6 +225,9 @@ public final class Dreams implements FabricClientGameTest {
 			check(server.computeOnServer(s -> Dreaming.isDream(connection.getServerPlayer().level())), "sleeping did not lead into the dream");
 			check(server.computeOnServer(s -> DreamVisit.dreaming(connection.getServerPlayer())), "the dreamer has no visit");
 			check(server.computeOnServer(s -> empty(connection.getServerPlayer())), "the dreamer brought something into the dream");
+			// As they lay down, by the dream's own record: the world is peaceful, which heals and feeds them as they fall asleep.
+			float laidHealth = server.computeOnServer(s -> DreamVisit.of(connection.getServerPlayer()).health());
+			int laidFood = server.computeOnServer(s -> DreamVisit.of(connection.getServerPlayer()).food());
 
 			// Whatever comes to life there is a jeb_ sheep, and cannot be hurt. The dream has sheep of
 			// its own about, and chunks still loading bring more a tick after they arrive: settled first.
@@ -131,12 +236,13 @@ public final class Dreams implements FabricClientGameTest {
 				sheep -> sheep.getCustomName() != null && "jeb_".equals(sheep.getCustomName().getString()) && sheep.isInvulnerable()).size());
 			context.waitTicks(40);
 			int before = jebs.get();
-			server.runCommand("execute as @p at @s run summon minecraft:zombie ~2 ~ ~");
+			// A villager rather than a zombie: the world is peaceful for sleeping, which would just remove a zombie.
+			server.runCommand("execute as @p at @s run summon minecraft:villager ~2 ~ ~");
 			context.waitTicks(3);
-			check(server.computeOnServer(s -> connection.getServerPlayer().level().getEntitiesOfClass(net.minecraft.world.entity.monster.zombie.Zombie.class,
-				connection.getServerPlayer().getBoundingBox().inflate(8)).isEmpty()), "a zombie lives in the dream");
+			check(server.computeOnServer(s -> connection.getServerPlayer().level().getEntitiesOfClass(net.minecraft.world.entity.npc.villager.Villager.class,
+				connection.getServerPlayer().getBoundingBox().inflate(8)).isEmpty()), "a villager lives in the dream");
 			int after = jebs.get();
-			check(after == before + 1, "the zombie did not become an untouchable jeb_ sheep: " + before + " before, " + after + " after");
+			check(after == before + 1, "the villager did not become an untouchable jeb_ sheep: " + before + " before, " + after + " after");
 
 			// The dream's structures are there to be found, on its own biomes (the world must generate structures at all).
 			String[] wonders = {"dream_village_plains", "dream_village_desert", "dream_village_savanna", "dream_village_snowy", "dream_village_taiga",
@@ -163,8 +269,11 @@ public final class Dreams implements FabricClientGameTest {
 			check(server.computeOnServer(s -> count(connection.getServerPlayer(), Items.STONE)) == 5, "the stone did not come home");
 			check(server.computeOnServer(s -> count(connection.getServerPlayer(), Main.MINIATURE_ITEM)) == 1, "the miniature found did not come home");
 			check(server.computeOnServer(s -> count(connection.getServerPlayer(), Items.DIRT)) == 0, "dream dirt came home");
-			check(server.computeOnServer(s -> connection.getServerPlayer().getHealth()) == 10F, "waking did not bring back the health they lay down with");
-			check(server.computeOnServer(s -> connection.getServerPlayer().getFoodData().getFoodLevel()) == 15, "waking did not bring back the hunger they lay down with");
+			// Within a point: peaceful keeps healing and feeding between the wake and this look.
+			float wokeHealth = server.computeOnServer(s -> connection.getServerPlayer().getHealth());
+			int wokeFood = server.computeOnServer(s -> connection.getServerPlayer().getFoodData().getFoodLevel());
+			check(Math.abs(wokeHealth - laidHealth) <= 1F, "waking did not bring back the health they lay down with: " + laidHealth + " laid, " + wokeHealth + " woke");
+			check(Math.abs(wokeFood - laidFood) <= 1, "waking did not bring back the hunger they lay down with: " + laidFood + " laid, " + wokeFood + " woke");
 
 			// Laid back in bed is no new night, and nor is getting up and lying down again: one roll a night.
 			context.waitTicks(100);
@@ -179,11 +288,17 @@ public final class Dreams implements FabricClientGameTest {
 
 			// A death in the dream is a waking, with the health they lay down with.
 			check(server.computeOnServer(s -> Dreaming.fallIntoDream(connection.getServerPlayer())), "no landing to fall into the dream at");
-			server.runCommand("kill @p");
+			// Settled in first: a player just through a dimension change cannot be hurt until their client catches up.
+			context.waitTicks(80);
+			float beforeDying = server.computeOnServer(s -> DreamVisit.of(connection.getServerPlayer()).health());
+			// Killed where they are: a selector run from the server looks only in the overworld.
+			server.runOnServer(s -> connection.getServerPlayer().kill((net.minecraft.server.level.ServerLevel) connection.getServerPlayer().level()));
 			context.waitTicks(2);
 			check(server.computeOnServer(s -> connection.getServerPlayer().isAlive()
 				&& connection.getServerPlayer().level().dimension().equals(Level.OVERWORLD)), "dying in the dream did not wake them");
-			check(server.computeOnServer(s -> connection.getServerPlayer().getHealth()) == 10F, "dying in the dream changed their health");
+			float afterDying = server.computeOnServer(s -> connection.getServerPlayer().getHealth());
+			check(Math.abs(afterDying - beforeDying) <= 1F, "dying in the dream changed their health: " + beforeDying + " before, " + afterDying + " after");
+			check(fromTheGame.stream().anyMatch(name -> name.endsWith(" Golden Cairn")), "a mod's own structure/dream template was never dreamt: " + fromTheGame);
 		}
 	}
 

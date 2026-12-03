@@ -69,6 +69,9 @@ public final class Dreaming {
 	private static SettingsApi.Setting<Integer> growth;
 	private static SettingsApi.Setting<Integer> rarity;
 	private static SettingsApi.Setting<Integer> prizeChance;
+	private static SettingsApi.Setting<Boolean> structureMiniatures;
+	private static SettingsApi.Setting<Integer> structureMiniatureChance;
+	private static SettingsApi.Setting<Integer> villageChestMiniatureChance;
 
 	/** Players lying down who will dream once they are asleep enough. */
 	private static final Set<UUID> willDream = new HashSet<>();
@@ -92,6 +95,15 @@ public final class Dreaming {
 		prizeChance = group.number("dreamChestPrizeChance", "Loot chests that hold a miniature", 0, 100, 1, DEFAULT_PRIZE_CHANCE)
 			.describe("Per cent; the rest are simply gone. Holds for land dreamt after the change")
 			.shownWhen(enabled, true);
+
+		structureMiniatures = group.toggle("structureMiniatures", "Miniatures in structures", false)
+			.describe("Now and then a miniature stands inside a village house, a temple, a wreck or a ruin, fitting the place. Holds for land generated after the change");
+		structureMiniatureChance = group.number("structureMiniatureChance", "Structure pieces holding one", 1, 100, 1, 6)
+			.describe("Per cent of the rooms and pieces of a structure with a miniature standing somewhere in them")
+			.shownWhen(structureMiniatures, true);
+		villageChestMiniatureChance = group.number("villageChestMiniatureChance", "Village chests that are a miniature", 0, 100, 1, 15)
+			.describe("Per cent of a village's loot chests that are a miniature instead")
+			.shownWhen(structureMiniatures, true);
 
 		EntitySleepEvents.START_SLEEPING.register((entity, bed) -> {
 			if (entity instanceof ServerPlayer player) lieDown(player);
@@ -133,6 +145,7 @@ public final class Dreaming {
 		});
 		Hiding.register();
 		Templates.register();
+		Findings.register();
 	}
 
 	/** One chunk in how many holds a loose miniature. */
@@ -143,6 +156,18 @@ public final class Dreaming {
 	/** Per cent of loot chests that are a miniature. */
 	static int prizeChance(MinecraftServer server) {
 		return prizeChance.get(server);
+	}
+
+	static boolean structureMiniatures(MinecraftServer server) {
+		return structureMiniatures.get(server);
+	}
+
+	static int structureMiniatureChance(MinecraftServer server) {
+		return structureMiniatureChance.get(server);
+	}
+
+	static int villageChestMiniatureChance(MinecraftServer server) {
+		return villageChestMiniatureChance.get(server);
 	}
 
 	public static boolean isDream(Level level) {
