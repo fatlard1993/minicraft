@@ -62,7 +62,7 @@ public final class Reveries {
 	/** A design and its name. */
 	record Piece(String name, Shaper shaper) {}
 
-	private enum Kind {
+	enum Kind {
 		COTTAGE(Reveries::cottage, "Cottage", "Cabin", "Hut"),
 		TOWER(Reveries::tower, "Tower", "Spire", "Lookout"),
 		TREE((cells, random) -> tree(cells, random, 3, 3, 0), "Tree", "Grove", "Bough"),
@@ -140,6 +140,13 @@ public final class Reveries {
 		return make(stirred(seeded));
 	}
 
+	/** A new one made here, of one of {@code kinds}. */
+	static ItemStack made(Random seeded, java.util.Set<Kind> kinds) {
+		Random random = stirred(seeded);
+		List<Design> fitting = DESIGNS.stream().filter(design -> kinds.contains(design.kind())).toList();
+		return fitting.isEmpty() ? make(random) : finish(fitting.get(random.nextInt(fitting.size())), random);
+	}
+
 	static String mood(Random random) {
 		return pick(random, MOODS);
 	}
@@ -167,7 +174,10 @@ public final class Reveries {
 			}
 			drawn = random.nextInt(DESIGNS.size());
 		}
-		Design design = DESIGNS.get(drawn);
+		return finish(DESIGNS.get(drawn), random);
+	}
+
+	private static ItemStack finish(Design design, Random random) {
 		Kind kind = design.kind();
 		Cells cells = new Cells(kind.cut != ANY_CUT ? kind.cut : cut(random));
 		design.piece().shaper().shape(cells, random);
