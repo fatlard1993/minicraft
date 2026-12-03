@@ -3,6 +3,17 @@
 		"Build at full size, keep it as one block."
 	],
 	"versions": {
+		"0.4.0": [
+			"Sleeping can lead into a dream: floating islands under a lavender sky, crowded with villages, outposts, shipwrecks, end cities and more.",
+			"The dream hides miniatures nobody built, no two alike: furniture, lamps, airships, lighthouses, creatures, skulls, hoards, a moon on a stand and many more, and the game's own houses, tents and ruins shrunk to fit a block. Some stand where the structures' loot chests would be; others stand loose on the islands.",
+			"A pedestal from the dream takes a head of your own on top, for a bust.",
+			"You arrive with nothing, and nothing in the dream can be taken but its miniatures; nothing lives there but untouchable jeb_ sheep. Wake with U or /wake, or by falling: you wake with your own pack, the miniatures you found, and the health you lay down with.",
+			"Alone on the server, the night waits for you to wake; with others on, dawn comes without you.",
+			"Off until an op turns Dreams on in the server settings, where the chance, how much it grows each dreamless night, and how many miniatures there are can be set.",
+			"With Miniatures in structures turned on, the world's own structures hold miniatures too, standing inside them and fitting the place: furniture in a village house, a hoard in a temple, bones in an ancient city. A village's loot chest is sometimes a miniature instead.",
+			"Other mods can add miniatures of their own to the dream, and stand them in structures they generate, such as a ship in a bottle or a model of a castle.",
+			"Needs Pandorical 15.42 or later."
+		],
 		"0.3.0": [
 			"A PvP Dimensions demo: build a miniature at a bench on a flat field, stepping into the workshop and back as you would anywhere. The demo waits while you build, and if it ends while you are in the box you are brought out first, with only your own things coming home.",
 			"Needs Pandorical 15.39 or later."
