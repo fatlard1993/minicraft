@@ -87,6 +87,31 @@ Sneak and right-click a placed miniature with an empty hand. A dialog lists what
 - **Nothing in the workshop moves material on its own.** Nothing ever drops there, nothing grows or melts, and the box's floor cannot be broken.
 - **No stepping in from a PvP Dimensions game or the Learning Blocks classroom.** Each of those keeps your own things aside the way the workshop does, and the two would hand back each other's. A bench there says "Not from here: leave this world first"; step out to the ordinary world and the bench takes you in. A PvP Dimensions demo is the exception (below).
 
+## Dreams
+
+Sometimes a night's sleep goes somewhere. Once you are well asleep you may wake in the dream: floating islands of blossom, meadow, flowers, mushrooms and birch under a lavender sky, crowded with the world's structures and hiding miniatures nobody built.
+
+- **You arrive with nothing.** Your pack is put aside, all of it, and you can see in the dark there. Everyone lands on one of a handful of the same islands, night after night, so the dream fills in around them and you may find another dreamer's trail.
+- **The dream is crowded.** Villages of every kind, pillager outposts, shipwrecks run aground in the sky, end cities, igloos, pyramids, temples, witch huts, ruined portals, trail ruins, camps and the odd mansion, packed close enough to grow through one another. Their traps still work.
+- **Hunt the miniatures.** Where a structure would keep a loot chest or barrel, there is sometimes a miniature instead; the others are simply gone. More stand loose about the islands, one in every couple of dozen chunks where there is land for it. Break one to carry it.
+- **What you might find.** Cottages, towers, trees, toadstools, islets and ruined arches; statues and framed scenes on easels; furniture, dishes, lamps, candelabras and glowing gardens; orreries, hourglasses, floating crystals, music boxes and telescopes; airships, balloons, rowboats, minecarts and windmills; lighthouses, wells, market stalls, bridges, campfires and greenhouses; skulls, skeletons and fossils; hoards of gold and gems; snails, moths and stranger creatures; a moon on a stand, a raincloud, a stair to nowhere, a house upside down. No two are alike, and not all fill their block. Others are the game's own pieces shrunk down: village houses, tents, fossils, igloos, wells, ruined portals and sunken ruins, read from the structures your server has, a data pack's included.
+- **Pedestals** always fill their block: set any head on one for a bust.
+- **Nothing else can be taken.** You break nothing but miniatures, open nothing and strike nothing. Nothing lives in the dream but sheep named jeb_; whatever else would, the villagers and pillagers that come with its structures included, is a rainbow sheep instead, and none of them can be hurt.
+- **Wake** with U (Pandorical's "Wake from a dream", rebindable in your controls), or by typing `/wake`. A fall from the islands wakes you too, as does any blow that would kill you. You wake with your own pack, the miniatures you found, and the health and hunger you lay down with: a dream can neither hurt nor heal you. The miniatures are ordinary ones: place them, name them at a bench, copy them, break them down.
+- **The dream stays.** A miniature taken is gone for whoever comes next, and the islands are there to wander again another night.
+
+If it is still dark when you wake, you are laid back in your bed. Alone on the server, the night waits for you, so you wake into it and the morning comes. With anyone else on, you never hold the night back: dawn comes without you, and you wake beside your bed in daylight.
+
+Dreams are off until an op turns them on, under Minicraft in Pandorical's server settings (`/pandorical settings`):
+
+- `dreams` (off): whether sleeping can lead into the dream.
+- `dreamChance` (10): the chance, in per cent, each night a player sleeps in the overworld.
+- `dreamChanceGrowth` (5): per cent added to that player's chance for every night they sleep without a dream, until they dream. At the defaults, a player who has not dreamed in eighteen nights is sure to.
+- `dreamChestPrizeChance` (35): per cent of the structures' loot chests and barrels that hold a miniature; the rest are gone.
+- `dreamMiniatureRarity` (24): one chunk of the dream in this many holds a loose miniature, where there is land for it. Higher is rarer.
+
+The last two apply to the dream as it is first explored; what is already there stays. A player is rolled for once a night, however often they get up and lie down again. The very first dream on a server can take a moment while its landing islands are found.
+
 ## Demo
 
 With [PvP Dimensions](https://github.com/fatlard1993/pvp-dimensions) 1.13 or later on the server, Minicraft has a demo: a flat field and a kit with two benches and blocks to build with. From the demo, a bench takes you into the workshop as it would anywhere else. The demo waits while you build, and the eye of ender brings you back to it holding the demo's kit. If the demo ends while you are in the box, you are brought out first, and only your own things come home. It counts as played once you hold a miniature you made there. Benches left in it are cleared away with it, along with whatever was loaded or built at them.
@@ -110,7 +135,7 @@ With [PvP Dimensions](https://github.com/fatlard1993/pvp-dimensions) 1.13 or lat
 
 ## Players Without A Mod
 
-**Pandorical is required on the server and on every player's client**, version 15.39 or later. A Pandorical client draws a miniature as one object at its true scale and stands on its exact shape, and a slab miniature at its half; carried, its item shows its own build. A Pandorical client older than 15.30 shows every miniature item as the same little cottage. A client without Pandorical sees a placed miniature drawn with block displays and collides with a full block.
+**Pandorical is required on the server and on every player's client**, version 15.42 or later. A Pandorical client draws a miniature as one object at its true scale and stands on its exact shape, and a slab miniature at its half; carried, its item shows its own build. A Pandorical client older than 15.30 shows every miniature item as the same little cottage. A client without Pandorical sees a placed miniature drawn with block displays and collides with a full block.
 
 ## Block Tip
 

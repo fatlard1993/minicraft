@@ -1,0 +1,14 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 48151623,
+    "separation": 2,
+    "spacing": 5
+  },
+  "structures": [
+    {
+      "structure": "minicraft-justfatlard:dream_village_plains",
+      "weight": 1
+    }
+  ]
+}

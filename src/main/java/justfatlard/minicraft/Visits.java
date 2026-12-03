@@ -88,6 +88,7 @@ public final class Visits {
 		if (project == null || workshop == null || player.isSpectator()) return false;
 		if (project.n() == 0) return tell(player, "minicraft-justfatlard.enter.no_size", "Choose a size first.");
 		if (Session.of(player) != null) return tell(player, "minicraft-justfatlard.enter.already", "You are already in a workshop.");
+		if (justfatlard.minicraft.dream.DreamVisit.dreaming(player)) return tell(player, "minicraft-justfatlard.enter.dreaming", "Not from a dream.");
 		if (HELD_ELSEWHERE.contains(player.level().dimension().identifier().getNamespace())
 				&& !justfatlard.pandorical.api.PandoricalApi.sideTrips().mayStepAside(player)) {
 			return tell(player, "minicraft-justfatlard.enter.held", "Not from here: leave this world first.");
@@ -97,10 +98,7 @@ public final class Visits {
 		}
 
 		player.stopRiding();
-		// Anything on the cursor or in the little crafting grid back into the pack first, so it is
-		// put aside with the rest rather than turning up in the workshop and being cleared away.
-		if (player.containerMenu != player.inventoryMenu) player.closeContainer();
-		player.inventoryMenu.removed(player);
+		Session.gatherIntoPack(player);
 		Session.set(player, new Session(plot, Session.Home.of(player), Session.stashOf(player),
 			player.gameMode().getName(), player.getAbilities().mayfly));
 		ledger.arrive(plot, player.getUUID(), player.getName().getString());
@@ -147,29 +145,8 @@ public final class Visits {
 
 		// Windows held anywhere but the pack go too: on the cursor, in the little crafting grid, or
 		// in a crafting table, stonecutter or anvil built in the box, any of which the game would
-		// otherwise hand back to the restored pack as its screen closed. Closed first, so what it
-		// hands back comes to the workshop pack, and is cleared with it.
-		if (player.containerMenu != player.inventoryMenu) player.closeContainer();
-		player.inventoryMenu.setCarried(ItemStack.EMPTY);
-		player.inventoryMenu.getCraftSlots().clearContent();
-		Inventory inventory = player.getInventory();
-		inventory.clearContent();
-		for (Session.Slot slot : session.stash()) {
-			ItemStack stack = slot.stack().copy();
-			if (slot.slot() >= 0 && slot.slot() < inventory.getContainerSize() && inventory.getItem(slot.slot()).isEmpty()) {
-				inventory.setItem(slot.slot(), stack);
-			} else if (!inventory.add(stack)) {
-				player.drop(stack, false, net.minecraft.util.Prediction.SERVER_ONLY);
-			}
-		}
-
-		GameType before = GameType.byName(session.gameMode(), GameType.SURVIVAL);
-		if (player.gameMode() != before) player.setGameMode(before);
-		if (!player.gameMode().isCreative() && !player.isSpectator()) {
-			player.getAbilities().mayfly = session.mayFly();
-			if (!session.mayFly()) player.getAbilities().flying = false;
-			player.onUpdateAbilities();
-		}
+		// otherwise hand back to the restored pack as its screen closed.
+		Session.handBack(player, session.stash(), session.gameMode(), session.mayFly(), true);
 		unequip(player);
 		Session.set(player, null);
 		player.containerMenu.broadcastChanges();

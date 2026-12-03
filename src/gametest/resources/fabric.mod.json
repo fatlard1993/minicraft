@@ -15,7 +15,8 @@
 			"justfatlard.minicraft.gametest.StaysInTheBox",
 			"justfatlard.minicraft.gametest.BreakingDown",
 			"justfatlard.minicraft.gametest.LitOnAServer",
-			"justfatlard.minicraft.gametest.FromADemo"
+			"justfatlard.minicraft.gametest.FromADemo",
+			"justfatlard.minicraft.gametest.Dreams"
 		]
 	},
 	"depends": {

@@ -1,0 +1,14 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 48207056,
+    "separation": 3,
+    "spacing": 9
+  },
+  "structures": [
+    {
+      "structure": "minicraft-justfatlard:dream_end_city",
+      "weight": 1
+    }
+  ]
+}

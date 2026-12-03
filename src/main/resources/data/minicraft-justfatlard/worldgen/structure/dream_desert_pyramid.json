@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:desert_pyramid",
+  "biomes": "#minicraft-justfatlard:dream",
+  "spawn_overrides": {},
+  "step": "surface_structures"
+}

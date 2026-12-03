@@ -1,0 +1,14 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 48222894,
+    "separation": 2,
+    "spacing": 5
+  },
+  "structures": [
+    {
+      "structure": "minicraft-justfatlard:dream_desert_pyramid",
+      "weight": 1
+    }
+  ]
+}

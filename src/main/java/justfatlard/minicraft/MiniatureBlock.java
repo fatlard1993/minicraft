@@ -297,6 +297,15 @@ public class MiniatureBlock extends Block implements EntityBlock, WorldlyContain
 		return new MiniatureBlockEntity(pos, state);
 	}
 
+	/** Stand a miniature item up as a placed miniature, as if somebody had placed it there. */
+	public static void stand(ServerLevel level, BlockPos pos, ItemStack stack) {
+		level.setBlock(pos, Main.MINIATURE.defaultBlockState(), Block.UPDATE_ALL);
+		if (level.getBlockEntity(pos) instanceof MiniatureBlockEntity miniature) {
+			miniature.applyComponentsFromItemStack(stack);
+			miniature.placed(level);
+		}
+	}
+
 	@Override
 	public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
 		super.setPlacedBy(level, pos, state, placer, stack);
