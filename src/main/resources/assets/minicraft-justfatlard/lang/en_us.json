@@ -4,6 +4,16 @@
   "minicraft-justfatlard.leave": "Back to the bench",
   "minicraft-justfatlard.marker": "Mark the handle",
   "minicraft-justfatlard.enter.held": "Not from here: leave this world first.",
+  "minicraft-justfatlard.enter.dreaming": "Not from a dream.",
   "minicraft-justfatlard.on_loan": "building at a Miniature Bench",
-  "minicraft-justfatlard.saved": "You were taken out of the box before you came to harm."
+  "minicraft-justfatlard.saved": "You were taken out of the box before you came to harm.",
+  "minicraft-justfatlard.dream.arrive": "You are dreaming. Miniatures are hidden here, and only they come back with you. Press your wake key (U unless you changed it) or type /wake to wake.",
+  "minicraft-justfatlard.dream.woke": "You woke from a dream.",
+  "minicraft-justfatlard.dream.startled": "You woke with a start.",
+  "minicraft-justfatlard.dream.fell": "You fell, and woke with a start.",
+  "minicraft-justfatlard.dream.kept_one": "A miniature came back with you.",
+  "minicraft-justfatlard.dream.kept": "%s miniatures came back with you.",
+  "minicraft-justfatlard.dream.on_loan": "dreaming",
+  "minicraft-justfatlard.dream.no_sleep": "You are already dreaming.",
+  "minicraft-justfatlard.dream.pedestal": "Set a head on top"
 }

@@ -1,0 +1,14 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 48199137,
+    "separation": 2,
+    "spacing": 5
+  },
+  "structures": [
+    {
+      "structure": "minicraft-justfatlard:dream_shipwreck",
+      "weight": 1
+    }
+  ]
+}

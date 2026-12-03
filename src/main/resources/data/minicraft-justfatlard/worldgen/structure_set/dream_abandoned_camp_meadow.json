@@ -1,0 +1,14 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 48270408,
+    "separation": 2,
+    "spacing": 5
+  },
+  "structures": [
+    {
+      "structure": "minicraft-justfatlard:dream_abandoned_camp_meadow",
+      "weight": 1
+    }
+  ]
+}

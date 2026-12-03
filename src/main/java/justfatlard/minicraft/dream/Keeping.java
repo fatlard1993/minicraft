@@ -1,0 +1,93 @@
+package justfatlard.minicraft.dream;
+
+import justfatlard.minicraft.Main;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
+import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.animal.sheep.Sheep;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * What a dreamer may do: look, wander, and take its miniatures. They break nothing else, open
+ * nothing and strike nothing; somebody there without a dream (brought by another mod) cannot take
+ * the miniatures either. Operators in creative or spectator are not held to any of it. The
+ * structures' own traps still go off: they are the dream's, not the dreamer's doing.
+ *
+ * <p>Nothing lives there but sheep named jeb_: every other mob, a structure's villagers and
+ * pillagers included, is a sheep a tick after it loads, and the sheep cannot be hurt, so nothing
+ * ever drops.
+ */
+final class Keeping {
+	private Keeping() {}
+
+	private static final String JEB = "jeb_";
+
+	private static final List<Mob> changing = new ArrayList<>();
+
+	static void register() {
+		PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, blockEntity) ->
+			!held(player, level) || state.is(Main.MINIATURE) && dreamer(player));
+		AttackBlockCallback.EVENT.register((player, level, hand, pos, direction) ->
+			held(player, level) && !(level.getBlockState(pos).is(Main.MINIATURE) && dreamer(player)) ? InteractionResult.FAIL : InteractionResult.PASS);
+		UseBlockCallback.EVENT.register((player, level, hand, hit) ->
+			held(player, level) ? InteractionResult.FAIL : InteractionResult.PASS);
+		UseEntityCallback.EVENT.register((player, level, hand, entity, hit) ->
+			held(player, level) ? InteractionResult.FAIL : InteractionResult.PASS);
+		AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) ->
+			held(player, level) ? InteractionResult.FAIL : InteractionResult.PASS);
+		ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
+			if (!Dreaming.isDream(level) || !(entity instanceof Mob mob)) return;
+			if (mob instanceof Sheep sheep) jeb(sheep);
+			else changing.add(mob);
+		});
+		ServerTickEvents.END_SERVER_TICK.register(Keeping::tick);
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> changing.clear());
+	}
+
+	/** In the dream and held to its rules: anyone but an operator in creative or spectator. */
+	private static boolean held(Player player, Level level) {
+		return Dreaming.isDream(level) && !player.isCreative() && !player.isSpectator();
+	}
+
+	private static boolean dreamer(Player player) {
+		return player instanceof ServerPlayer someone && DreamVisit.dreaming(someone);
+	}
+
+	private static void jeb(Sheep sheep) {
+		if (sheep.getCustomName() == null || !JEB.equals(sheep.getCustomName().getString())) sheep.setCustomName(Component.literal(JEB));
+		sheep.setPermanentlyInvulnerable(true);
+	}
+
+	/** Swapped a tick after they load: an entity removed while the level is still adding it would be half added. */
+	private static void tick(MinecraftServer server) {
+		if (changing.isEmpty()) return;
+		List<Mob> now = List.copyOf(changing);
+		changing.clear();
+		for (Mob mob : now) {
+			if (mob.isRemoved() || !(mob.level() instanceof ServerLevel level)) continue;
+			Sheep sheep = EntityTypes.SHEEP.create(level, EntitySpawnReason.CONVERSION);
+			mob.discard();
+			if (sheep == null) continue;
+			sheep.snapTo(mob.getX(), mob.getY(), mob.getZ(), mob.getYRot(), mob.getXRot());
+			if (mob.isBaby()) sheep.setBaby(true);
+			level.addFreshEntity(sheep);
+		}
+	}
+}

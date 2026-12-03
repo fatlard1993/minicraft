@@ -26,7 +26,7 @@ public record Session(int plot, Home home, List<Slot> stash, String gameMode, bo
 
 	/** Where to put somebody back: exactly where they stood, not where the bench is. */
 	public record Home(ResourceKey<Level> dimension, double x, double y, double z, float yaw, float pitch) {
-		static final Codec<Home> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+		public static final Codec<Home> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 			Level.RESOURCE_KEY_CODEC.fieldOf("dimension").forGetter(Home::dimension),
 			Codec.DOUBLE.fieldOf("x").forGetter(Home::x),
 			Codec.DOUBLE.fieldOf("y").forGetter(Home::y),
@@ -35,13 +35,13 @@ public record Session(int plot, Home home, List<Slot> stash, String gameMode, bo
 			Codec.FLOAT.fieldOf("pitch").forGetter(Home::pitch)
 		).apply(instance, Home::new));
 
-		static Home of(ServerPlayer player) {
+		public static Home of(ServerPlayer player) {
 			return new Home(player.level().dimension(), player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot());
 		}
 	}
 
 	public record Slot(int slot, ItemStack stack) {
-		static final Codec<Slot> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+		public static final Codec<Slot> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 			Codec.INT.fieldOf("slot").forGetter(Slot::slot),
 			ItemStack.CODEC.fieldOf("item").forGetter(Slot::stack)
 		).apply(instance, Slot::new));
@@ -81,7 +81,47 @@ public record Session(int plot, Home home, List<Slot> stash, String gameMode, bo
 		else player.setAttached(ATTACHMENT, session);
 	}
 
-	static List<Slot> stashOf(ServerPlayer player) {
+	/**
+	 * Whatever is on the cursor or in the little crafting grid back into the pack, so it is put
+	 * aside with the rest rather than turning up where the player is going and being cleared away.
+	 */
+	public static void gatherIntoPack(ServerPlayer player) {
+		if (player.containerMenu != player.inventoryMenu) player.closeContainer();
+		player.inventoryMenu.removed(player);
+	}
+
+	/**
+	 * The pack put aside on the way in, given back, and the game mode and flight with it. With
+	 * {@code replace}, whatever is carried now (the cursor and little crafting grid included) is
+	 * cleared first; without, it is kept and the stash added round it.
+	 */
+	public static void handBack(ServerPlayer player, List<Slot> stash, String gameMode, boolean mayFly, boolean replace) {
+		// Any window open is closed first, so what it hands back comes to the pack being cleared.
+		if (player.containerMenu != player.inventoryMenu) player.closeContainer();
+		Inventory inventory = player.getInventory();
+		if (replace) {
+			player.inventoryMenu.setCarried(ItemStack.EMPTY);
+			player.inventoryMenu.getCraftSlots().clearContent();
+			inventory.clearContent();
+		}
+		for (Slot slot : stash) {
+			ItemStack stack = slot.stack().copy();
+			if (slot.slot() >= 0 && slot.slot() < inventory.getContainerSize() && inventory.getItem(slot.slot()).isEmpty()) {
+				inventory.setItem(slot.slot(), stack);
+			} else if (!inventory.add(stack)) {
+				player.drop(stack, false, net.minecraft.util.Prediction.SERVER_ONLY);
+			}
+		}
+		net.minecraft.world.level.GameType before = net.minecraft.world.level.GameType.byName(gameMode, net.minecraft.world.level.GameType.SURVIVAL);
+		if (player.gameMode() != before) player.setGameMode(before);
+		if (!player.gameMode().isCreative() && !player.isSpectator()) {
+			player.getAbilities().mayfly = mayFly;
+			if (!mayFly) player.getAbilities().flying = false;
+			player.onUpdateAbilities();
+		}
+	}
+
+	public static List<Slot> stashOf(ServerPlayer player) {
 		List<Slot> stash = new ArrayList<>();
 		Inventory inventory = player.getInventory();
 		for (int slot = 0; slot < inventory.getContainerSize(); slot++) {

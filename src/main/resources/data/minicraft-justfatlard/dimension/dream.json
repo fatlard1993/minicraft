@@ -1,0 +1,12 @@
+{
+  "type": "minicraft-justfatlard:dream",
+  "generator": {
+    "type": "minecraft:noise",
+    "settings": "minecraft:floating_islands",
+    "biome_source": {
+      "type": "minecraft:checkerboard",
+      "biomes": "#minicraft-justfatlard:dream",
+      "scale": 4
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 48262489,
+    "separation": 3,
+    "spacing": 9
+  },
+  "structures": [
+    {
+      "structure": "minicraft-justfatlard:dream_mansion",
+      "weight": 1
+    }
+  ]
+}

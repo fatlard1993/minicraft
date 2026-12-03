@@ -93,6 +93,7 @@ public class Main implements ModInitializer {
 		BenchScreen.register();
 		ConstructScreen.register();
 		MiniatureChoice.register();
+		justfatlard.minicraft.dream.Dreaming.register();
 
 		PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, blockEntity) -> {
 			if (blockEntity instanceof BenchBlockEntity && Bench.occupied(level, pos)) {
