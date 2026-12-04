@@ -160,7 +160,7 @@ With [PvP Dimensions](https://github.com/fatlard1993/pvp-dimensions) 1.13 or lat
 
 ## Players Without A Mod
 
-**Pandorical is required on the server and on every player's client**, version 15.42 or later. A Pandorical client draws a miniature as one object at its true scale and stands on its exact shape, and a slab miniature at its half; carried, its item shows its own build. A Pandorical client older than 15.30 shows every miniature item as the same little cottage. A client without Pandorical sees a placed miniature drawn with block displays and collides with a full block.
+**Pandorical is required on the server and on every player's client**, at least the version this mod's `fabric.mod.json` names. A Pandorical client draws a miniature as one object at its true scale and stands on its exact shape, and a slab miniature at its half; carried, its item shows its own build. A Pandorical client too old to draw an item from its cells shows every miniature item as the same little cottage. A client without Pandorical sees a placed miniature drawn with block displays and collides with a full block.
 
 ## Block Tip
 
