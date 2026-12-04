@@ -4,7 +4,7 @@
     {
       "rolls": 1,
       "entries": [ { "type": "minecraft:item", "name": "minicraft-justfatlard:bench" } ],
-      "conditions": [ { "condition": "minecraft:survives_explosion" } ]
+      "condition": { "type": "minecraft:survives_explosion" }
     }
   ],
   "random_sequence": "minicraft-justfatlard:blocks/bench"
