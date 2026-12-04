@@ -33,6 +33,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * The bench, opened: a size and a format (block or slab) to choose while it has none, and after
@@ -49,6 +51,7 @@ import java.util.UUID;
  * and paid for at the moment it is taken, checked again then.
  */
 public final class BenchScreen {
+	private static final Logger LOGGER = LoggerFactory.getLogger(Main.MOD_ID);
 	private BenchScreen() {}
 
 	private static final String SIZE = Main.MOD_ID + ":size";
@@ -709,7 +712,7 @@ public final class BenchScreen {
 		}
 
 		private void takeBack(ItemStack gone, ItemStack snapshot) {
-			System.err.println("[" + Main.MOD_ID + "] A copy left the bench at " + bench + " without being paid for; taking it back");
+			LOGGER.warn("A copy left the bench at " + bench + " without being paid for; taking it back");
 			var inventory = viewer.getInventory();
 			for (int i = 0; i < inventory.getContainerSize(); i++) {
 				ItemStack held = inventory.getItem(i);

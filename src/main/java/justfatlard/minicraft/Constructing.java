@@ -26,6 +26,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Building a placed miniature at full size, where it stands: what it costs, whether it can go
@@ -51,6 +53,7 @@ import java.util.Set;
  * game mode that builds, not in the workshop, and trusted with fire if it holds fire or lava.
  */
 public final class Constructing {
+	private static final Logger LOGGER = LoggerFactory.getLogger(Main.MOD_ID);
 	private Constructing() {}
 
 	/** One material: how many blocks of it the build takes, and how many the player carries. */
@@ -275,7 +278,7 @@ public final class Constructing {
 			try {
 				if (level.setBlock(spot, state, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE)) placed.add(spot);
 			} catch (RuntimeException e) {
-				System.err.println("[" + Main.MOD_ID + "] Could not set " + state + " at " + spot + " building a miniature; left out: " + e);
+				LOGGER.warn("Could not set " + state + " at " + spot + " building a miniature; left out", e);
 			}
 		}
 		settle(level, placed);
