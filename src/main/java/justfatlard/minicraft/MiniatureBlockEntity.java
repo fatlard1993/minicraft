@@ -237,6 +237,10 @@ public class MiniatureBlockEntity extends BlockEntity {
 		return false;
 	}
 
+	static void forget(java.util.UUID player) {
+		workedWithItem.remove(player);
+	}
+
 	private void setLook(ServerLevel level, boolean powered, boolean handled) {
 		if (looks == null) return;
 		boolean isHandled = handled && looks.hasHandle();
@@ -614,6 +618,13 @@ public class MiniatureBlockEntity extends BlockEntity {
 	private static final int ARRIVAL_PATIENCE = 200;
 
 	private int waited;
+
+	/** The server stopped: nothing of its worlds is kept for the next one's first tick. */
+	static void forgetAll() {
+		workedWithItem.clear();
+		GONE.clear();
+		ARRIVED.clear();
+	}
 
 	/**
 	 * Gone: clear the drawing only when the block there is no longer a miniature, which a chunk

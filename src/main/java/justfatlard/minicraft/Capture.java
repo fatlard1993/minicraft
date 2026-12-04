@@ -175,6 +175,11 @@ public final class Capture {
 		return jobs.containsKey(plot);
 	}
 
+	/** The server stopped: its captures go with it, rather than running on in the next world's ticks against this one's levels. */
+	static void forgetAll() {
+		jobs.clear();
+	}
+
 	static void playDone(ServerLevel level, BlockPos bench) {
 		level.playSound(null, bench, SoundEvents.ITEM_FRAME_REMOVE_ITEM, SoundSource.BLOCKS, 1.0F, 1.0F);
 	}
