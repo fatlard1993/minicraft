@@ -50,7 +50,7 @@ Crafted from four planks, two by two, with an iron nugget and a spyglass side by
 Chosen on the bench before finishing, and tried out on the full-size build as it finishes:
 
 - **Respond to redstone.** The floor under the box becomes redstone blocks for a moment and the powered look is captured. Placed, the miniature changes look when the world around it powers it, and gives off the light of its brightest block: a miniature lamp lights the room.
-- **A handle.** Optional, and instead of a block to work as. In the box, right-click one lever, button or door with the stick in your pack (named "Mark the handle"). Finishing captures a look with it worked. Right-click the placed miniature to work it: the look changes, and while it is on the miniature gives off a redstone signal, as a lever does. A tiny door that opens, a tiny lever that runs a real circuit. The first few times you step in, chat says so.
+- **A handle.** Optional, and instead of a block to work as. In the box, right-click one lever, button or door with the stick in your pack (named "Mark the handle (optional)"). Finishing captures a look with it worked. Right-click the placed miniature to work it: the look changes, and while it is on the miniature gives off a redstone signal, as a lever does. A tiny door that opens, a tiny lever that runs a real circuit. The first few times you step in, chat says so.
 - **Work as a block.** Whatever was in the bench's functional slot, the placed miniature is, when right-clicked, while it still looks like the build.
   - **Crafting table, stonecutter, loom, smithing table, grindstone, cartography table**: their own menus.
   - **Anvils**: an anvil's menu, and it wears as an anvil does, chipped, then damaged, then gone, leaving the miniature working as nothing.
@@ -126,16 +126,7 @@ These apply to land generated after the change; structures already explored keep
 
 ## For Mod Makers
 
-Another mod can add miniatures for the dream (and for structures that draw from everything) without code: save structure templates, 16 blocks a side or less, under `data/<namespace>/structure/dream/`, a folder each for several families. Each is named from its file, so `pirate_sloop.nbt` turns up as "The Hushed Pirate Sloop". Without Minicraft installed the files do nothing.
-
-With code, `justfatlard.minicraft.dream.DreamMiniatures.register(id, weight, maker)` adds a maker at init, drawn as often as `weight` of Minicraft's own designs. A maker returns a `Made` (a `Miniature`, its name after the mood, and optional tooltip lines) or null to pass; it may draw in the same eight-cell sketch Minicraft's pieces use with `DreamMiniatures.sketch`. Guard the call with `FabricLoader.getInstance().isModLoaded("minicraft-justfatlard")` when Minicraft is optional.
-
-A mod that generates structures of its own can stand a miniature at a chosen spot in one with `DreamMiniatures.standAt`, called from its structure piece as it generates; the miniature is placed once that chunk is loaded, if the spot is still empty:
-
-- `standAt(level, pos, model, name, style)`: a model of the structure itself, as a `BlockState[x][y][z]` array, scaled down to fit a block if it is bigger. `style` is `"bottle"` (in a glass bottle on a stand), `"plinth"` (on a stone base) or anything else (as it is). It is named "The &lt;mood&gt; &lt;name&gt;".
-- `standAt(level, pos, what)`: one of the mod's templates (`"template:a-mod:structure/dream/a_piece.nbt"`), a kind of Minicraft's own pieces (`"FURNITURE"`, `"CREATURE"`, `"HOARD"`, `"BONES"`, ...), or a theme a structure's finds lean to (`"VILLAGE"`, `"WRECK"`, `"TEMPLE"`, `"SKY"`, ...).
-
-Both take only vanilla types, so they can be found and called by reflection with no build dependency on Minicraft: [Pillager Pirates](https://github.com/fatlard1993/pillager-pirates) puts a ship in a bottle in a captain's cabin this way, [Village Castles](https://github.com/fatlard1993/village-castles) a model of the castle in its great hall, [Cloud Kingdoms](https://github.com/fatlard1993/cloud-kingdoms) keepsakes in its ruins, and [Village Mail](https://github.com/fatlard1993/village-mail) a mailbox in its post offices.
+Another mod can add miniatures to the dream with structure templates and no code, or stand one in a structure of its own: see [DEVELOPMENT.md](DEVELOPMENT.md).
 
 ## Demo
 
@@ -155,7 +146,7 @@ With [PvP Dimensions](https://github.com/fatlard1993/pvp-dimensions) 1.13 or lat
 - **Sneaking with an item at a handle miniature** works the handle and does not use the item (no pouring a bucket against it while sneaking).
 - **A working miniature does not show it.** A furnace miniature does not light up while it burns, and a chest miniature's lid does not open: the look is the build's.
 - **A build holds at most 255 different block states.** Finishing says so if a build has more.
-- **Up to 35 materials** show in your pack at once in the workshop.
+- **Up to 34 materials** show in your pack at once in the workshop.
 - **Somebody who logs out in the box is still in it.** The bench waits for them to come back and step out before it finishes, as it would for anybody still building.
 
 ## Players Without A Mod
@@ -168,11 +159,7 @@ With [block-tip](https://github.com/fatlard1993/block-tip) installed (1.3 or lat
 
 ## Development
 
-The plan, the design and what is built so far are in [PLAN.md](PLAN.md). Textures are drawn by `generate_textures.py` from vanilla's own, and the gametests run with:
-
-```
-xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClientGameTest
-```
+Building, the tests and adding miniatures from another mod are in [DEVELOPMENT.md](DEVELOPMENT.md); the plan and the design are in [PLAN.md](PLAN.md).
 
 ## License
 
