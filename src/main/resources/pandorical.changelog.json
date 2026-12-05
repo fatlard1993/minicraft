@@ -3,6 +3,12 @@
 		"Build at full size, keep it as one block."
 	],
 	"versions": {
+		"0.4.1": [
+			"A bench blown up by an explosion can be lost like any block, as 26 reads a pool's one condition and never read the old conditions list.",
+			"Logs through the mod's SLF4J logger, as the rest of the suite does, rather than printing to stdout, keeping the stack trace of a block it could not set.",
+			"A build being tried out when the server stops is dropped with it instead of running on into the next world, and a player's handle click is forgotten when they leave.",
+			"Deciding who is sent a miniature's figures no longer builds a callback object for every entity each player tracks."
+		],
 		"0.4.0": [
 			"Sleeping can lead into a dream: floating islands under a lavender sky, crowded with villages, outposts, shipwrecks, end cities and more.",
 			"The dream hides miniatures nobody built, no two alike: furniture, lamps, airships, lighthouses, creatures, skulls, hoards, a moon on a stand and many more, and the game's own houses, tents and ruins shrunk to fit a block. Some stand where the structures' loot chests would be; others stand loose on the islands.",
