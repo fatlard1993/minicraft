@@ -100,6 +100,7 @@ public final class Behaviours implements FabricClientGameTest {
 			copying(context, server, connection, bench, plot, origin.south(9));
 			fullSize(context, server, connection, origin);
 			shipped(context, server, connection, origin.west(9));
+			figuresUnsent(server, connection);
 			System.out.println("[minicraft-test] behaviours passed");
 		}
 	}
@@ -1326,6 +1327,28 @@ public final class Behaviours implements FabricClientGameTest {
 		check(server.computeOnServer(s -> s.overworld().getBlockEntity(landed) instanceof MiniatureBlockEntity m && m.looks().isPresent()),
 			"the set-down miniature lost its build");
 		server.runOnServer(s -> s.overworld().setBlockAndUpdate(landed, Blocks.AIR.defaultBlockState()));
+	}
+
+	/**
+	 * A figure is never sent to a player whose client draws the miniature as a scaled structure, and
+	 * every other display still is. Asked of the entity directly, so it holds whatever the mixin
+	 * changing the answer is written as.
+	 */
+	private static void figuresUnsent(TestServerContext server, TestServerConnection connection) {
+		boolean[] answers = server.computeOnServer(s -> {
+			ServerPlayer player = connection.getServerPlayer();
+			var figure = new net.minecraft.world.entity.Display.BlockDisplay(net.minecraft.world.entity.EntityTypes.BLOCK_DISPLAY, s.overworld());
+			figure.addTag(MiniatureBlockEntity.FIGURE_TAG);
+			var plain = new net.minecraft.world.entity.Display.BlockDisplay(net.minecraft.world.entity.EntityTypes.BLOCK_DISPLAY, s.overworld());
+			return new boolean[] {
+				PandoricalApi.hasCapability(player, justfatlard.pandorical.api.Capabilities.SCALED_STRUCTURES),
+				figure.broadcastToPlayer(player),
+				plain.broadcastToPlayer(player)
+			};
+		});
+		check(answers[0], "the test client does not draw scaled structures, so nothing here is checked");
+		check(!answers[1], "a figure is sent to a client that draws the miniature itself, which then sees the build twice");
+		check(answers[2], "a display that is no figure is kept from a client that should see it");
 	}
 
 	/** How many of a miniature's drawn pieces (figures and its anchor) stand at this block. */
