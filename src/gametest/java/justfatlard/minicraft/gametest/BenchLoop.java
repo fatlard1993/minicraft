@@ -85,7 +85,9 @@ public final class BenchLoop implements FabricClientGameTest {
 			context.waitTicks(5);
 			check(server.computeOnServer(s -> Workshop.isWorkshop(connection.getServerPlayer().level())), "not in the workshop");
 			check(server.computeOnServer(s -> connection.getServerPlayer().getInventory().countItem(Items.DIAMOND)) == 0, "the diamonds came in");
-			check(server.computeOnServer(s -> connection.getServerPlayer().getInventory().countItem(Items.OAK_PLANKS)) == 64, "the planks window does not show a stack");
+			// A window is a stack, or all there is if less: a stack as this server sizes it, which Stackz raises.
+			int window = server.computeOnServer(s -> (int) Math.min(3 * PER_BLOCK, new ItemStack(Items.OAK_PLANKS).getMaxStackSize()));
+			check(server.computeOnServer(s -> connection.getServerPlayer().getInventory().countItem(Items.OAK_PLANKS)) == window, "the planks window does not show a stack");
 			check(server.computeOnServer(s -> connection.getServerPlayer().getAbilities().mayfly), "cannot fly in the workshop");
 
 			// Placing in the box spends a cell; outside the box is refused.

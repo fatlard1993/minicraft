@@ -143,7 +143,7 @@ public final class SharedBox implements FabricClientGameTest {
 			&& justfatlard.pandorical.api.PandoricalApi.loans().onLoan(sam) != null), "a builder's pack was not reported on loan");
 		check(server.computeOnServer(s -> Ledger.get(s).project(plot).occupants().size()) == 2, "the bench does not count two inside");
 		check(server.computeOnServer(s -> Bench.whoInside(Ledger.get(s).project(plot))).equals(alex + ", Sam"), "the bench does not name both");
-		check(windowOf(server, me, Items.STONE) == 64 && windowOf(server, sam, Items.STONE) == 64,
+		check(windowOf(server, me, Items.STONE) == full(server, plot, Items.STONE) && windowOf(server, sam, Items.STONE) == full(server, plot, Items.STONE),
 			"both windows do not show a stack of stone");
 		check(windowOf(server, me, Items.DIAMOND) == 0 && windowOf(server, sam, Items.EMERALD) == 0, "a pack came in");
 
@@ -210,7 +210,7 @@ public final class SharedBox implements FabricClientGameTest {
 		// Loaded from outside while they build: both windows pick it up. Withdrawn: only what the ledger holds comes out.
 		hold(server, passerby, new ItemStack(Items.STONE, 2));
 		server.runOnServer(s -> { while (!passerby.getMainHandItem().isEmpty() && Bench.load(passerby, s.overworld(), bench, passerby.getMainHandItem())) {} });
-		check(windowOf(server, sam, Items.STONE) == 64 && windowOf(server, me, Items.STONE) == 64,
+		check(windowOf(server, sam, Items.STONE) == full(server, plot, Items.STONE) && windowOf(server, me, Items.STONE) == full(server, plot, Items.STONE),
 			"the stone loaded from outside did not reach both windows");
 		server.runOnServer(s -> passerby.getInventory().clearContent());
 		server.runOnServer(s -> Bench.withdraw(passerby, s.overworld(), bench));
@@ -376,7 +376,7 @@ public final class SharedBox implements FabricClientGameTest {
 		// Whoever steps in next sees the budget as cut: 101 cells at 4 to 8 is 808.
 		check(server.computeOnServer(s -> Bench.changeSize(passerby, s.overworld(), bench, 8)), "could not change to 8 before stepping in");
 		check(server.computeOnServer(s -> Visits.enter(me, plot)), "could not step in after the change");
-		check(windowOf(server, me, Items.STONE) == 64 && windowOf(server, me, Items.OAK_PLANKS) == 40, "the windows do not show the budget as cut at 8");
+		check(windowOf(server, me, Items.STONE) == full(server, plot, Items.STONE) && windowOf(server, me, Items.OAK_PLANKS) == 40, "the windows do not show the budget as cut at 8");
 		server.runOnServer(s -> Visits.leave(me));
 		System.out.println("[minicraft-test] re-slicing passed");
 	}
@@ -401,6 +401,12 @@ public final class SharedBox implements FabricClientGameTest {
 	/** How much of this item the player's pack shows. */
 	private static int windowOf(TestServerContext server, ServerPlayer player, Item item) {
 		return server.computeOnServer(s -> player.getInventory().countItem(item));
+	}
+
+	/** What a full window shows: a stack, as this server sizes it (Stackz raises it), or all the budget if less. */
+	private static int full(TestServerContext server, int plot, Item item) {
+		long budget = cells(server, plot, item);
+		return server.computeOnServer(s -> (int) Math.min(budget, new ItemStack(item).getMaxStackSize()));
 	}
 
 	private static long cells(TestServerContext server, int plot, Item item) {
