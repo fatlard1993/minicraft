@@ -3,6 +3,10 @@
 		"Build at full size, keep it as one block."
 	],
 	"versions": {
+		"0.4.3": [
+			"The bench's inventory icon fits inside its slot, centred.",
+			"The demo's guide is Tinker as a villager, where npcd is installed."
+		],
 		"0.4.2": [
 			"Builds against Fabric API 0.168.0 and Loader 0.20.1, the suite's pin."
 		],
