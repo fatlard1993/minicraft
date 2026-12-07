@@ -1,5 +1,6 @@
 {
   "demo": {
+    "guide": { "name": "Tinker", "disguise": "minecraft:villager" },
     "name": "Minicraft",
     "icon": "minicraft-justfatlard:bench",
     "about": [
