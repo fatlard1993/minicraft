@@ -3,6 +3,9 @@
 		"Build at full size, keep it as one block."
 	],
 	"versions": {
+		"0.4.4": [
+			"The miniature bench is in the creative Functional Blocks tab, straight after the loom."
+		],
 		"0.4.3": [
 			"The bench's inventory icon fits inside its slot, centred.",
 			"The demo's guide is Tinker as a villager, where npcd is installed."
