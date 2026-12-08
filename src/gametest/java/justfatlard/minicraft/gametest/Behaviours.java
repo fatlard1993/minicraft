@@ -36,7 +36,6 @@ import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.inventory.FurnaceMenu;
-import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
@@ -62,6 +61,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 /**
  * What a miniature does: a lamp that lights when the world powers it, a lever that is a lever,
  * a crafting table, a furnace and a cupboard from the functional slot, breaking like what it is
@@ -473,7 +473,7 @@ public final class Behaviours implements FabricClientGameTest {
 		});
 		server.runOnServer(s -> connection.getServerPlayer().setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY));
 		BlockPos soft = place(server, connection, woolly, stand);
-		check(server.computeOnServer(s -> ((MiniatureBlockEntity) s.overworld().getBlockEntity(soft)).majority().getSoundType() == SoundType.WOOL), "the wool miniature does not sound like wool");
+		check(server.computeOnServer(s -> ((MiniatureBlockEntity) s.overworld().getBlockEntity(soft)).majority().getSounds().orElse(null) == BlockSoundSets.WOOL), "the wool miniature does not sound like wool");
 		float[] woolProgress = server.computeOnServer(s -> new float[] {
 			s.overworld().getBlockState(soft).getDestroyProgress(connection.getServerPlayer(), s.overworld(), soft),
 			Blocks.WOOL.white().defaultBlockState().getDestroyProgress(connection.getServerPlayer(), s.overworld(), soft)});

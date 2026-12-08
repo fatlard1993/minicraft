@@ -142,7 +142,6 @@ final class Findings extends SavedData {
 		int chestChance = Dreaming.villageChestMiniatureChance(level.getServer());
 		List<Owed> standing = new ArrayList<>(), chests = new ArrayList<>();
 		for (StructureStart start : level.structureManager().startsForStructure(here.x(), here.z(), structure -> true)) {
-			if (!start.isValid()) continue;
 			Identifier id = level.registryAccess().lookupOrThrow(Registries.STRUCTURE).getKey(start.getStructure());
 			if (id == null) continue;
 			Haunt haunt = Haunt.of(id);

@@ -461,7 +461,7 @@ public final class Functions {
 			switch (ticker) {
 				case COOKING -> AbstractFurnaceBlockEntity.serverTick(level, pos, delegate.getBlockState(), (AbstractFurnaceBlockEntity) delegate);
 				case BREWING -> BrewingStandBlockEntity.serverTick(level, pos, host, (BrewingStandBlockEntity) delegate);
-				case JUKEBOX -> JukeboxBlockEntity.tick(level, pos, delegate.getBlockState(), (JukeboxBlockEntity) delegate);
+				case JUKEBOX -> JukeboxBlockEntity.tickWithRecord(level, pos, delegate.getBlockState(), (JukeboxBlockEntity) delegate);
 			}
 		}
 
