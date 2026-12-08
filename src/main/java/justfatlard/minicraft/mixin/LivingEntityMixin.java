@@ -8,7 +8,8 @@ import justfatlard.minicraft.MiniatureBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
 import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -22,13 +23,13 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
 @Mixin(LivingEntity.class)
 public abstract class LivingEntityMixin {
 	@WrapOperation(method = "playBlockFallSound", at = @At(value = "INVOKE",
-		target = "Lnet/minecraft/world/level/block/state/BlockState;getSoundType()Lnet/minecraft/world/level/block/SoundType;"))
-	private SoundType minicraft$fallLikeTheBuild(BlockState state, Operation<SoundType> original) {
+		target = "Lnet/minecraft/world/level/block/state/BlockState;getSounds(Lnet/minecraft/world/level/LevelReader;)Lnet/minecraft/world/level/block/sounds/BlockSoundSet;"))
+	private BlockSoundSet minicraft$fallLikeTheBuild(BlockState state, LevelReader level, Operation<BlockSoundSet> original) {
 		LivingEntity self = (LivingEntity) (Object) this;
-		if (!state.is(Main.MINIATURE) || self.level().isClientSide()) return original.call(state);
+		if (!state.is(Main.MINIATURE) || self.level().isClientSide()) return original.call(state, level);
 		// Where vanilla read the block from.
 		BlockPos pos = BlockPos.containing(self.getX(), self.getY() - 0.2F, self.getZ());
-		return original.call(minicraft$majority(self.level(), pos, state));
+		return original.call(minicraft$majority(self.level(), pos, state), level);
 	}
 
 	@ModifyArg(method = "checkFallDamage", at = @At(value = "INVOKE",

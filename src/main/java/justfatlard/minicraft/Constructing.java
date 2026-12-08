@@ -16,7 +16,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.CollisionContext;
 
@@ -283,9 +283,10 @@ public final class Constructing {
 		}
 		settle(level, placed);
 
-		SoundType sound = build.majority().getSoundType();
+		BlockSoundSet sound = build.majority().getSounds(level);
 		BlockPos middle = target(at, n, n / 2, 0, n / 2);
-		level.playSound(null, middle, sound.getPlaceSound(), SoundSource.BLOCKS, (sound.getVolume() + 1.0F) / 2.0F, sound.getPitch() * 0.8F);
+		sound.placeSound().ifPresent(place ->
+			level.playSound(null, middle, place, SoundSource.BLOCKS, (sound.volume() + 1.0F) / 2.0F, sound.pitch() * 0.8F));
 		Preview.stop(player, false);
 		return Why.READY;
 	}

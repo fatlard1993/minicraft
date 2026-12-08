@@ -29,13 +29,13 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 
 import java.util.Set;
 
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 /**
  * Minicraft: a bench that turns a full-size build into one block.
  *
@@ -53,14 +53,14 @@ public class Main implements ModInitializer {
 	private static final float MINIATURE_STRENGTH = 0.8F;
 
 	public static final BenchBlock BENCH = new BenchBlock(BlockBehaviour.Properties.of()
-		.mapColor(MapColor.WOOD).strength(BENCH_STRENGTH).sound(SoundType.WOOD)
+		.mapColor(MapColor.WOOD).strength(BENCH_STRENGTH).sound(BlockSoundSets.WOOD)
 		.setId(ResourceKey.create(Registries.BLOCK, BENCH_ID)));
 	public static final BlockEntityType<BenchBlockEntity> BENCH_BLOCK_ENTITY = new BlockEntityType<>(BenchBlockEntity::new, Set.of(BENCH));
 	public static final Item BENCH_ITEM = new BlockItem(BENCH, new Item.Properties()
 		.setId(ResourceKey.create(Registries.ITEM, BENCH_ID)).useBlockDescriptionPrefix());
 
 	public static final MiniatureBlock MINIATURE = new MiniatureBlock(BlockBehaviour.Properties.of()
-		.strength(MINIATURE_STRENGTH).sound(SoundType.STONE)
+		.strength(MINIATURE_STRENGTH).sound(BlockSoundSets.STONE)
 		.setId(ResourceKey.create(Registries.BLOCK, MINIATURE_ID)));
 	public static final BlockEntityType<MiniatureBlockEntity> MINIATURE_BLOCK_ENTITY = new BlockEntityType<>(MiniatureBlockEntity::new, Set.of(MINIATURE));
 	public static final Item MINIATURE_ITEM = new BlockItem(MINIATURE, new Item.Properties()

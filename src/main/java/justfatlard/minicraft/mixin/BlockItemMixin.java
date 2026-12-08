@@ -9,7 +9,8 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.core.Holder;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
 import justfatlard.minicraft.Visits;
 import justfatlard.minicraft.Workshop;
 import net.minecraft.server.level.ServerLevel;
@@ -41,11 +42,11 @@ public abstract class BlockItemMixin {
 	}
 
 	@WrapOperation(method = "place", at = @At(value = "INVOKE",
-		target = "Lnet/minecraft/world/level/Level;playSound(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/core/BlockPos;Lnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundSource;FF)V"))
-	private void minicraft$placeLikeTheBuild(Level level, Entity player, BlockPos pos, SoundEvent sound, SoundSource source, float volume, float pitch, Operation<Void> original) {
+		target = "Lnet/minecraft/world/level/Level;playSound(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Holder;Lnet/minecraft/sounds/SoundSource;FF)V"))
+	private void minicraft$placeLikeTheBuild(Level level, Entity player, BlockPos pos, Holder<SoundEvent> sound, SoundSource source, float volume, float pitch, Operation<Void> original) {
 		if (!level.isClientSide() && level.getBlockEntity(pos) instanceof MiniatureBlockEntity miniature && miniature.looks().isPresent()) {
-			SoundType type = miniature.majority().getSoundType();
-			original.call(level, null, pos, type.getPlaceSound(), source, (type.getVolume() + 1.0F) / 2.0F, type.getPitch() * 0.8F);
+			BlockSoundSet set = miniature.majority().getSounds(level);
+			set.placeSound().ifPresent(place -> original.call(level, null, pos, place, source, (set.volume() + 1.0F) / 2.0F, set.pitch() * 0.8F));
 			return;
 		}
 		original.call(level, player, pos, sound, source, volume, pitch);

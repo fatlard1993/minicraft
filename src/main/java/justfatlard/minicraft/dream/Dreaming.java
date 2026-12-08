@@ -111,7 +111,8 @@ public final class Dreaming {
 		PandoricalApi.keybinds().register(WAKE_KEY, KeybindApi.letter('U'), "Wake from a dream", player -> wake(player, null));
 		PandoricalApi.keybinds().bindByDefault(WAKE_KEY);
 		CommandRegistrationCallback.EVENT.register((dispatcher, registry, environment) -> dispatcher.register(
-			Commands.literal("wake").requires(source -> source.getPlayer() != null).executes(command -> {
+			// Players only: anyone else is turned away by getPlayerOrException, with the game's own message.
+			Commands.literal("wake").executes(command -> {
 				ServerPlayer player = command.getSource().getPlayerOrException();
 				if (!inDream(player)) return 0;
 				wake(player, null);
