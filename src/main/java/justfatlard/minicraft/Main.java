@@ -5,6 +5,7 @@ import justfatlard.pandorical.api.ItemRegistration;
 import justfatlard.pandorical.api.PandoricalApi;
 import net.minecraft.network.chat.Component;
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -25,7 +26,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -89,6 +92,11 @@ public class Main implements ModInitializer {
 		Registry.register(BuiltInRegistries.BLOCK, MINIATURE_ID, MINIATURE);
 		Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, MINIATURE_ID, MINIATURE_BLOCK_ENTITY);
 		Registry.register(BuiltInRegistries.ITEM, MINIATURE_ID, MINIATURE_ITEM);
+
+		// The bench after the last of vanilla's worktables. A miniature has no entry: a bare one
+		// has no build on it and nothing to be, so it will not even place.
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(output ->
+			output.insertAfter(Items.LOOM, BENCH_ITEM));
 
 		Session.init();
 		BenchScreen.register();
