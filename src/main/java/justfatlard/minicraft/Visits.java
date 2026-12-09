@@ -253,19 +253,17 @@ public final class Visits {
 			"It is instead of a block in the bench's functional slot: a miniature has one or the other.").withStyle(grey));
 	}
 
-	static ItemStack markerItem() {
+	public static ItemStack markerItem() {
 		ItemStack stack = new ItemStack(Items.STICK);
 		CompoundTag mark = new CompoundTag();
 		mark.putBoolean(HANDLE_MARK, true);
 		stack.set(DataComponents.CUSTOM_DATA, CustomData.of(mark));
 		stack.set(DataComponents.CUSTOM_NAME, Component.translatableWithFallback("minicraft-justfatlard.marker", "Mark the handle (optional)"));
 		net.minecraft.network.chat.Style plain = net.minecraft.network.chat.Style.EMPTY.withItalic(false).withColor(net.minecraft.ChatFormatting.GRAY);
+		// One line, worded as prose: the tooltip word-wraps it to fit, where lines broken by hand would each wrap again.
 		stack.set(DataComponents.LORE, new net.minecraft.world.item.component.ItemLore(List.of(
-			Component.translatableWithFallback("minicraft-justfatlard.marker.lore1", "Right-click a lever, button or door in the box").withStyle(plain),
-			Component.translatableWithFallback("minicraft-justfatlard.marker.lore2", "to make it the miniature's handle. Placed,").withStyle(plain),
-			Component.translatableWithFallback("minicraft-justfatlard.marker.lore3", "a right-click works it: a redstone signal").withStyle(plain),
-			Component.translatableWithFallback("minicraft-justfatlard.marker.lore4", "while it is on, like a lever.").withStyle(plain),
-			Component.translatableWithFallback("minicraft-justfatlard.marker.lore5", "Instead of a block in the functional slot.").withStyle(plain))));
+			Component.translatableWithFallback("minicraft-justfatlard.marker.lore",
+				"Right-click a lever, button or door in the box to make it the miniature's handle. Placed, a right-click works it: a redstone signal while it is on, like a lever. Instead of a block in the functional slot.").withStyle(plain))));
 		return stack;
 	}
 
