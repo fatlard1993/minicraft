@@ -461,7 +461,13 @@ public final class Functions {
 			switch (ticker) {
 				case COOKING -> AbstractFurnaceBlockEntity.serverTick(level, pos, delegate.getBlockState(), (AbstractFurnaceBlockEntity) delegate);
 				case BREWING -> BrewingStandBlockEntity.serverTick(level, pos, host, (BrewingStandBlockEntity) delegate);
-				case JUKEBOX -> JukeboxBlockEntity.tickWithRecord(level, pos, delegate.getBlockState(), (JukeboxBlockEntity) delegate);
+				case JUKEBOX -> {
+					// As a jukebox's own ticker picks: playing with a disc in, and without one only under a
+					// playlist chest, where it pulls the next disc in (the first, or the one after an eject).
+					JukeboxBlockEntity jukebox = (JukeboxBlockEntity) delegate;
+					if (!jukebox.getTheItem().isEmpty()) JukeboxBlockEntity.tickWithRecord(level, pos, delegate.getBlockState(), jukebox);
+					else if (JukeboxBlockEntity.isInPlaylistMode(level, pos)) JukeboxBlockEntity.tickWithoutRecord(level, pos, delegate.getBlockState(), jukebox);
+				}
 			}
 		}
 
