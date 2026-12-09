@@ -58,7 +58,7 @@ Chosen on the bench before finishing, and tried out on the full-size build as it
   - **Ender chest**: your own ender chest, as any ender chest is.
   - **Chest, trapped chest, copper chest, barrel, shulker box**: 27 slots, kept when it is broken, the way a shulker box keeps them. A trapped one gives off a signal while it is open. Hoppers and comparators reach it.
   - **Furnace, smoker, blast furnace, brewing stand**: the real thing, working while it is placed, with its own menu. What is in it, and how far along it is, are kept when it is broken and carry on when it is placed again.
-  - **Jukebox**: right-click with a disc to play it, empty-handed to take it out. Breaking it keeps the disc in the miniature.
+  - **Jukebox**: right-click with a disc to play it, empty-handed to take it out. Under a chest of discs it plays them as a playlist, as a jukebox does: it pulls the first in by itself, swaps each for the next when it ends, and taking one out skips to the next. Breaking it keeps the disc in the miniature.
 
   Anything that keeps things will not take a shulker box or another miniature that keeps things.
 - **Sound and break like what it is made of.** A placed miniature takes the block filling most of its build as built: as long to break as that block, quicker with the tool that block wants, and its sound and crumbs as it is mined and breaks, as it is placed, walked on and landed on. A miniature of mostly stone wants a pickaxe: by hand it takes as long as stone does by hand, but it always comes away whole, its build, its name and whatever it holds kept.

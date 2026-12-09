@@ -94,6 +94,7 @@ public final class Behaviours implements FabricClientGameTest {
 			workbench(context, server, connection, bench, plot, origin.north(6));
 			furnace(context, server, connection, bench, plot, origin.west(6));
 			cupboard(context, server, connection, bench, plot, origin.south(3));
+			playlist(context, server, connection, bench, plot, origin.east(12));
 			majority(context, server, connection, origin.south(6));
 			slab(context, server, connection, bench, plot, origin.east(6));
 			oneOrTheOther(context, server, connection, bench, plot);
@@ -409,6 +410,41 @@ public final class Behaviours implements FabricClientGameTest {
 		check(server.computeOnServer(s -> Ledger.get(s).project(plot).name().length()) == Bench.MAX_NAME, "a long name was not cut to fifty");
 		server.runOnServer(s -> {
 			Bench.name(s.overworld(), bench, "");
+			Workshop.clear(Workshop.level(s), plot, N);
+			connection.getServerPlayer().getInventory().clearContent();
+		});
+	}
+
+	/**
+	 * A jukebox in the slot, a chest of discs on top: it joins the chest's playlist as a jukebox does,
+	 * pulling the first disc in by itself, and an ejected disc skips to the next rather than leaving it
+	 * empty.
+	 */
+	private static void playlist(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, BlockPos bench, int plot, BlockPos stand) {
+		build(server, plot, List.of(new Cell(0, 0, 0, Blocks.OAK_PLANKS.defaultBlockState())));
+		check(putFunction(server, connection, bench, new ItemStack(Items.JUKEBOX)), "the jukebox was refused");
+		check(server.computeOnServer(s -> Bench.finish(connection.getServerPlayer(), s.overworld(), bench)), "could not finish the jukebox");
+		BlockPos at = place(server, connection, taken(server, connection).toItem(), stand);
+		server.runOnServer(s -> {
+			s.overworld().setBlockAndUpdate(at.above(), Blocks.CHEST.defaultBlockState());
+			Container chest = (Container) s.overworld().getBlockEntity(at.above());
+			chest.setItem(0, new ItemStack(Items.MUSIC_DISC_CAT));
+			chest.setItem(2, new ItemStack(Items.MUSIC_DISC_13));
+		});
+		context.waitTicks(5);
+		ItemStack first = server.computeOnServer(s -> ((MiniatureBlockEntity) s.overworld().getBlockEntity(at)).function().container().getItem(0).copy());
+		check(first.is(Items.MUSIC_DISC_CAT), "the jukebox did not take the first disc from the chest above: " + first);
+		use(server, connection, at);
+		context.waitTicks(5);
+		ItemStack next = server.computeOnServer(s -> ((MiniatureBlockEntity) s.overworld().getBlockEntity(at)).function().container().getItem(0).copy());
+		check(next.is(Items.MUSIC_DISC_13), "ejecting the disc did not skip to the next: " + next);
+		server.runOnServer(s -> {
+			((Container) s.overworld().getBlockEntity(at.above())).clearContent();
+			s.overworld().setBlockAndUpdate(at.above(), Blocks.AIR.defaultBlockState());
+			((MiniatureBlockEntity) s.overworld().getBlockEntity(at)).function().container().clearContent();
+			s.overworld().setBlockAndUpdate(at, Blocks.AIR.defaultBlockState());
+			s.overworld().getEntitiesOfClass(ItemEntity.class, new AABB(at).inflate(4)).forEach(ItemEntity::discard);
+			Bench.takeFunction(connection.getServerPlayer(), s.overworld(), bench);
 			Workshop.clear(Workshop.level(s), plot, N);
 			connection.getServerPlayer().getInventory().clearContent();
 		});
