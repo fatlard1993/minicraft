@@ -3,6 +3,9 @@
 		"Build at full size, keep it as one block."
 	],
 	"versions": {
+		"0.4.5": [
+			"Runs on Minecraft 26.4, and builds against Fabric API 0.169.2 and Loader 0.20.1, the suite's pin; /wake shows for the console and command blocks too, and tells them it needs a player."
+		],
 		"0.4.4": [
 			"The miniature bench is in the creative Functional Blocks tab, straight after the loom."
 		],
