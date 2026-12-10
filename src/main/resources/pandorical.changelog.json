@@ -3,6 +3,12 @@
 		"Build at full size, keep it as one block."
 	],
 	"versions": {
+		"0.4.7": [
+			"Stepping out of the workshop gives back the effects you had running and whatever sat in another mod's added inventory slots, where effects were wiped at the door and never returned.",
+			"The workshop's eye of ender is its only way out: a teleport or a portal no longer takes a builder across its edge, where it ended the visit wherever it took them.",
+			"A bench takes nobody into the workshop from any world that holds their things aside, as its mod tells Pandorical, a dream included, and other mods' doors and trips know a dream holds the sleeper's things.",
+			"The dream of floating islands is one of Pandorical's dreams: the wake key is Pandorical's \"Wake from a dream\" (a key rebound for Minicraft's own is back to U), the slots other mods add to the inventory are set aside in the dream with the rest, a dreamer alone on the server lets the night pass, a lesson or another mod can wake a dreamer when they are needed elsewhere, and the odds are set under Dreams in Pandorical's settings, an op's old values carried over."
+		],
 		"0.4.6": [
 			"A jukebox miniature under a chest of discs plays them as a playlist from the start, and taking a disc out skips to the next, as a jukebox does.",
 			"The handle stick's description reads as one paragraph, wrapped to fit the tooltip, in place of short lines that broke again into a ragged column."
