@@ -3,6 +3,7 @@ package justfatlard.minicraft;
 import justfatlard.pandorical.api.Home;
 import justfatlard.pandorical.api.Pack;
 import justfatlard.pandorical.api.PandoricalApi;
+import justfatlard.pandorical.api.RealmApi;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
@@ -73,15 +74,6 @@ public final class Visits {
 
 	// --- In and out ---
 
-	/**
-	 * Worlds whose mod holds the player's own things the way the workshop does: a PvP Dimensions arena,
-	 * the Learning Blocks classroom. Stepping in from one puts that mod's pack aside here, so it may
-	 * only be done where that mod lets it as a side trip: it waits for them rather than handing their
-	 * real pack back in the workshop, and calls them back before it ends. A PvP Dimensions demo lets
-	 * it; anywhere else there, the bench takes nobody in.
-	 */
-	private static final java.util.Set<String> HELD_ELSEWHERE = java.util.Set.of("pvp-dimensions-justfatlard", "learning-blocks-justfatlard");
-
 	/** Take this player into the plot's box. Says why not and returns false if they cannot go. */
 	public static boolean enter(ServerPlayer player, int plot) {
 		MinecraftServer server = player.level().getServer();
@@ -92,8 +84,14 @@ public final class Visits {
 		if (project.n() == 0) return tell(player, "minicraft-justfatlard.enter.no_size", "Choose a size first.");
 		if (Session.of(player) != null) return tell(player, "minicraft-justfatlard.enter.already", "You are already in a workshop.");
 		if (justfatlard.minicraft.dream.DreamVisit.dreaming(player)) return tell(player, "minicraft-justfatlard.enter.dreaming", "Not from a dream.");
-		if (HELD_ELSEWHERE.contains(player.level().dimension().identifier().getNamespace())
-				&& !justfatlard.pandorical.api.PandoricalApi.sideTrips().mayStepAside(player)) {
+		// A world whose mod holds the player's own things the way the workshop does (an arena, the
+		// classroom): stepping in from one puts that mod's pack aside here, so it may only be done
+		// where that mod lets it as a side trip, waiting for them rather than handing their real
+		// pack back in the workshop, and calling them back before it ends. A PvP Dimensions demo
+		// lets it; anywhere else there, the bench takes nobody in.
+		RealmApi.Realm here = PandoricalApi.realms().of(player.level().dimension());
+		if (here != null && here.has(RealmApi.Trait.HOLDS_PACK) && !here.id().equals(Workshop.REALM)
+				&& !PandoricalApi.sideTrips().mayStepAside(player)) {
 			return tell(player, "minicraft-justfatlard.enter.held", "Not from here: leave this world first.");
 		}
 		if (project.capturing()) {

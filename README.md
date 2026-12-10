@@ -85,7 +85,7 @@ Sneak and right-click a placed miniature with an empty hand. A dialog lists what
 - **TNT** cannot be loaded.
 - **Only what can stand in the box** loads: on its floor, or on, under or beside something already loaded. Seeds wait for farmland and a sapling for dirt, so load what it stands on first. The box never has water, so kelp, seagrass and sugar cane never go in.
 - **Nothing in the workshop moves material on its own.** Nothing ever drops there, nothing grows or melts, and the box's floor cannot be broken.
-- **No stepping in from a PvP Dimensions game or the Learning Blocks classroom.** Each of those keeps your own things aside the way the workshop does, and the two would hand back each other's. A bench there says "Not from here: leave this world first"; step out to the ordinary world and the bench takes you in. A PvP Dimensions demo is the exception (below).
+- **No stepping in from a world that keeps your things aside**: a PvP Dimensions game, the Learning Blocks classroom, a dream, or any other world a mod tells Pandorical holds your pack. Each of those keeps your own things aside the way the workshop does, and the two would hand back each other's. A bench there says "Not from here: leave this world first"; step out to the ordinary world and the bench takes you in. A PvP Dimensions demo is the exception (below).
 
 ## Dreams
 
