@@ -4,9 +4,10 @@ import justfatlard.minicraft.Main;
 import justfatlard.minicraft.Miniature;
 import justfatlard.minicraft.MiniatureBlock;
 import justfatlard.minicraft.MiniatureBlockEntity;
-import justfatlard.minicraft.dream.DreamVisit;
 import justfatlard.minicraft.dream.Dreaming;
 import justfatlard.minicraft.dream.Reveries;
+import justfatlard.pandorical.api.DreamApi;
+import justfatlard.pandorical.api.PandoricalApi;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerConnection;
@@ -28,8 +29,9 @@ import java.util.Set;
 /**
  * Dreams: made pieces are whole miniatures in several cuts, every named piece and the game's own
  * structure pieces turn up, a pedestal fills its block. A player who sleeps with dreams on falls
- * into the dream empty-handed, rolls once a night, and wakes back in bed with their own pack, the
- * miniatures they found, and the health they lay down with; a death in the dream is a waking.
+ * into the dream empty-handed (another mod's added slot too), rolls once a night, lets the night pass
+ * when alone, and wakes with their own pack, the miniatures they found, and the health they lay down
+ * with; a death in the dream is a waking.
  */
 public final class Dreams implements FabricClientGameTest {
 	@Override
@@ -207,9 +209,11 @@ public final class Dreams implements FabricClientGameTest {
 				"a made piece did not stand up as a placed miniature");
 
 			// Asleep in a bed at night with dreams on, sure to dream: in, with nothing, a little hurt and hungry.
-			server.runCommand("execute as @p run pandorical settings minicraft-justfatlard dreams true");
-			server.runCommand("execute as @p run pandorical settings minicraft-justfatlard dreamChance 100");
+			server.runCommand("execute as @p run pandorical settings pandorical dreams true");
+			server.runCommand("execute as @p run pandorical settings pandorical dreamChance 100");
 			server.runCommand("time set midnight");
+			// The test world's clock stands still, and a night that passes is the clock moved on.
+			server.runCommand("gamerule advance_time true");
 			BlockPos bed = server.computeOnServer(s -> connection.getServerPlayer().blockPosition().west(3));
 			server.runCommand("setblock " + bed.getX() + " " + bed.getY() + " " + bed.getZ() + " minecraft:red_bed[part=foot,facing=west]");
 			server.runCommand("setblock " + (bed.getX() - 1) + " " + bed.getY() + " " + bed.getZ() + " minecraft:red_bed[part=head,facing=west]");
@@ -217,17 +221,23 @@ public final class Dreams implements FabricClientGameTest {
 				ServerPlayer player = connection.getServerPlayer();
 				player.getInventory().clearContent();
 				player.getInventory().add(new ItemStack(Items.STONE, 5));
+				PandoricalApi.playerInventory().setSlot(player, TestRealms.POCKET, 0, new ItemStack(Items.COMPASS));
 				player.setHealth(10F);
 				player.getFoodData().setFoodLevel(15);
 				player.startSleeping(bed);
 			});
 			context.waitTicks(100);
 			check(server.computeOnServer(s -> Dreaming.isDream(connection.getServerPlayer().level())), "sleeping did not lead into the dream");
-			check(server.computeOnServer(s -> DreamVisit.dreaming(connection.getServerPlayer())), "the dreamer has no visit");
+			check(server.computeOnServer(s -> Dreaming.dreaming(connection.getServerPlayer())), "the dreamer is not in the islands dream");
 			check(server.computeOnServer(s -> empty(connection.getServerPlayer())), "the dreamer brought something into the dream");
+			check(server.computeOnServer(s -> PandoricalApi.playerInventory().getSlot(connection.getServerPlayer(), TestRealms.POCKET, 0).isEmpty()),
+				"the compass in another mod's added slot came into the dream");
 			// As they lay down, by the dream's own record: the world is peaceful, which heals and feeds them as they fall asleep.
-			float laidHealth = server.computeOnServer(s -> DreamVisit.of(connection.getServerPlayer()).health());
-			int laidFood = server.computeOnServer(s -> DreamVisit.of(connection.getServerPlayer()).food());
+			float laidHealth = server.computeOnServer(s -> laid(connection.getServerPlayer()).health());
+			int laidFood = server.computeOnServer(s -> laid(connection.getServerPlayer()).food());
+
+			// Alone on the server, a dreamer counts as asleep in their bed, so their night passes as a sleeper's would.
+			check(server.computeOnServer(s -> !s.overworld().isDarkOutside()), "alone on the server, the dreamer's night did not pass");
 
 			// Whatever comes to life there is a jeb_ sheep, and cannot be hurt. The dream has sheep of
 			// its own about, and chunks still loading bring more a tick after they arrive: settled first.
@@ -260,37 +270,35 @@ public final class Dreams implements FabricClientGameTest {
 				player.getInventory().add(Reveries.made(new Random(11)));
 				player.getInventory().add(new ItemStack(Items.DIRT, 3));
 				player.setHealth(3F);
-				Dreaming.wake(player, null);
+				PandoricalApi.dreams().wake(player, DreamApi.Waking.PLAYER);
 			});
 			check(server.computeOnServer(s -> connection.getServerPlayer().level().dimension().equals(Level.OVERWORLD)), "waking did not leave the dream");
-			check(server.computeOnServer(s -> connection.getServerPlayer().isSleeping()
-				&& connection.getServerPlayer().getSleepingPos().map(bed::equals).orElse(false)), "waking at night did not lay them back in their bed");
-			check(server.computeOnServer(s -> !DreamVisit.dreaming(connection.getServerPlayer())), "the visit outlived waking");
+			check(server.computeOnServer(s -> !connection.getServerPlayer().isSleeping()), "waking after the night passed laid them back in bed");
+			check(server.computeOnServer(s -> !PandoricalApi.dreams().dreaming(connection.getServerPlayer())), "the dream outlived waking");
 			check(server.computeOnServer(s -> count(connection.getServerPlayer(), Items.STONE)) == 5, "the stone did not come home");
 			check(server.computeOnServer(s -> count(connection.getServerPlayer(), Main.MINIATURE_ITEM)) == 1, "the miniature found did not come home");
 			check(server.computeOnServer(s -> count(connection.getServerPlayer(), Items.DIRT)) == 0, "dream dirt came home");
+			check(server.computeOnServer(s -> PandoricalApi.playerInventory().getSlot(connection.getServerPlayer(), TestRealms.POCKET, 0).is(Items.COMPASS)),
+				"the compass did not come back to its added slot");
+			server.runOnServer(s -> PandoricalApi.playerInventory().setSlot(connection.getServerPlayer(), TestRealms.POCKET, 0, ItemStack.EMPTY));
 			// Within a point: peaceful keeps healing and feeding between the wake and this look.
 			float wokeHealth = server.computeOnServer(s -> connection.getServerPlayer().getHealth());
 			int wokeFood = server.computeOnServer(s -> connection.getServerPlayer().getFoodData().getFoodLevel());
 			check(Math.abs(wokeHealth - laidHealth) <= 1F, "waking did not bring back the health they lay down with: " + laidHealth + " laid, " + wokeHealth + " woke");
 			check(Math.abs(wokeFood - laidFood) <= 1, "waking did not bring back the hunger they lay down with: " + laidFood + " laid, " + wokeFood + " woke");
 
-			// Laid back in bed is no new night, and nor is getting up and lying down again: one roll a night.
-			context.waitTicks(100);
-			check(server.computeOnServer(s -> connection.getServerPlayer().level().dimension().equals(Level.OVERWORLD)), "being laid back in bed rolled another dream");
-			server.runOnServer(s -> {
-				connection.getServerPlayer().stopSleeping();
-				connection.getServerPlayer().startSleeping(bed);
-			});
+			// One roll a night: lying down again before the roll runs out leads nowhere.
+			server.runCommand("time set midnight");
+			server.runOnServer(s -> connection.getServerPlayer().startSleeping(bed));
 			context.waitTicks(100);
 			check(server.computeOnServer(s -> connection.getServerPlayer().level().dimension().equals(Level.OVERWORLD)), "lying down again the same night rolled another dream");
 			server.runOnServer(s -> connection.getServerPlayer().stopSleeping());
 
 			// A death in the dream is a waking, with the health they lay down with.
-			check(server.computeOnServer(s -> Dreaming.fallIntoDream(connection.getServerPlayer())), "no landing to fall into the dream at");
+			check(server.computeOnServer(s -> PandoricalApi.dreams().dreamNow(connection.getServerPlayer(), Dreaming.ISLANDS)), "no landing to fall into the dream at");
 			// Settled in first: a player just through a dimension change cannot be hurt until their client catches up.
 			context.waitTicks(80);
-			float beforeDying = server.computeOnServer(s -> DreamVisit.of(connection.getServerPlayer()).health());
+			float beforeDying = server.computeOnServer(s -> laid(connection.getServerPlayer()).health());
 			// Killed where they are: a selector run from the server looks only in the overworld.
 			server.runOnServer(s -> connection.getServerPlayer().kill((net.minecraft.server.level.ServerLevel) connection.getServerPlayer().level()));
 			context.waitTicks(2);
@@ -300,6 +308,13 @@ public final class Dreams implements FabricClientGameTest {
 			check(Math.abs(afterDying - beforeDying) <= 1F, "dying in the dream changed their health: " + beforeDying + " before, " + afterDying + " after");
 			check(fromTheGame.stream().anyMatch(name -> name.endsWith(" Golden Cairn")), "a mod's own structure/dream template was never dreamt: " + fromTheGame);
 		}
+	}
+
+	/** How they lay down, by the dream's own record. */
+	private static justfatlard.pandorical.api.Pack.Vitals laid(ServerPlayer player) {
+		var visit = player.getAttached(justfatlard.pandorical.dream.Dreams.VISIT);
+		if (visit == null) throw new AssertionError("the dreamer has no visit");
+		return visit.pack().vitals();
 	}
 
 	private static Object nearest(ServerPlayer player, String structure) {

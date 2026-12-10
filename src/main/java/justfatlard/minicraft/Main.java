@@ -180,10 +180,6 @@ public class Main implements ModInitializer {
 		PandoricalApi.realms().register(RealmApi.Realm.covering(Workshop.REALM,
 			Component.translatableWithFallback("minicraft-justfatlard.realm.workshop", "the workshop"),
 			Set.of(Workshop.DIMENSION), RealmApi.Trait.HOLDS_PACK, RealmApi.Trait.DOORS_ONLY));
-		// The dream holds the sleeper's own things too, so other mods' doors and trips leave it alone.
-		PandoricalApi.realms().register(RealmApi.Realm.covering(Identifier.fromNamespaceAndPath(MOD_ID, "dream"),
-			Component.translatableWithFallback("minicraft-justfatlard.realm.dream", "a dream"),
-			Set.of(justfatlard.minicraft.dream.Dreaming.DIMENSION), RealmApi.Trait.HOLDS_PACK));
 		PandoricalApi.visits().register(new VisitApi.Keeper() {
 			@Override
 			public Identifier id() {
