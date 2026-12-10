@@ -67,7 +67,7 @@ final class Keeping {
 	}
 
 	private static boolean dreamer(Player player) {
-		return player instanceof ServerPlayer someone && DreamVisit.dreaming(someone);
+		return player instanceof ServerPlayer someone && Dreaming.dreaming(someone);
 	}
 
 	private static void jeb(Sheep sheep) {

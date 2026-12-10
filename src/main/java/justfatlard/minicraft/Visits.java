@@ -83,7 +83,7 @@ public final class Visits {
 		if (project == null || workshop == null || player.isSpectator()) return false;
 		if (project.n() == 0) return tell(player, "minicraft-justfatlard.enter.no_size", "Choose a size first.");
 		if (Session.of(player) != null) return tell(player, "minicraft-justfatlard.enter.already", "You are already in a workshop.");
-		if (justfatlard.minicraft.dream.DreamVisit.dreaming(player)) return tell(player, "minicraft-justfatlard.enter.dreaming", "Not from a dream.");
+		if (PandoricalApi.dreams().dreaming(player)) return tell(player, "minicraft-justfatlard.enter.dreaming", "Not from a dream.");
 		// A world whose mod holds the player's own things the way the workshop does (an arena, the
 		// classroom): stepping in from one puts that mod's pack aside here, so it may only be done
 		// where that mod lets it as a side trip, waiting for them rather than handing their real
