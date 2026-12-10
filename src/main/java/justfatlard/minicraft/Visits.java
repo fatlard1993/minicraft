@@ -1,5 +1,8 @@
 package justfatlard.minicraft;
 
+import justfatlard.pandorical.api.Home;
+import justfatlard.pandorical.api.Pack;
+import justfatlard.pandorical.api.PandoricalApi;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
@@ -98,13 +101,10 @@ public final class Visits {
 		}
 
 		player.stopRiding();
-		Session.gatherIntoPack(player);
-		Session.set(player, new Session(plot, Session.Home.of(player), Session.stashOf(player),
-			player.gameMode().getName(), player.getAbilities().mayfly));
+		Home home = Home.of(player);
+		Session.set(player, new Session(plot, home, Pack.take(player, Session.PARTS)));
 		ledger.arrive(plot, player.getUUID(), player.getName().getString());
 
-		player.getInventory().clearContent();
-		player.removeAllEffects();
 		if (player.gameMode() != GameType.SURVIVAL) player.setGameMode(GameType.SURVIVAL);
 
 		Workshop.prepare(workshop, plot, project.n());
@@ -124,15 +124,13 @@ public final class Visits {
 		Session session = Session.of(player);
 		if (session == null) return;
 		MinecraftServer server = player.level().getServer();
-		Session.Home home = session.home();
+		Home home = session.home();
 		ServerLevel there = server.getLevel(home.dimension());
 		if (there != null) {
 			player.teleportTo(there, home.x(), home.y(), home.z(), Set.<Relative>of(), home.yaw(), home.pitch(), true);
 		} else {
 			// The world they came from is gone. Spawn always exists, and beats a sealed workshop.
-			ServerLevel overworld = server.overworld();
-			BlockPos spawn = overworld.getRespawnData().pos();
-			player.teleportTo(overworld, spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5, Set.<Relative>of(), 0F, 0F, true);
+			toSpawn(player);
 		}
 		// Crossing out of the workshop finishes the visit as it happens (see Main); finished once only.
 		if (Session.of(player) != null) finish(player, session);
@@ -143,10 +141,11 @@ public final class Visits {
 		Ledger ledger = Ledger.get(player.level().getServer());
 		ledger.depart(session.plot(), player.getUUID());
 
-		// Windows held anywhere but the pack go too: on the cursor, in the little crafting grid, or
-		// in a crafting table, stonecutter or anvil built in the box, any of which the game would
-		// otherwise hand back to the restored pack as its screen closed.
-		Session.handBack(player, session.stash(), session.gameMode(), session.mayFly(), true);
+		// Windows held anywhere but the pack go too: on the cursor, in the little crafting grid, in
+		// another mod's added slot, or in a crafting table, stonecutter or anvil built in the box,
+		// any of which the game would otherwise hand back to the restored pack as its screen closed.
+		// Their own effects come back with the rest.
+		session.pack().restore(player, true);
 		unequip(player);
 		Session.set(player, null);
 		player.containerMenu.broadcastChanges();
@@ -390,11 +389,7 @@ public final class Visits {
 		for (ServerPlayer player : List.copyOf(workshop.players())) {
 			Session session = Session.of(player);
 			if (session == null) {
-				if (!player.isCreative() && !player.isSpectator()) {
-					ServerLevel overworld = server.overworld();
-					BlockPos spawn = overworld.getRespawnData().pos();
-					player.teleportTo(overworld, spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5, Set.<Relative>of(), 0F, 0F, true);
-				}
+				if (!player.isCreative() && !player.isSpectator()) toSpawn(player);
 				continue;
 			}
 			Ledger.Project project = ledger.project(session.plot());
@@ -462,6 +457,13 @@ public final class Visits {
 	/** Only the motes vanilla would send them one by one: those within its particle range of the builder. */
 	private static void add(List<Packet<? super ClientGamePacketListener>> motes, BlockPos near, ClientboundLevelParticlesPacket mote) {
 		if (near.closerToCenterThan(new Vec3(mote.x(), mote.y(), mote.z()), 32.0)) motes.add(mote);
+	}
+
+	/** To the world's spawn. */
+	private static void toSpawn(ServerPlayer player) {
+		ServerLevel overworld = player.level().getServer().overworld();
+		BlockPos spawn = overworld.getRespawnData().pos();
+		player.teleportTo(overworld, spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5, Set.<Relative>of(), 0F, 0F, true);
 	}
 
 	private static boolean tell(ServerPlayer player, String key, String fallback) {

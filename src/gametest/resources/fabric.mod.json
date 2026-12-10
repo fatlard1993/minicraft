@@ -7,12 +7,16 @@
 	"license": "MIT",
 	"environment": "*",
 	"entrypoints": {
+		"main": [
+			"justfatlard.minicraft.gametest.TestRealms"
+		],
 		"fabric-client-gametest": [
 			"justfatlard.minicraft.gametest.BenchLoop",
 			"justfatlard.minicraft.gametest.Behaviours",
 			"justfatlard.minicraft.gametest.NotFromAnArena",
 			"justfatlard.minicraft.gametest.SharedBox",
 			"justfatlard.minicraft.gametest.StaysInTheBox",
+			"justfatlard.minicraft.gametest.PackComesBack",
 			"justfatlard.minicraft.gametest.BreakingDown",
 			"justfatlard.minicraft.gametest.LitOnAServer",
 			"justfatlard.minicraft.gametest.FromADemo",

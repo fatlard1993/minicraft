@@ -257,7 +257,7 @@ public final class SharedBox implements FabricClientGameTest {
 			check(inside.size() == 1 && "Sam".equals(inside.get(SAM)), "the saved ledger does not keep Sam inside: " + inside);
 			Tag visit = Session.CODEC.encodeStart(ops, Session.of(sam)).getOrThrow();
 			Session back = Session.CODEC.parse(ops, visit).getOrThrow();
-			check(back.plot() == plot && back.stash().size() == Session.of(sam).stash().size(), "Sam's visit does not survive a save");
+			check(back.plot() == plot && back.pack().items().size() == Session.of(sam).pack().items().size(), "Sam's visit does not survive a save");
 		});
 
 		// Alex back in, beside Sam, then Sam out, then Alex: each pack back exactly, and finishing works once both are out.
