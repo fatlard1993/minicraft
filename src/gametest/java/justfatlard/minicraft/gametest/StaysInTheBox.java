@@ -29,10 +29,11 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Nothing of a builder's pack gets out of the workshop but by the bench's own way out: taken out
- * by some other mod's teleport, the visit ends there and then, windows gone and their own things
- * back; dealt a killing blow in the box, they are taken out instead of dying; and nothing that
- * holds an item (another mod's pile of item displays, an interaction) can be set down there.
+ * Nothing of a builder's pack gets out of the workshop but by the bench's own way out: a teleport
+ * that is not the bench's (a command, another mod's) does not take them out at all, and the bench's
+ * own way gives back exactly what went in; dealt a killing blow in the box, they are taken out
+ * instead of dying; and nothing that holds an item (another mod's pile of item displays, an
+ * interaction) can be set down there.
  */
 public final class StaysInTheBox implements FabricClientGameTest {
 	@Override
@@ -57,7 +58,7 @@ public final class StaysInTheBox implements FabricClientGameTest {
 			List<ItemStack> mine = server.computeOnServer(s -> pack(connection.getServerPlayer()));
 			long stone = server.computeOnServer(s -> Ledger.get(s).project(plot).cells(Items.STONE));
 
-			// Taken out by a teleport that is not the bench's.
+			// A teleport that is not the bench's does not cross the workshop's edge.
 			enter(server, connection, plot);
 			context.waitTicks(25);
 			check(server.computeOnServer(s -> connection.getServerPlayer().getInventory().countItem(Items.STONE)) > 0, "no stone window in the pack to carry out");
@@ -66,10 +67,15 @@ public final class StaysInTheBox implements FabricClientGameTest {
 				ServerLevel overworld = s.overworld();
 				me.teleportTo(overworld, bench.getX() + 0.5, bench.getY() + 1, bench.getZ() + 2.5, Set.<Relative>of(), 0F, 0F, true);
 			});
+			server.runCommand("tp @a " + bench.getX() + " " + (bench.getY() + 1) + " " + (bench.getZ() + 2));
 			context.waitTicks(5);
-			check(server.computeOnServer(s -> Session.of(connection.getServerPlayer()) == null), "the visit outlived a teleport out of the workshop");
-			check(samePack(server, connection, mine), "a teleport out did not give back exactly the pack that went in: " + server.computeOnServer(s -> pack(connection.getServerPlayer())));
-			check(server.computeOnServer(s -> Ledger.get(s).project(plot).occupants().isEmpty()), "still counted in the box after a teleport out");
+			check(server.computeOnServer(s -> Session.of(connection.getServerPlayer()) != null && Workshop.isWorkshop(connection.getServerPlayer().level())),
+				"a teleport that is not the bench's took the builder out of the workshop");
+			check(server.computeOnServer(s -> connection.getServerPlayer().getInventory().countItem(Items.STONE)) > 0, "the windows went with a refused teleport");
+			server.runOnServer(s -> Visits.leave(connection.getServerPlayer()));
+			check(server.computeOnServer(s -> Session.of(connection.getServerPlayer()) == null), "the bench's way out left the visit standing");
+			check(samePack(server, connection, mine), "the way out did not give back exactly the pack that went in: " + server.computeOnServer(s -> pack(connection.getServerPlayer())));
+			check(server.computeOnServer(s -> Ledger.get(s).project(plot).occupants().isEmpty()), "still counted in the box after stepping out");
 			check(server.computeOnServer(s -> Ledger.get(s).project(plot).cells(Items.STONE)) == stone, "the bench's stone changed over the visit");
 
 			// A killing blow in the box.

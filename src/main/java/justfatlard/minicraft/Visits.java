@@ -109,7 +109,8 @@ public final class Visits {
 
 		Workshop.prepare(workshop, plot, project.n());
 		Vec3 arrival = Workshop.arrival(plot, project.n());
-		player.teleportTo(workshop, arrival.x, arrival.y, arrival.z, Set.<Relative>of(), 180F, 20F, true);
+		PandoricalApi.visits().throughDoor(() ->
+			player.teleportTo(workshop, arrival.x, arrival.y, arrival.z, Set.<Relative>of(), 180F, 20F, true));
 		equip(player);
 		player.getAbilities().flying = true;
 		player.onUpdateAbilities();
@@ -127,7 +128,8 @@ public final class Visits {
 		Home home = session.home();
 		ServerLevel there = server.getLevel(home.dimension());
 		if (there != null) {
-			player.teleportTo(there, home.x(), home.y(), home.z(), Set.<Relative>of(), home.yaw(), home.pitch(), true);
+			PandoricalApi.visits().throughDoor(() ->
+				player.teleportTo(there, home.x(), home.y(), home.z(), Set.<Relative>of(), home.yaw(), home.pitch(), true));
 		} else {
 			// The world they came from is gone. Spawn always exists, and beats a sealed workshop.
 			toSpawn(player);
@@ -459,11 +461,12 @@ public final class Visits {
 		if (near.closerToCenterThan(new Vec3(mote.x(), mote.y(), mote.z()), 32.0)) motes.add(mote);
 	}
 
-	/** To the world's spawn. */
+	/** To the world's spawn, through the workshop's own door. */
 	private static void toSpawn(ServerPlayer player) {
 		ServerLevel overworld = player.level().getServer().overworld();
 		BlockPos spawn = overworld.getRespawnData().pos();
-		player.teleportTo(overworld, spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5, Set.<Relative>of(), 0F, 0F, true);
+		PandoricalApi.visits().throughDoor(() ->
+			player.teleportTo(overworld, spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5, Set.<Relative>of(), 0F, 0F, true));
 	}
 
 	private static boolean tell(ServerPlayer player, String key, String fallback) {

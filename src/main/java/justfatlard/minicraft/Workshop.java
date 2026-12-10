@@ -32,6 +32,9 @@ public final class Workshop {
 	public static final ResourceKey<Level> DIMENSION = ResourceKey.create(Registries.DIMENSION,
 		Identifier.fromNamespaceAndPath(Main.MOD_ID, "workshop"));
 
+	/** The workshop as Pandorical's realms know it: holds the builder's own things, entered and left only by the bench. */
+	public static final Identifier REALM = Identifier.fromNamespaceAndPath(Main.MOD_ID, "workshop");
+
 	private static final int PLOT_SPACING = 256;
 	private static final int PLOTS_PER_ROW = 64;
 	private static final int FLOOR_Y = 64;
