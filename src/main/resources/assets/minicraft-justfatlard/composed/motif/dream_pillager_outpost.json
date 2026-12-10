@@ -1,0 +1,33 @@
+{
+  "sound": "minecraft:block.note_block.bass",
+  "volume": 0.35,
+  "pitch": 0.84,
+  "attack": 0.05,
+  "release": 1.4,
+  "treble": 0.6,
+  "layers": [
+    {},
+    {
+      "volume": 0.3,
+      "delay": 3,
+      "treble": 0.35
+    }
+  ],
+  "pattern": [
+    {
+      "delay": 0,
+      "pitch": 1.0,
+      "volume": 1.0
+    },
+    {
+      "delay": 9,
+      "pitch": 1.0,
+      "volume": 1.0
+    },
+    {
+      "delay": 18,
+      "pitch": 1.189,
+      "volume": 0.85
+    }
+  ]
+}
