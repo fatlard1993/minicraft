@@ -11,20 +11,31 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
+import justfatlard.pandorical.api.Pack;
+
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * A builder's time in the workshop, kept on the player: which plot, where they came from, and
- * what they were carrying.
+ * what they were carrying, as Pandorical's shared {@link Pack}: their pack, pointer and crafting
+ * grid, other mods' added slots, effects, game mode and flight.
  *
  * <p>On the player and not in the ledger, as pvp-dimensions keeps a visit: the player's own save
  * holds the stash and the inventory side by side, written together, so a crash can lose neither
- * and double neither. It survives a death too, and is how the pack comes back after one.
+ * and double neither. It survives a death too, and is how the pack comes back after one. Saved
+ * with the field names it always had ({@code stash}, {@code game_mode}, {@code may_fly}), so a
+ * visit saved before the pack moved onto Pandorical's reads back as it was.
  */
-public record Session(int plot, Home home, List<Slot> stash, String gameMode, boolean mayFly) {
+public record Session(int plot, justfatlard.pandorical.api.Home home, Pack pack) {
 
-	/** Where to put somebody back: exactly where they stood, not where the bench is. */
+	/** What a visit puts aside on the way in. */
+	static final Set<Pack.Part> PARTS = EnumSet.of(Pack.Part.INVENTORY, Pack.Part.HANDS, Pack.Part.ADDED_SLOTS,
+		Pack.Part.EFFECTS, Pack.Part.GAME_MODE, Pack.Part.FLIGHT);
+
+	/** Where to put somebody back from a dream: exactly where they stood. The workshop keeps Pandorical's {@code Home}. */
 	public record Home(ResourceKey<Level> dimension, double x, double y, double z, float yaw, float pitch) {
 		public static final Codec<Home> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 			Level.RESOURCE_KEY_CODEC.fieldOf("dimension").forGetter(Home::dimension),
@@ -49,10 +60,8 @@ public record Session(int plot, Home home, List<Slot> stash, String gameMode, bo
 
 	public static final Codec<Session> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 		Codec.INT.fieldOf("plot").forGetter(Session::plot),
-		Home.CODEC.fieldOf("home").forGetter(Session::home),
-		Slot.CODEC.listOf().fieldOf("stash").forGetter(Session::stash),
-		Codec.STRING.fieldOf("game_mode").forGetter(Session::gameMode),
-		Codec.BOOL.fieldOf("may_fly").forGetter(Session::mayFly)
+		justfatlard.pandorical.api.Home.CODEC.fieldOf("home").forGetter(Session::home),
+		Pack.mapCodec("stash").forGetter(Session::pack)
 	).apply(instance, Session::new));
 
 	public static final AttachmentType<Session> ATTACHMENT = AttachmentRegistry.<Session>builder()
