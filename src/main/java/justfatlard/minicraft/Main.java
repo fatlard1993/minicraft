@@ -3,6 +3,8 @@ package justfatlard.minicraft;
 import justfatlard.pandorical.api.BlockRegistration;
 import justfatlard.pandorical.api.ItemRegistration;
 import justfatlard.pandorical.api.PandoricalApi;
+import justfatlard.pandorical.api.RealmApi;
+import justfatlard.pandorical.api.VisitApi;
 import net.minecraft.network.chat.Component;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
@@ -172,6 +174,44 @@ public class Main implements ModInitializer {
 			public void sendBack(ServerPlayer player) {
 				Visits.leave(player);
 			}
+		});
+		// The workshop holds the builder's own things and is entered and left by the bench alone: no
+		// teleport crosses its edge, so the pack of windows never goes anywhere the windows could be kept.
+		PandoricalApi.realms().register(RealmApi.Realm.covering(Workshop.REALM,
+			Component.translatableWithFallback("minicraft-justfatlard.realm.workshop", "the workshop"),
+			Set.of(Workshop.DIMENSION), RealmApi.Trait.HOLDS_PACK, RealmApi.Trait.DOORS_ONLY));
+		PandoricalApi.visits().register(new VisitApi.Keeper() {
+			@Override
+			public Identifier id() {
+				return Workshop.REALM;
+			}
+
+			@Override
+			public boolean holds(ServerPlayer player) {
+				return Session.of(player) != null;
+			}
+
+			@Override
+			public boolean leave(ServerPlayer player, VisitApi.Reason why) {
+				Visits.leave(player);
+				return Session.of(player) == null;
+			}
+
+			@Override
+			public net.minecraft.network.chat.@org.jspecify.annotations.Nullable Component refuseTeleport(ServerPlayer player, ServerLevel to, net.minecraft.world.phys.Vec3 at) {
+				if (Session.of(player) == null || !Workshop.isWorkshop(player.level())) return null;
+				return Component.translatableWithFallback("minicraft-justfatlard.refuse_teleport",
+					"%s is building in the workshop. Leaving is its own step: the eye of ender in their pack", player.getName());
+			}
+
+			/** An operator looking on in creative or spectator comes and goes as they like; a builder never does. */
+			@Override
+			public boolean mayCross(ServerPlayer player, ServerLevel to) {
+				return Session.of(player) == null && (player.isCreative() || player.isSpectator())
+					&& (Workshop.isWorkshop(to) || Workshop.isWorkshop(player.level()));
+			}
+
+			// letsStepAside stays false: the workshop is where a player steps aside to, never from.
 		});
 		// Pandorical keeps structures in memory only: draw each miniature again as its anchor loads, and let it go as it unloads.
 		ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {

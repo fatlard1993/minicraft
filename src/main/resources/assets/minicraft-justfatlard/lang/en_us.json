@@ -15,5 +15,7 @@
   "minicraft-justfatlard.dream.kept": "%s miniatures came back with you.",
   "minicraft-justfatlard.dream.on_loan": "dreaming",
   "minicraft-justfatlard.dream.no_sleep": "You are already dreaming.",
-  "minicraft-justfatlard.dream.pedestal": "Set a head on top"
+  "minicraft-justfatlard.dream.pedestal": "Set a head on top",
+  "minicraft-justfatlard.realm.workshop": "the workshop",
+  "minicraft-justfatlard.refuse_teleport": "%s is building in the workshop. Leaving is its own step: the eye of ender in their pack"
 }
