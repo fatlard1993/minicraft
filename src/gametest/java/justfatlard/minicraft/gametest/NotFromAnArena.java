@@ -13,8 +13,6 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerConnection;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -23,13 +21,13 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 
 /**
- * A bench in a PvP Dimensions arena takes nobody into the workshop, and their pack stays as it is.
- * The arena is a stand-in: a dimension of that mod's namespace the test mod's own datapack adds, since
- * which world a player stands in is all the bench asks.
+ * A bench in a world another mod holds the player's things in (a PvP Dimensions arena, the
+ * classroom) takes nobody into the workshop, and their pack stays as it is. The world is a stand-in:
+ * a dimension the test mod's own datapack adds and registers as a realm that holds the pack, since
+ * what Pandorical's realms say of the world a player stands in is all the bench asks.
  */
 public final class NotFromAnArena implements FabricClientGameTest {
-	private static final ResourceKey<Level> ARENA = ResourceKey.create(Registries.DIMENSION,
-		Identifier.fromNamespaceAndPath("pvp-dimensions-justfatlard", "arena_standin"));
+	private static final ResourceKey<Level> ARENA = TestRealms.HELD;
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
