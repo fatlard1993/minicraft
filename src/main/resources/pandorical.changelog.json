@@ -3,6 +3,9 @@
 		"Build at full size, keep it as one block."
 	],
 	"versions": {
+		"0.4.8": [
+			"A Pandorical player's first visit to each dreamed village, temple, mansion, camp and ruin plays the waking one's notes, slower, higher and echoing, in place of the plain chime."
+		],
 		"0.4.7": [
 			"Stepping out of the workshop gives back the effects you had running and whatever sat in another mod's added inventory slots, where effects were wiped at the door and never returned.",
 			"The workshop's eye of ender is its only way out: a teleport or a portal no longer takes a builder across its edge, where it ended the visit wherever it took them.",
