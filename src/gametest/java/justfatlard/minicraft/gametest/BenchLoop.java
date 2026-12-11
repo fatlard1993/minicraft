@@ -141,10 +141,25 @@ public final class BenchLoop implements FabricClientGameTest {
 			// The box's front, its south side, marked in the floor.
 			check(server.computeOnServer(s -> Workshop.level(s).getBlockState(box.offset(1, -1, N)).is(Blocks.CONCRETE.yellow())),
 				"the box's front is not marked in the floor");
+			// The build as its miniature beside the box, drawn for the builder, in the texture chosen on the bench.
+			String model = null;
+			for (int tries = 0; tries < 10 && model == null; tries++) {
+				context.waitTicks(5);
+				model = server.computeOnServer(s -> justfatlard.minicraft.WorkshopModel.structureOf(plot).orElse(null));
+			}
+			check(model != null, "no miniature of the build stands beside the box");
+			String drawn = model;
+			context.waitFor(client -> spanOf(drawn) == 1);
+			server.runOnServer(s -> Ledger.get(s).setWholeTexture(plot, true));
+			context.waitFor(client -> spanOf(drawn) == N);
+			server.runOnServer(s -> Ledger.get(s).setWholeTexture(plot, false));
+
 			// Out: back where they stood, with exactly what they carried.
 			server.runOnServer(s -> Visits.leave(connection.getServerPlayer()));
 			context.waitTicks(5);
 			check(server.computeOnServer(s -> !Workshop.isWorkshop(connection.getServerPlayer().level())), "still in the workshop");
+			check(waitGone(context, server, plot),
+				"the miniature beside the box stayed after its builder left");
 			check(server.computeOnServer(s -> connection.getServerPlayer().getInventory().getItem(5).getCount()) == 7, "the diamonds did not come back to their slot");
 			check(server.computeOnServer(s -> connection.getServerPlayer().getInventory().getItem(0).is(Items.IRON_SWORD)), "the sword did not come back");
 			check(server.computeOnServer(s -> connection.getServerPlayer().getInventory().countItem(Items.OAK_PLANKS)) == 0, "planks came out of the workshop");
@@ -396,6 +411,23 @@ public final class BenchLoop implements FabricClientGameTest {
 			player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
 			return in;
 		});
+	}
+
+	/** The texture span the client draws this structure with, or 0 if it draws no such structure; by reflection, as Pandorical's client classes are not on this test's compile path. */
+	private static int spanOf(String id) {
+		try {
+			Class<?> manager = Class.forName("justfatlard.pandorical.client.structure.StructureManager");
+			Object drawn = ((java.util.Map<?, ?>) manager.getMethod("byId").invoke(null)).get(id);
+			return drawn == null ? 0 : drawn.getClass().getField("textureSpan").getInt(drawn);
+		} catch (ReflectiveOperationException e) {
+			throw new AssertionError("could not read the client's structures", e);
+		}
+	}
+
+	/** Whether the box's miniature goes within a second, as the workshop reads its boxes twice a second. */
+	private static boolean waitGone(ClientGameTestContext context, TestServerContext server, int plot) {
+		context.waitTicks(20);
+		return server.computeOnServer(s -> justfatlard.minicraft.WorkshopModel.structureOf(plot).isEmpty());
 	}
 
 	private static void check(boolean holds, String otherwise) {
