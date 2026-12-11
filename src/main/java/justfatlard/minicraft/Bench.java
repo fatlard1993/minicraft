@@ -196,6 +196,7 @@ public final class Bench {
 			ledger.setSlab(plot, miniature.isSlab());
 		}
 		ledger.setRedstone(plot, held.get().respondsToRedstone());
+		ledger.setWholeTexture(plot, held.get().wholeTexture());
 		// One made with both before that was settled comes back with its function only.
 		ledger.setHandle(plot, held.get().hasHandle() ? held.get().handle().orElse(null) : null);
 		ledger.setName(plot, nameOf(stack));
@@ -292,6 +293,7 @@ public final class Bench {
 		ServerPlayer player = level.getServer().getPlayerList().getPlayer(who);
 		String name = "";
 		if (project != null) {
+			looks = looks.withWholeTexture(project.wholeTexture());
 			if (project.function().getItem() instanceof BlockItem item && Functions.supported(item.getBlock())) {
 				looks = looks.withFunction(Optional.of(item.getBlock()));
 				ledger.setFunction(plot, ItemStack.EMPTY);

@@ -156,17 +156,6 @@ public class MiniatureBlockEntity extends BlockEntity {
 		return looks != null && looks.wholeTexture();
 	}
 
-	/** Drawn as one block carved to its shape, or as tiny blocks: drawn so at once, and kept, on the item too when it is broken. */
-	public void setWholeTexture(boolean whole) {
-		if (looks == null || looks.wholeTexture() == whole) return;
-		setLooks(looks.withWholeTexture(whole));
-		setChanged();
-		if (!(level instanceof ServerLevel server)) return;
-		for (Display.BlockDisplay piece : piecesHere(server)) {
-			if (piece.entityTags().contains(ANCHOR_TAG)) PandoricalApi.structures().setTextureSpan(structureId(piece), looks.textureSpan());
-		}
-	}
-
 	/** The block it sounds and breaks like: whichever fills the most cells as built. */
 	public BlockState majority() {
 		return majority;

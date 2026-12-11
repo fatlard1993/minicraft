@@ -94,6 +94,7 @@ public final class Behaviours implements FabricClientGameTest {
 			workbench(context, server, connection, bench, plot, origin.north(6));
 			furnace(context, server, connection, bench, plot, origin.west(6));
 			cupboard(context, server, connection, bench, plot, origin.south(3));
+			textures(context, server, connection, bench, plot, origin.south(12));
 			playlist(context, server, connection, bench, plot, origin.east(12));
 			majority(context, server, connection, origin.south(6));
 			slab(context, server, connection, bench, plot, origin.east(6));
@@ -341,6 +342,50 @@ public final class Behaviours implements FabricClientGameTest {
 		check(server.computeOnServer(s -> Workshop.level(s).getBlockState(Workshop.origin(plot)).is(Blocks.COBBLESTONE)), "the emptied furnace was not stood up in the box");
 		server.runOnServer(s -> {
 			Bench.takeFunction(connection.getServerPlayer(), s.overworld(), bench);
+			Workshop.clear(Workshop.level(s), plot, N);
+			connection.getServerPlayer().getInventory().clearContent();
+		});
+	}
+
+	/**
+	 * Textured as one block carved to its shape, chosen on the bench: the miniature finished so,
+	 * its item saying so for the cells renderer, drawn so by the client once placed, and the
+	 * choice coming back onto the bench when it goes back to be edited.
+	 */
+	private static void textures(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, BlockPos bench, int plot, BlockPos stand) {
+		build(server, plot, List.of(new Cell(0, 0, 0, Blocks.STONE.defaultBlockState()), new Cell(1, 0, 0, Blocks.OAK_PLANKS.defaultBlockState())));
+		server.runOnServer(s -> Ledger.get(s).setWholeTexture(plot, true));
+		check(server.computeOnServer(s -> Bench.finish(connection.getServerPlayer(), s.overworld(), bench)), "could not finish the full-scale build");
+		ItemStack made = server.computeOnServer(s -> {
+			ServerPlayer player = connection.getServerPlayer();
+			for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+				if (player.getInventory().getItem(i).is(Main.MINIATURE_ITEM)) return player.getInventory().removeItemNoUpdate(i);
+			}
+			return ItemStack.EMPTY;
+		});
+		check(Looks.of(made).map(Looks::wholeTexture).orElse(false), "chosen full scale on the bench, the miniature came out as tiny blocks");
+		int span = made.get(DataComponents.CUSTOM_DATA).copyTag().getCompound("miniature").flatMap(cells -> cells.getInt("texture_span")).orElse(1);
+		check(span == N, "the item does not tell the cells renderer its texture spans " + N + " cells: " + span);
+
+		BlockPos at = place(server, connection, made, stand);
+		check(server.computeOnServer(s -> ((MiniatureBlockEntity) s.overworld().getBlockEntity(at)).wholeTexture()), "placed, the miniature forgot it is full scale");
+		context.waitFor(client -> drawnSpans().contains(N));
+
+		// Back on a bench to be edited: the choice with it.
+		server.runOnServer(s -> {
+			Ledger.get(s).setWholeTexture(plot, false);
+			Workshop.clear(Workshop.level(s), plot, N);
+		});
+		ItemStack back = server.computeOnServer(s -> {
+			ItemStack item = new ItemStack(Main.MINIATURE_ITEM);
+			item.applyComponents(s.overworld().getBlockEntity(at).collectComponents());
+			s.overworld().setBlockAndUpdate(at, Blocks.AIR.defaultBlockState());
+			return item;
+		});
+		check(server.computeOnServer(s -> Bench.edit(connection.getServerPlayer(), s.overworld(), bench, back)), "the full-scale miniature did not go back on the bench");
+		check(server.computeOnServer(s -> Ledger.get(s).project(plot).wholeTexture()), "back on the bench to be edited, the miniature's full scale was forgotten");
+		server.runOnServer(s -> {
+			Ledger.get(s).setWholeTexture(plot, false);
 			Workshop.clear(Workshop.level(s), plot, N);
 			connection.getServerPlayer().getInventory().clearContent();
 		});
@@ -932,36 +977,10 @@ public final class Behaviours implements FabricClientGameTest {
 		check(state(server, low).is(Blocks.STONE) && state(server, low.offset(3, 1, -3)).is(Blocks.GLASS), "the slab did not build at its height");
 
 		transforms(context, server, connection, origin);
-		textures(context, server, connection, origin);
 		handles(context, server, connection, origin);
 		pictures(context, server, connection, origin, hut);
 		server.runCommand("gamemode survival @a");
 		server.runOnServer(s -> connection.getServerPlayer().getInventory().clearContent());
-	}
-
-	/**
-	 * Textured as one block carved to its shape, from the dialog: drawn so by the client at once,
-	 * the whole block one copy of each texture, kept on the item it breaks into, and back to tiny
-	 * blocks with the same button.
-	 */
-	private static void textures(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, BlockPos origin) {
-		Miniature hut = mini(FULL, FULL, List.of(new Cell(0, 0, 3, Blocks.STONE.defaultBlockState()), new Cell(1, 0, 3, Blocks.OAK_PLANKS.defaultBlockState())));
-		BlockPos at = site(server, connection, Looks.plain(hut).toItem(), origin.east(44));
-		openDialog(server, connection, at);
-		press(server, connection, "texture");
-		check(server.computeOnServer(s -> ((MiniatureBlockEntity) s.overworld().getBlockEntity(at)).wholeTexture()), "Texture did not make the miniature full scale");
-		context.waitFor(client -> drawnSpans().contains(FULL));
-		check(server.computeOnServer(s -> {
-				ItemStack dropped = new ItemStack(Main.MINIATURE_ITEM);
-				dropped.applyComponents(s.overworld().getBlockEntity(at).collectComponents());
-				int span = dropped.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA).copyTag()
-					.getCompound("miniature").flatMap(cells -> cells.getInt("texture_span")).orElse(1);
-				return Looks.of(dropped).map(Looks::wholeTexture).orElse(false) && span == FULL;
-			}), "broken, the miniature would not stay full scale, or its item would not be drawn so");
-		press(server, connection, "texture");
-		check(server.computeOnServer(s -> !((MiniatureBlockEntity) s.overworld().getBlockEntity(at)).wholeTexture()), "Texture pressed again did not go back to tiny blocks");
-		context.waitFor(client -> drawnSpans().stream().allMatch(span -> span == 1));
-		server.runOnServer(s -> PandoricalApi.screens().close(connection.getServerPlayer(), ConstructScreen.openId(connection.getServerPlayer())));
 	}
 
 	/** The texture span of every structure the client draws, read by reflection: Pandorical's client classes are not on this test's compile path. */

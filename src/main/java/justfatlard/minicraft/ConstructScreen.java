@@ -25,8 +25,7 @@ import java.util.UUID;
 /**
  * The dialog a sneaking, empty-handed right-click on a placed miniature opens: what building it at
  * full size takes, against what the player carries; why it cannot be built, if it cannot; how it
- * will stand; how it is textured, as tiny blocks or one block carved to its shape; and Construct
- * and Preview.
+ * will stand; and Construct and Preview.
  *
  * <p>Kept current four times a second while open, so a stack picked up or a block cleared shows
  * at once. Construct is only a request: {@link Constructing#construct} surveys everything again on
@@ -77,10 +76,6 @@ public final class ConstructScreen {
 		transform(screens, "mirror_fb", Transform::mirroredFrontBack);
 		transform(screens, "flip", Transform::flipped);
 		transform(screens, "reset", transform -> Transform.NONE);
-		screens.onAction(TYPE, "texture", (player, data) -> at(player, (level, at) -> {
-			if (level.getBlockEntity(at) instanceof MiniatureBlockEntity miniature) miniature.setWholeTexture(!miniature.wholeTexture());
-			refresh(player);
-		}));
 		screens.onClose(TYPE, player -> open.remove(player.getUUID()));
 	}
 
@@ -189,8 +184,6 @@ public final class ConstructScreen {
 		for (int i = 0; i < row2.length; i++) {
 			screen.button(row2[i][0], PAD + i * (quarter + GAP), turnTop + 16 + GAP, quarter, 16, Map.of(ComponentType.PROP_LABEL, row2[i][1]));
 		}
-		screen.button("texture", PAD + 2 * (quarter + GAP), turnTop + 16 + GAP, 2 * quarter + GAP, 16,
-			Map.of(ComponentType.PROP_LABEL, textureLabel(miniature)));
 		screen.text("status", PAD, statusTop, Map.of(ComponentType.PROP_TEXT, "", ComponentType.PROP_COLOR, DARK,
 			ComponentType.PROP_WRAP_WIDTH, String.valueOf(WIDTH - PAD * 2), ComponentType.PROP_MAX_LINES, "3"));
 		int half = (WIDTH - PAD * 2 - GAP) / 2;
@@ -201,7 +194,6 @@ public final class ConstructScreen {
 		Map<String, String> sent = new HashMap<>();
 		sent.put("construct", String.valueOf(survey.ready()));
 		sent.put("preview", previewLabel(player, at));
-		sent.put("texture", textureLabel(miniature));
 		Open shown = new Open(level, at.immutable(), screen.screenId(), lines, sent);
 		open.put(player.getUUID(), shown);
 		PandoricalApi.screens().open(player, screen.build());
@@ -212,12 +204,6 @@ public final class ConstructScreen {
 		return Preview.showing(player, at)
 			? text("minicraft-justfatlard.construct.preview_on", "Preview: on")
 			: text("minicraft-justfatlard.construct.preview_off", "Preview: off");
-	}
-
-	private static String textureLabel(MiniatureBlockEntity miniature) {
-		return miniature.wholeTexture()
-			? text("minicraft-justfatlard.construct.texture_whole", "Texture: full scale")
-			: text("minicraft-justfatlard.construct.texture_tiny", "Texture: tiny blocks");
 	}
 
 	/** Four times a second for every open dialog: closed if its miniature is gone or out of reach, and kept current. */
@@ -280,12 +266,6 @@ public final class ConstructScreen {
 		String preview = previewLabel(player, shown.at());
 		if (!preview.equals(shown.sent().put("preview", preview))) {
 			updates.add(new ComponentUpdateBuilder("preview").prop(ComponentType.PROP_LABEL, preview).build());
-		}
-		if (shown.level().getBlockEntity(shown.at()) instanceof MiniatureBlockEntity miniature) {
-			String texture = textureLabel(miniature);
-			if (!texture.equals(shown.sent().put("texture", texture))) {
-				updates.add(new ComponentUpdateBuilder("texture").prop(ComponentType.PROP_LABEL, texture).build());
-			}
 		}
 		if (!updates.isEmpty()) PandoricalApi.screens().update(player, shown.screenId(), updates);
 	}
