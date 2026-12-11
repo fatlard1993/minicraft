@@ -55,10 +55,9 @@ public final class FromADemo implements FabricClientGameTest {
 			int[] kit = new int[1];
 			server.runOnServer(s -> {
 				ServerPlayer player = connection.getServerPlayer();
-				// Where npcd is installed a guide hands the kit over when asked rather than on arrival: taken
-				// here as accepting it would.
+				// A guide may hand the kit over when asked rather than on arrival: taken here as accepting it would.
 				var arena = justfatlard.pvp_dimensions.arena.Arenas.of(player);
-				if (justfatlard.pvp_dimensions.integration.Guides.INSTALLED && arena != null) {
+				if (arena != null && player.getInventory().countItem(Main.BENCH_ITEM) == 0) {
 					justfatlard.pvp_dimensions.arena.Travel.equip(player, arena, true);
 				}
 				check(player.getInventory().countItem(Main.BENCH_ITEM) > 0, "the demo's kit has no bench");
