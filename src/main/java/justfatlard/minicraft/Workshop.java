@@ -45,6 +45,8 @@ public final class Workshop {
 
 	private static final BlockState FLOOR = Blocks.SMOOTH_STONE.defaultBlockState();
 	static final BlockState FOOTPRINT = Blocks.CONCRETE.white().defaultBlockState();
+	/** The row of floor along the box's front, its south side: a placed miniature keeps the workshop's compass, so this side faces south. */
+	static final BlockState FRONT = Blocks.CONCRETE.yellow().defaultBlockState();
 
 	public static ServerLevel level(MinecraftServer server) {
 		return server.getLevel(DIMENSION);
@@ -87,7 +89,11 @@ public final class Workshop {
 		return new Vec3(min.getX() + n / 2.0, min.getY(), min.getZ() + n + MARGIN - 1.5);
 	}
 
-	/** Lay the floor for a box this size: plain stone, with the box's own footprint in white under it. */
+	/**
+	 * Lay the floor for a box this size: plain stone, with the box's own footprint in white under it
+	 * and a yellow row along its front, the south side. A placed miniature faces as the box does,
+	 * the workshop's north the world's north, so its front faces south wherever it stands.
+	 */
 	public static void prepare(ServerLevel level, int plot, int n) {
 		BlockPos min = origin(plot);
 		int widest = Miniature.MAX_SIZE + MARGIN;
@@ -95,7 +101,8 @@ public final class Workshop {
 			BlockPos at = min.offset(x, -1, z);
 			boolean floor = x >= -MARGIN && z >= -MARGIN && x < n + MARGIN && z < n + MARGIN;
 			boolean footprint = x >= 0 && z >= 0 && x < n && z < n;
-			BlockState want = footprint ? FOOTPRINT : floor ? FLOOR : Blocks.AIR.defaultBlockState();
+			boolean front = x >= 0 && x < n && z == n;
+			BlockState want = footprint ? FOOTPRINT : front ? FRONT : floor ? FLOOR : Blocks.AIR.defaultBlockState();
 			if (level.getBlockState(at) != want) level.setBlock(at, want, Block.UPDATE_CLIENTS);
 		}
 	}
