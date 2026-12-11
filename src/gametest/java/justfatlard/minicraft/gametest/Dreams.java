@@ -239,20 +239,26 @@ public final class Dreams implements FabricClientGameTest {
 			// Alone on the server, a dreamer counts as asleep in their bed, so their night passes as a sleeper's would.
 			check(server.computeOnServer(s -> !s.overworld().isDarkOutside()), "alone on the server, the dreamer's night did not pass");
 
-			// Whatever comes to life there is a jeb_ sheep, and cannot be hurt. The dream has sheep of
-			// its own about, and chunks still loading bring more a tick after they arrive: settled first.
-			java.util.function.Supplier<Integer> jebs = () -> server.computeOnServer(s -> connection.getServerPlayer().level().getEntitiesOfClass(
-				net.minecraft.world.entity.animal.sheep.Sheep.class, connection.getServerPlayer().getBoundingBox().inflate(8),
-				sheep -> sheep.getCustomName() != null && "jeb_".equals(sheep.getCustomName().getString()) && sheep.isInvulnerable()).size());
+			// Whatever comes to life there is a jeb_ sheep, and cannot be hurt. The dream has sheep of its own
+			// about, wandering, falling from islands overhead, and loading in with their chunks: so it is the
+			// summoned villager's own sheep that is looked for, new where it stood, not a count of all of them.
+			java.util.function.Function<net.minecraft.world.phys.AABB, List<net.minecraft.world.entity.animal.sheep.Sheep>> jebsIn = box ->
+				server.computeOnServer(s -> connection.getServerPlayer().level().getEntitiesOfClass(net.minecraft.world.entity.animal.sheep.Sheep.class, box,
+					sheep -> sheep.getCustomName() != null && "jeb_".equals(sheep.getCustomName().getString()) && sheep.isInvulnerable()));
 			context.waitTicks(40);
-			int before = jebs.get();
+			net.minecraft.world.phys.Vec3 summoned = server.computeOnServer(s -> connection.getServerPlayer().position().add(2, 0, 0));
+			net.minecraft.world.phys.AABB there = new net.minecraft.world.phys.AABB(summoned, summoned).inflate(1.5);
+			Set<java.util.UUID> before = new HashSet<>();
+			for (var sheep : jebsIn.apply(there)) before.add(sheep.getUUID());
 			// A villager rather than a zombie: the world is peaceful for sleeping, which would just remove a zombie.
 			server.runCommand("execute as @p at @s run summon minecraft:villager ~2 ~ ~");
-			context.waitTicks(3);
-			check(server.computeOnServer(s -> connection.getServerPlayer().level().getEntitiesOfClass(net.minecraft.world.entity.npc.villager.Villager.class,
-				connection.getServerPlayer().getBoundingBox().inflate(8)).isEmpty()), "a villager lives in the dream");
-			int after = jebs.get();
-			check(after == before + 1, "the villager did not become an untouchable jeb_ sheep: " + before + " before, " + after + " after");
+			java.util.function.BooleanSupplier noVillager = () -> server.computeOnServer(s -> connection.getServerPlayer().level().getEntitiesOfClass(
+				net.minecraft.world.entity.npc.villager.Villager.class, connection.getServerPlayer().getBoundingBox().inflate(8)).isEmpty());
+			java.util.function.IntSupplier newJebs = () -> (int) jebsIn.apply(there).stream().filter(sheep -> !before.contains(sheep.getUUID())).count();
+			for (int waited = 0; waited < 20 && !(noVillager.getAsBoolean() && newJebs.getAsInt() == 1); waited++) context.waitTicks(1);
+			check(noVillager.getAsBoolean(), "a villager lives in the dream");
+			int fresh = newJebs.getAsInt();
+			check(fresh == 1, "the villager did not become an untouchable jeb_ sheep: " + fresh + " new where it stood");
 
 			// The dream's structures are there to be found, on its own biomes (the world must generate structures at all).
 			String[] wonders = {"dream_village_plains", "dream_village_desert", "dream_village_savanna", "dream_village_snowy", "dream_village_taiga",
