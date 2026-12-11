@@ -158,6 +158,7 @@ public class Main implements ModInitializer {
 		ServerTickEvents.END_SERVER_TICK.register(BenchScreen::tick);
 		ServerTickEvents.END_SERVER_TICK.register(ConstructScreen::tick);
 		ServerTickEvents.END_SERVER_TICK.register(Preview::tick);
+		ServerTickEvents.END_SERVER_TICK.register(WorkshopModel::tick);
 		ServerTickEvents.END_SERVER_TICK.register(MiniatureBlockEntity::upkeep);
 		PandoricalApi.structures().drawings().register(MiniatureDrawing::draw);
 		// A builder's pack is windows onto the bench's supply, and their own things are put aside.
@@ -267,6 +268,7 @@ public class Main implements ModInitializer {
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
 			Capture.forgetAll();
 			MiniatureBlockEntity.forgetAll();
+			WorkshopModel.forgetAll();
 		});
 	}
 
