@@ -121,6 +121,13 @@ public final class BenchScreen {
 			if (project != null && !project.capturing()) ledger.setRedstone(plot, !project.redstone());
 			open(player, level, bench);
 		}));
+		screens.onAction(MAIN, "texture", (player, data) -> act(player, (level, bench) -> {
+			Ledger ledger = Ledger.get(level.getServer());
+			int plot = Bench.plotOf(level, bench);
+			Ledger.Project project = ledger.project(plot);
+			if (project != null && !project.capturing()) ledger.setWholeTexture(plot, !project.wholeTexture());
+			open(player, level, bench);
+		}));
 		screens.onAction(MAIN, "resize", (player, data) -> act(player, (level, bench) -> {
 			if (Bench.resize(player, level, bench)) openSizes(player, level, bench);
 			else open(player, level, bench);
@@ -254,7 +261,8 @@ public final class BenchScreen {
 		int rightX = PAD + LEFT + COLUMN_GAP;
 		int rightWidth = WIDTH - PAD - rightX;
 		int optionsTop = top + SHOWN_MATERIALS * ROW + GAP;
-		int functionTop = optionsTop + 16;
+		int textureTop = optionsTop + 14;
+		int functionTop = textureTop + 16;
 		int handleTop = functionTop + 22;
 		int buttonsTop = top + 18 + GAP;
 		int insideTop = buttonsTop + 3 * (20 + GAP);
@@ -317,6 +325,9 @@ public final class BenchScreen {
 		screen.button("redstone", PAD, optionsTop, LEFT, 12, props(Map.of(ComponentType.PROP_LABEL, project.redstone()
 			? text("minicraft-justfatlard.bench.redstone_on", "Responds to redstone: yes")
 			: text("minicraft-justfatlard.bench.redstone_off", "Responds to redstone: no")), build, "redstone", true));
+		screen.button("texture", PAD, textureTop, LEFT, 12, props(Map.of(ComponentType.PROP_LABEL, project.wholeTexture()
+			? text("minicraft-justfatlard.bench.texture_whole", "Texture: full scale")
+			: text("minicraft-justfatlard.bench.texture_tiny", "Texture: tiny blocks")), build, "texture", true));
 		screen.text("handle", PAD, handleTop, props(Map.of(
 			ComponentType.PROP_TEXT, project.handle() != null
 				? text("minicraft-justfatlard.bench.handle_on", "Handle: marked")

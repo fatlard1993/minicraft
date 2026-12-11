@@ -58,12 +58,18 @@ public final class Ledger extends SavedData {
 		final LinkedHashMap<UUID, String> occupants = new LinkedHashMap<>();
 		/** The behaviours chosen on the bench; see {@link Capture}. */
 		boolean redstone;
+		/** Drawn as one block carved to its shape rather than tiny blocks; see {@link Looks#wholeTexture}. */
+		boolean wholeTexture;
 		BlockPos handle;
 		/** Being captured right now: nobody steps in or changes anything until it is done. Not saved. */
 		boolean capturing;
 
 		public boolean redstone() {
 			return redstone;
+		}
+
+		public boolean wholeTexture() {
+			return wholeTexture;
 		}
 
 		/** The handle's cell in the box, or null. */
@@ -185,7 +191,7 @@ public final class Ledger extends SavedData {
 	 *     never written, so a world saved then still knows who is inside
 	 */
 	private record Entry(int plot, int n, Map<String, Long> budget, Optional<UUID> occupant, boolean redstone, Optional<BlockPos> handle,
-			boolean slab, ItemStack function, String name, List<Occupant> occupants, Map<String, Sliver> slivers) {
+			boolean slab, ItemStack function, String name, List<Occupant> occupants, Map<String, Sliver> slivers, boolean wholeTexture) {
 		static final Codec<Entry> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 			Codec.INT.fieldOf("plot").forGetter(Entry::plot),
 			Codec.INT.fieldOf("n").forGetter(Entry::n),
@@ -197,7 +203,8 @@ public final class Ledger extends SavedData {
 			ItemStack.OPTIONAL_CODEC.optionalFieldOf("function", ItemStack.EMPTY).forGetter(Entry::function),
 			Codec.STRING.optionalFieldOf("name", "").forGetter(Entry::name),
 			Occupant.CODEC.listOf().optionalFieldOf("occupants", List.of()).forGetter(Entry::occupants),
-			Codec.unboundedMap(Codec.STRING, Sliver.CODEC).optionalFieldOf("slivers", Map.of()).forGetter(Entry::slivers)
+			Codec.unboundedMap(Codec.STRING, Sliver.CODEC).optionalFieldOf("slivers", Map.of()).forGetter(Entry::slivers),
+			Codec.BOOL.optionalFieldOf("whole_texture", false).forGetter(Entry::wholeTexture)
 		).apply(instance, Entry::new));
 	}
 
@@ -233,6 +240,7 @@ public final class Ledger extends SavedData {
 			for (Occupant occupant : entry.occupants()) project.occupants.put(occupant.id(), occupant.name());
 			entry.slivers().forEach((id, sliver) -> { if (!sliver.isNone()) project.slivers.put(Identifier.parse(id), sliver); });
 			project.redstone = entry.redstone();
+			project.wholeTexture = entry.wholeTexture();
 			project.handle = entry.handle().orElse(null);
 			project.slab = entry.slab();
 			project.function = entry.function();
@@ -254,7 +262,7 @@ public final class Ledger extends SavedData {
 			Map<String, Sliver> slivers = new LinkedHashMap<>();
 			project.slivers.forEach((id, sliver) -> slivers.put(id.toString(), sliver));
 			entries.add(new Entry(plot, project.n, budget, Optional.empty(), project.redstone, Optional.ofNullable(project.handle),
-				project.slab, project.function, project.name, occupants, slivers));
+				project.slab, project.function, project.name, occupants, slivers, project.wholeTexture));
 		});
 		return new Stored(entries, nextPlot, new ArrayList<>(free));
 	}
@@ -294,6 +302,7 @@ public final class Ledger extends SavedData {
 		project.n = n;
 		if (n == 0) {
 			project.redstone = false;
+			project.wholeTexture = false;
 			project.handle = null;
 			project.slab = false;
 			project.name = "";
@@ -321,6 +330,13 @@ public final class Ledger extends SavedData {
 		Project project = projects.get(plot);
 		if (project == null) return;
 		project.name = name;
+		setDirty();
+	}
+
+	public void setWholeTexture(int plot, boolean whole) {
+		Project project = projects.get(plot);
+		if (project == null) return;
+		project.wholeTexture = whole;
 		setDirty();
 	}
 
@@ -460,6 +476,7 @@ public final class Ledger extends SavedData {
 		project.n = 0;
 		project.slab = false;
 		project.redstone = false;
+		project.wholeTexture = false;
 		project.handle = null;
 		project.name = "";
 		setDirty();
