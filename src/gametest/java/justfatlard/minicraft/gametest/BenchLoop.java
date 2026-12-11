@@ -138,6 +138,9 @@ public final class BenchLoop implements FabricClientGameTest {
 				Workshop.level(s).setBlockAndUpdate(garden.below(), Blocks.SMOOTH_STONE.defaultBlockState());
 			});
 
+			// The box's front, its south side, marked in the floor.
+			check(server.computeOnServer(s -> Workshop.level(s).getBlockState(box.offset(1, -1, N)).is(Blocks.CONCRETE.yellow())),
+				"the box's front is not marked in the floor");
 			// Out: back where they stood, with exactly what they carried.
 			server.runOnServer(s -> Visits.leave(connection.getServerPlayer()));
 			context.waitTicks(5);
