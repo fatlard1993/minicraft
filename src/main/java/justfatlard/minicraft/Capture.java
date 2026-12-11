@@ -161,7 +161,7 @@ public final class Capture {
 	private static void hand(Job job) {
 		ServerLevel level = workshop(job);
 		Looks looks = new Looks(job.off, Optional.ofNullable(job.powered), Optional.ofNullable(job.handled),
-			Optional.ofNullable(job.handledPowered), Optional.ofNullable(job.handle), Optional.empty(), Optional.of(job.maker));
+			Optional.ofNullable(job.handledPowered), Optional.ofNullable(job.handle), Optional.empty(), Optional.of(job.maker), false);
 		Workshop.clear(level, job.plot, job.n);
 		Bench.handOver(job.benchLevel, job.bench, job.plot, job.player, looks);
 	}

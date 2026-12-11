@@ -151,6 +151,22 @@ public class MiniatureBlockEntity extends BlockEntity {
 		if (level instanceof ServerLevel server && looks != null) redraw(server, before, liftBefore);
 	}
 
+	/** Whether it is drawn as one block carved to its shape rather than as tiny blocks. */
+	public boolean wholeTexture() {
+		return looks != null && looks.wholeTexture();
+	}
+
+	/** Drawn as one block carved to its shape, or as tiny blocks: drawn so at once, and kept, on the item too when it is broken. */
+	public void setWholeTexture(boolean whole) {
+		if (looks == null || looks.wholeTexture() == whole) return;
+		setLooks(looks.withWholeTexture(whole));
+		setChanged();
+		if (!(level instanceof ServerLevel server)) return;
+		for (Display.BlockDisplay piece : piecesHere(server)) {
+			if (piece.entityTags().contains(ANCHOR_TAG)) PandoricalApi.structures().setTextureSpan(structureId(piece), looks.textureSpan());
+		}
+	}
+
 	/** The block it sounds and breaks like: whichever fills the most cells as built. */
 	public BlockState majority() {
 		return majority;
@@ -365,6 +381,7 @@ public class MiniatureBlockEntity extends BlockEntity {
 		String id = structureId(anchor);
 		PandoricalApi.structures().spawn(anchor, id, blocks, new StructurePose(anchor.getX(), anchor.getY() + lift(), anchor.getZ(), 0));
 		PandoricalApi.structures().setScale(id, 1.0F / look.n());
+		PandoricalApi.structures().setTextureSpan(id, looks.textureSpan());
 		if (level instanceof ServerLevel server) {
 			PandoricalApi.blockShapes().setShape(server, worldPosition, shape().toAabbs());
 			PandoricalApi.blockMaterials().setMaterial(server, worldPosition, majority);
