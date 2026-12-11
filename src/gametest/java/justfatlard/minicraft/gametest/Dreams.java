@@ -211,6 +211,11 @@ public final class Dreams implements FabricClientGameTest {
 			// Asleep in a bed at night with dreams on, sure to dream: in, with nothing, a little hurt and hungry.
 			server.runCommand("execute as @p run pandorical settings pandorical dreams true");
 			server.runCommand("execute as @p run pandorical settings pandorical dreamChance 100");
+			// Only the islands in the draw: beside other mods' tests, their dreams would take the pick.
+			for (justfatlard.pandorical.api.DreamApi.Dream other : server.computeOnServer(s -> PandoricalApi.dreams().all())) {
+				if (other.id().equals(Dreaming.ISLANDS)) continue;
+				server.runCommand("execute as @p run pandorical settings pandorical dream." + other.id().getNamespace() + "." + other.id().getPath() + " false");
+			}
 			server.runCommand("time set midnight");
 			// The test world's clock stands still, and a night that passes is the clock moved on.
 			server.runCommand("gamerule advance_time true");
@@ -227,6 +232,11 @@ public final class Dreams implements FabricClientGameTest {
 				player.startSleeping(bed);
 			});
 			context.waitTicks(100);
+			for (justfatlard.pandorical.api.DreamApi.Dream other : server.computeOnServer(s -> PandoricalApi.dreams().all())) {
+				if (other.id().equals(Dreaming.ISLANDS)) continue;
+				server.runCommand("execute as @p run pandorical settings pandorical dream." + other.id().getNamespace() + "." + other.id().getPath() + " "
+					+ other.enabledByDefault());
+			}
 			check(server.computeOnServer(s -> Dreaming.isDream(connection.getServerPlayer().level())), "sleeping did not lead into the dream");
 			check(server.computeOnServer(s -> Dreaming.dreaming(connection.getServerPlayer())), "the dreamer is not in the islands dream");
 			check(server.computeOnServer(s -> empty(connection.getServerPlayer())), "the dreamer brought something into the dream");
