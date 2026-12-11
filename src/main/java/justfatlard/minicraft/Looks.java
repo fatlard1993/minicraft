@@ -25,12 +25,18 @@ import java.util.Optional;
  * cell that was worked, kept so the miniature can go back on a bench and keep it. The function is
  * the block from the bench's functional slot that a placed miniature works as (a furnace, a
  * crafting table); see {@link Functions}. The maker is whoever finished it, by name, for the card.
+ * Whole texture draws it as one block carved to its shape, each material's texture cut once across
+ * the whole block, rather than as many tiny blocks each with a texture of its own.
  *
  * <p>A miniature made before the functional slot had its storage from a chest or barrel built
  * into it, kept as a slot count; read back, that is a chest or barrel function.
  */
 public record Looks(Miniature off, Optional<Miniature> powered, Optional<Miniature> handled,
-		Optional<Miniature> handledPowered, Optional<BlockPos> handle, Optional<Block> function, Optional<String> maker) {
+		Optional<Miniature> handledPowered, Optional<BlockPos> handle, Optional<Block> function, Optional<String> maker,
+		boolean wholeTexture) {
+
+	/** Under the as-built look's cells, how many cells one copy of a texture spans, as Pandorical's cells renderer reads it. */
+	private static final String TEXTURE_SPAN = "texture_span";
 
 	private record Extras(Optional<Miniature> powered, Optional<Miniature> handled, Optional<Miniature> handledPowered,
 			Optional<BlockPos> handle, Optional<Block> function, int storage, Optional<String> maker) {
@@ -47,12 +53,22 @@ public record Looks(Miniature off, Optional<Miniature> powered, Optional<Miniatu
 	}
 
 	public static Looks plain(Miniature off) {
-		return new Looks(off, Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty());
+		return new Looks(off, Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), false);
 	}
 
 	/** The same looks working as this block, or as nothing. */
 	public Looks withFunction(Optional<Block> block) {
-		return new Looks(off, powered, handled, handledPowered, handle, block, maker);
+		return new Looks(off, powered, handled, handledPowered, handle, block, maker, wholeTexture);
+	}
+
+	/** The same looks, drawn as one block carved to its shape, or as tiny blocks. */
+	public Looks withWholeTexture(boolean whole) {
+		return new Looks(off, powered, handled, handledPowered, handle, function, maker, whole);
+	}
+
+	/** How many cells one copy of a texture spans when it is drawn: the whole block, or each cell. */
+	public int textureSpan() {
+		return wholeTexture ? off.n() : 1;
 	}
 
 	public boolean respondsToRedstone() {
@@ -106,20 +122,22 @@ public record Looks(Miniature off, Optional<Miniature> powered, Optional<Miniatu
 		Optional<Miniature> off = Miniature.of(data);
 		if (off.isEmpty()) return Optional.empty();
 		Optional<Extras> read = Extras.CODEC.parse(NbtOps.INSTANCE, root).result();
-		if (read.isEmpty()) return Optional.of(plain(off.get()));
+		boolean whole = root.getCompound(Miniature.KEY).flatMap(cells -> cells.getInt(TEXTURE_SPAN)).orElse(1) > 1;
+		if (read.isEmpty()) return Optional.of(plain(off.get()).withWholeTexture(whole));
 		Extras extras = read.get();
 		Optional<Block> function = extras.function();
 		if (function.isEmpty() && extras.storage() > 0) {
 			function = Optional.of(off.get().palette().stream().anyMatch(state -> state.is(Blocks.BARREL))
 				&& off.get().palette().stream().noneMatch(state -> state.is(Blocks.CHEST)) ? Blocks.BARREL : Blocks.CHEST);
 		}
-		return Optional.of(new Looks(off.get(), extras.powered(), extras.handled(), extras.handledPowered(), extras.handle(), function, extras.maker()));
+		return Optional.of(new Looks(off.get(), extras.powered(), extras.handled(), extras.handledPowered(), extras.handle(), function, extras.maker(), whole));
 	}
 
 	public CustomData toData() {
 		CompoundTag root = off.toData().copyTag();
 		Tag extras = Extras.CODEC.encodeStart(NbtOps.INSTANCE, new Extras(powered, handled, handledPowered, handle, function, 0, maker)).getOrThrow();
 		if (extras instanceof CompoundTag more) root.merge(more);
+		if (wholeTexture) root.getCompound(Miniature.KEY).ifPresent(cells -> cells.putInt(TEXTURE_SPAN, textureSpan()));
 		return CustomData.of(root);
 	}
 

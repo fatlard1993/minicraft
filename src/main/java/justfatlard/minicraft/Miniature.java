@@ -39,7 +39,7 @@ public record Miniature(int n, int height, List<BlockState> palette, byte[] cell
 	public static final int MAX_SIZE = 16;
 	public static final int MAX_STATES = 255;
 
-	private static final String KEY = "miniature";
+	static final String KEY = "miniature";
 
 	public static final Codec<Miniature> CODEC = RecordCodecBuilder.<Miniature>create(instance -> instance.group(
 		Codec.intRange(MIN_SIZE, MAX_SIZE).fieldOf("n").forGetter(Miniature::n),

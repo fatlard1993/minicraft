@@ -932,10 +932,49 @@ public final class Behaviours implements FabricClientGameTest {
 		check(state(server, low).is(Blocks.STONE) && state(server, low.offset(3, 1, -3)).is(Blocks.GLASS), "the slab did not build at its height");
 
 		transforms(context, server, connection, origin);
+		textures(context, server, connection, origin);
 		handles(context, server, connection, origin);
 		pictures(context, server, connection, origin, hut);
 		server.runCommand("gamemode survival @a");
 		server.runOnServer(s -> connection.getServerPlayer().getInventory().clearContent());
+	}
+
+	/**
+	 * Textured as one block carved to its shape, from the dialog: drawn so by the client at once,
+	 * the whole block one copy of each texture, kept on the item it breaks into, and back to tiny
+	 * blocks with the same button.
+	 */
+	private static void textures(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, BlockPos origin) {
+		Miniature hut = mini(FULL, FULL, List.of(new Cell(0, 0, 3, Blocks.STONE.defaultBlockState()), new Cell(1, 0, 3, Blocks.OAK_PLANKS.defaultBlockState())));
+		BlockPos at = site(server, connection, Looks.plain(hut).toItem(), origin.east(44));
+		openDialog(server, connection, at);
+		press(server, connection, "texture");
+		check(server.computeOnServer(s -> ((MiniatureBlockEntity) s.overworld().getBlockEntity(at)).wholeTexture()), "Texture did not make the miniature full scale");
+		context.waitFor(client -> drawnSpans().contains(FULL));
+		check(server.computeOnServer(s -> {
+				ItemStack dropped = new ItemStack(Main.MINIATURE_ITEM);
+				dropped.applyComponents(s.overworld().getBlockEntity(at).collectComponents());
+				int span = dropped.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA).copyTag()
+					.getCompound("miniature").flatMap(cells -> cells.getInt("texture_span")).orElse(1);
+				return Looks.of(dropped).map(Looks::wholeTexture).orElse(false) && span == FULL;
+			}), "broken, the miniature would not stay full scale, or its item would not be drawn so");
+		press(server, connection, "texture");
+		check(server.computeOnServer(s -> !((MiniatureBlockEntity) s.overworld().getBlockEntity(at)).wholeTexture()), "Texture pressed again did not go back to tiny blocks");
+		context.waitFor(client -> drawnSpans().stream().allMatch(span -> span == 1));
+		server.runOnServer(s -> PandoricalApi.screens().close(connection.getServerPlayer(), ConstructScreen.openId(connection.getServerPlayer())));
+	}
+
+	/** The texture span of every structure the client draws, read by reflection: Pandorical's client classes are not on this test's compile path. */
+	private static List<Integer> drawnSpans() {
+		try {
+			Class<?> manager = Class.forName("justfatlard.pandorical.client.structure.StructureManager");
+			Map<?, ?> byId = (Map<?, ?>) manager.getMethod("byId").invoke(null);
+			List<Integer> spans = new java.util.ArrayList<>();
+			for (Object drawn : byId.values()) spans.add(drawn.getClass().getField("textureSpan").getInt(drawn));
+			return spans;
+		} catch (ReflectiveOperationException e) {
+			throw new AssertionError("could not read the client's structures", e);
+		}
 	}
 
 	/** Turned, mirrored and turned over before it is built, remembered on the miniature. */
@@ -1024,7 +1063,7 @@ public final class Behaviours implements FabricClientGameTest {
 		BlockState lever = Blocks.LEVER.defaultBlockState().setValue(LeverBlock.FACE, AttachFace.FLOOR);
 		Miniature off = mini(FULL, FULL, List.of(new Cell(0, 0, 3, Blocks.STONE.defaultBlockState()), new Cell(0, 1, 3, lever)));
 		Miniature on = mini(FULL, FULL, List.of(new Cell(0, 0, 3, Blocks.STONE.defaultBlockState()), new Cell(0, 1, 3, lever.setValue(LeverBlock.POWERED, true))));
-		Looks handled = new Looks(off, Optional.empty(), Optional.of(on), Optional.empty(), Optional.of(new BlockPos(0, 1, 3)), Optional.empty(), Optional.empty());
+		Looks handled = new Looks(off, Optional.empty(), Optional.of(on), Optional.empty(), Optional.of(new BlockPos(0, 1, 3)), Optional.empty(), Optional.empty(), false);
 		server.runCommand("gamemode survival @a");
 		BlockPos at = site(server, connection, handled.toItem(), origin.east(36).south(8));
 

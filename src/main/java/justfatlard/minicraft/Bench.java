@@ -277,7 +277,7 @@ public final class Bench {
 
 		Workshop.clear(workshop, plot, project.n());
 		handOver(level, pos, plot, player.getUUID(), new Looks(captured.get(), Optional.empty(), Optional.empty(), Optional.empty(),
-			Optional.empty(), Optional.empty(), Optional.of(player.getName().getString())));
+			Optional.empty(), Optional.empty(), Optional.of(player.getName().getString()), false));
 		return true;
 	}
 
