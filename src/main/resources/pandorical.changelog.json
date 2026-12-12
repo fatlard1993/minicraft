@@ -3,6 +3,12 @@
 		"Build at full size, keep it as one block."
 	],
 	"versions": {
+		"0.4.9": [
+			"A placed miniature's dialog has a Texture button: full scale draws it as one block carved to its shape, each material's texture cut once across the whole block, instead of tiny blocks each with a texture of its own, and the choice stays with it when broken, in hand and in the inventory.",
+			"A miniature's texture, tiny blocks or full scale, is chosen on the bench beside responding to redstone, instead of on the placed miniature, and a miniature put back on a bench to be edited keeps its choice.",
+			"A yellow row in the workshop floor marks the front of a bench's box, its south side, which faces south on the placed miniature.",
+			"While you build in the workshop, the build stands beside its box as its miniature, one block drawn the way the finished miniature will look in the texture chosen on the bench, and it changes as you build."
+		],
 		"0.4.8": [
 			"A Pandorical player's first visit to each dreamed village, temple, mansion, camp and ruin plays the waking one's notes, slower, higher and echoing, in place of the plain chime."
 		],
