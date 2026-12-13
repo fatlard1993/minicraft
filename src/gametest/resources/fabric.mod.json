@@ -25,7 +25,8 @@
 			"justfatlard.minicraft.gametest.OldDreams",
 			"justfatlard.minicraft.gametest.CreativeTabPlacing",
 			"justfatlard.minicraft.gametest.MarkerLore",
-			"justfatlard.minicraft.gametest.WornLight"
+			"justfatlard.minicraft.gametest.WornLight",
+			"justfatlard.minicraft.gametest.GoldMiniatureWorn"
 		]
 	},
 	"depends": {

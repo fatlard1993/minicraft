@@ -108,6 +108,18 @@ public record Miniature(int n, int height, List<BlockState> palette, byte[] cell
 		return light;
 	}
 
+	/** Pandorical's tag of what a piglin takes for gold worn: everything piglins love, a block of gold among it. */
+	private static final net.minecraft.tags.TagKey<net.minecraft.world.item.Item> WORN_AS_GOLD = net.minecraft.tags.TagKey.create(
+		net.minecraft.core.registries.Registries.ITEM, net.minecraft.resources.Identifier.fromNamespaceAndPath("pandorical", "worn_as_gold"));
+
+	/** Whether any block it is built of is gold, as a piglin counts gold. */
+	public boolean hasGold() {
+		for (BlockState state : palette) {
+			if (!state.isAir() && new net.minecraft.world.item.ItemStack(state.getBlock()).is(WORN_AS_GOLD)) return true;
+		}
+		return false;
+	}
+
 	/** The block state filling the most cells, the first in the palette on a tie; air for an empty build. */
 	public BlockState majority() {
 		int[] counts = new int[palette.size() + 1];
