@@ -161,7 +161,8 @@ public final class Dreams implements FabricClientGameTest {
 			});
 			context.waitTicks(5);
 			server.runOnServer(s -> {
-				s.overworld().getChunk(far.getX() >> 4, far.getZ() >> 4);
+				// The land around too: owed work waits until the chunks around its own are loaded.
+				for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) s.overworld().getChunk((far.getX() >> 4) + dx, (far.getZ() >> 4) + dz);
 				s.overworld().setBlockAndUpdate(taken, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
 			});
 			context.waitTicks(10);
@@ -256,6 +257,12 @@ public final class Dreams implements FabricClientGameTest {
 				server.computeOnServer(s -> connection.getServerPlayer().level().getEntitiesOfClass(net.minecraft.world.entity.animal.sheep.Sheep.class, box,
 					sheep -> sheep.getCustomName() != null && "jeb_".equals(sheep.getCustomName().getString()) && sheep.isInvulnerable()));
 			context.waitTicks(40);
+			// A mob where the dream's flock is already near is simply gone, so the flock is cleared away first.
+			server.runOnServer(s -> {
+				var level = connection.getServerPlayer().level();
+				for (var sheep : level.getEntitiesOfClass(net.minecraft.world.entity.animal.sheep.Sheep.class,
+						connection.getServerPlayer().getBoundingBox().inflate(64, level.getHeight(), 64))) sheep.discard();
+			});
 			net.minecraft.world.phys.Vec3 summoned = server.computeOnServer(s -> connection.getServerPlayer().position().add(2, 0, 0));
 			net.minecraft.world.phys.AABB there = new net.minecraft.world.phys.AABB(summoned, summoned).inflate(1.5);
 			Set<java.util.UUID> before = new HashSet<>();
