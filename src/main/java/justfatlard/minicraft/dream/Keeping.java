@@ -20,6 +20,7 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.sheep.Sheep;
+import net.minecraft.world.phys.AABB;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -30,14 +31,18 @@ import java.util.List;
  * the miniatures either. Operators in creative or spectator are not held to any of it. The
  * structures' own traps still go off: they are the dream's, not the dreamer's doing.
  *
- * <p>Nothing lives there but sheep named jeb_: every other mob, a structure's villagers and
- * pillagers included, is a sheep a tick after it loads, and the sheep cannot be hurt, so nothing
- * ever drops.
+ * <p>Nothing lives there but sheep named jeb_, and few of them: every other mob, a structure's
+ * villagers and pillagers included, is a sheep a tick after it loads, or simply gone where there are
+ * sheep enough around it already, and the sheep cannot be hurt, so nothing ever drops. A sheep that
+ * loads where there are sheep enough is gone too. Sheep never despawn, and the monsters that become them
+ * stop counting against the cap that keeps monsters spawning, so without that they only gather.
  */
 final class Keeping {
 	private Keeping() {}
 
 	private static final String JEB = "jeb_";
+	private static final int FLOCK = 3;
+	private static final double FLOCK_REACH = 48;
 
 	private static final List<Mob> changing = new ArrayList<>();
 
@@ -55,7 +60,7 @@ final class Keeping {
 		ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
 			if (!Dreaming.isDream(level) || !(entity instanceof Mob mob)) return;
 			if (mob instanceof Sheep sheep) jeb(sheep);
-			else changing.add(mob);
+			changing.add(mob);
 		});
 		ServerTickEvents.END_SERVER_TICK.register(Keeping::tick);
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> changing.clear());
@@ -75,6 +80,11 @@ final class Keeping {
 		sheep.setPermanentlyInvulnerable(true);
 	}
 
+	private static boolean flocked(ServerLevel level, Mob mob) {
+		AABB around = mob.getBoundingBox().inflate(FLOCK_REACH, level.getHeight(), FLOCK_REACH);
+		return level.getEntitiesOfClass(Sheep.class, around, sheep -> sheep != mob && !sheep.isRemoved()).size() >= FLOCK;
+	}
+
 	/** Swapped a tick after they load: an entity removed while the level is still adding it would be half added. */
 	private static void tick(MinecraftServer server) {
 		if (changing.isEmpty()) return;
@@ -82,6 +92,11 @@ final class Keeping {
 		changing.clear();
 		for (Mob mob : now) {
 			if (mob.isRemoved() || !(mob.level() instanceof ServerLevel level)) continue;
+			if (flocked(level, mob)) {
+				mob.discard();
+				continue;
+			}
+			if (mob instanceof Sheep) continue;
 			Sheep sheep = EntityTypes.SHEEP.create(level, EntitySpawnReason.CONVERSION);
 			mob.discard();
 			if (sheep == null) continue;
