@@ -9,6 +9,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.BlockItemStateProperties;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -144,6 +145,18 @@ public record Looks(Miniature off, Optional<Miniature> powered, Optional<Miniatu
 	public ItemStack toItem() {
 		ItemStack stack = new ItemStack(Main.MINIATURE_ITEM);
 		stack.set(DataComponents.CUSTOM_DATA, toData());
+		carriedLight().ifPresent(light -> stack.set(DataComponents.BLOCK_STATE, light));
 		return stack;
+	}
+
+	/**
+	 * The light it gives as built, put on the item as the block state it would be placed in, for
+	 * one that gives any: that is where a carried item's light is read from (Pandorical's dynamic
+	 * lights, as for a light block's level), so a bright miniature held or worn lights what is
+	 * around it as a torch does. Placing it sets its light from its look again regardless.
+	 */
+	public Optional<BlockItemStateProperties> carriedLight() {
+		int light = off.light();
+		return light > 0 ? Optional.of(BlockItemStateProperties.EMPTY.with(MiniatureBlock.LIGHT, light)) : Optional.empty();
 	}
 }

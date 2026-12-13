@@ -13,6 +13,7 @@
             "include": [
               "minecraft:custom_data",
               "minecraft:custom_name",
+              "minecraft:block_state",
               "minecraft:container"
             ]
           }

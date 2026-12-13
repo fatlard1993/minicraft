@@ -251,15 +251,8 @@ public class MiniatureBlockEntity extends BlockEntity {
 		boolean isHandled = handled && looks.hasHandle();
 		Miniature look = looks.look(powered, isHandled);
 		BlockState next = getBlockState().setValue(MiniatureBlock.POWERED, powered)
-			.setValue(MiniatureBlock.HANDLED, isHandled).setValue(MiniatureBlock.LIGHT, brightest(look));
+			.setValue(MiniatureBlock.HANDLED, isHandled).setValue(MiniatureBlock.LIGHT, look.light());
 		if (next != getBlockState()) level.setBlock(worldPosition, next, Block.UPDATE_ALL);
-	}
-
-	/** The light a look gives: its brightest block's. */
-	private static int brightest(Miniature look) {
-		int light = 0;
-		for (BlockState state : look.palette()) light = Math.max(light, state.getLightEmission());
-		return light;
 	}
 
 	// --- Drawing ---
@@ -589,6 +582,7 @@ public class MiniatureBlockEntity extends BlockEntity {
 		CompoundTag held = level == null ? pendingFunction : functionTag(level.registryAccess());
 		if (held != null && !held.isEmpty()) root.put(FUNCTION_KEY, held);
 		components.set(DataComponents.CUSTOM_DATA, CustomData.of(root));
+		looks.carriedLight().ifPresent(light -> components.set(DataComponents.BLOCK_STATE, light));
 		if (name != null) components.set(DataComponents.CUSTOM_NAME, name);
 	}
 

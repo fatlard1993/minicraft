@@ -101,6 +101,13 @@ public record Miniature(int n, int height, List<BlockState> palette, byte[] cell
 		return count;
 	}
 
+	/** The light it gives: its brightest block's. */
+	public int light() {
+		int light = 0;
+		for (BlockState state : palette) light = Math.max(light, state.getLightEmission());
+		return light;
+	}
+
 	/** The block state filling the most cells, the first in the palette on a tie; air for an empty build. */
 	public BlockState majority() {
 		int[] counts = new int[palette.size() + 1];
