@@ -3,6 +3,9 @@
 		"Build at full size, keep it as one block."
 	],
 	"versions": {
+		"0.4.11": [
+			"The dream keeps only a few sheep in any one place: a mob that would become one where three are near already is simply gone, and so is a sheep that loads into such a crowd."
+		],
 		"0.4.10": [
 			"A dream's loot chests and findings wait until the land around them has loaded, where they could stop the server waiting for a chunk that never came.",
 			"A miniature built of many partial blocks, slabs, stairs and the like, collides as whole cells, where working out its exact shape could take longer than the server allows a tick."
