@@ -93,7 +93,11 @@ final class Hiding extends SavedData {
 			ready.add(key);
 		});
 		ServerChunkEvents.CHUNK_LOAD.register((level, chunk, generated) -> {
-			if (Dreaming.isDream(level) && of(level).owed.containsKey(chunk.getPos().pack())) ready.add(chunk.getPos().pack());
+			if (!Dreaming.isDream(level)) return;
+			Hiding hiding = of(level);
+			Settled.completedBy(chunk.getPos(), key -> {
+				if (hiding.owed.containsKey(key)) ready.add(key);
+			});
 		});
 		ServerTickEvents.END_SERVER_TICK.register(Hiding::tick);
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> ready.clear());
@@ -120,8 +124,8 @@ final class Hiding extends SavedData {
 			long key = ready.poll();
 			Owed entry = hiding.owed.get(key);
 			ChunkPos chunk = ChunkPos.unpack(key);
-			// Unloaded again already: still owed, and seen to when it next loads.
-			if (entry == null || !dream.hasChunk(chunk.x(), chunk.z())) continue;
+			// Still owed, and seen to when it or a chunk around it next loads.
+			if (entry == null || !Settled.around(dream, chunk)) continue;
 			hiding.owed.remove(key);
 			hiding.setDirty();
 			for (long chest : entry.chests()) prize(dream, BlockPos.of(chest));

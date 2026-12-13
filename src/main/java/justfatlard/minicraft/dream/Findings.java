@@ -118,7 +118,10 @@ final class Findings extends SavedData {
 	static void register() {
 		ServerChunkEvents.CHUNK_GENERATE.register(Findings::generated);
 		ServerChunkEvents.CHUNK_LOAD.register((level, chunk, generated) -> {
-			if (of(level).owed.containsKey(chunk.getPos().pack())) ready.add(Map.entry(level, chunk.getPos().pack()));
+			Findings findings = of(level);
+			Settled.completedBy(chunk.getPos(), key -> {
+				if (findings.owed.containsKey(key)) ready.add(Map.entry(level, key));
+			});
 		});
 		ServerTickEvents.END_SERVER_TICK.register(Findings::tick);
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
@@ -192,7 +195,7 @@ final class Findings extends SavedData {
 			if (level == null) continue;
 			ChunkPos chunk = ChunkPos.containing(BlockPos.of(next.owed().pos()));
 			of(level).add(chunk.pack(), new Chunk(chunk.pack(), List.of(), List.of(), List.of(next.owed())));
-			if (level.hasChunk(chunk.x(), chunk.z())) ready.add(Map.entry(level, chunk.pack()));
+			if (Settled.around(level, chunk)) ready.add(Map.entry(level, chunk.pack()));
 		}
 		for (int i = ready.size(); i > 0; i--) {
 			Map.Entry<ServerLevel, Long> next = ready.poll();
@@ -200,7 +203,7 @@ final class Findings extends SavedData {
 			Findings findings = of(level);
 			Chunk entry = findings.owed.get(next.getValue());
 			ChunkPos chunk = ChunkPos.unpack(next.getValue());
-			if (entry == null || !level.hasChunk(chunk.x(), chunk.z())) continue;
+			if (entry == null || !Settled.around(level, chunk)) continue;
 			findings.owed.remove(next.getValue());
 			findings.setDirty();
 			for (Owed owed : entry.standing()) stand(level, BlockPos.of(owed.pos()), owed.haunt());
