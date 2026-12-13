@@ -3,6 +3,10 @@
 		"Build at full size, keep it as one block."
 	],
 	"versions": {
+		"0.4.10": [
+			"A dream's loot chests and findings wait until the land around them has loaded, where they could stop the server waiting for a chunk that never came.",
+			"A miniature built of many partial blocks, slabs, stairs and the like, collides as whole cells, where working out its exact shape could take longer than the server allows a tick."
+		],
 		"0.4.9": [
 			"A placed miniature's dialog has a Texture button: full scale draws it as one block carved to its shape, each material's texture cut once across the whole block, instead of tiny blocks each with a texture of its own, and the choice stays with it when broken, in hand and in the inventory.",
 			"A miniature's texture, tiny blocks or full scale, is chosen on the bench beside responding to redstone, instead of on the placed miniature, and a miniature put back on a bench to be edited keeps its choice.",
