@@ -460,6 +460,8 @@ public class MiniatureBlockEntity extends BlockEntity {
 		return shapes[index];
 	}
 
+	private static final int EXACT_BOX_LIMIT = 64;
+
 	private VoxelShape buildShape(Miniature look) {
 		int n = look.n();
 		int height = look.height();
@@ -472,6 +474,9 @@ public class MiniatureBlockEntity extends BlockEntity {
 			BlockState state = look.at(x, y, z);
 			if (!state.isAir()) all.add(new Miniature.Cell(x, y, z, state));
 		}
+		List<Miniature.Cell> partial = new ArrayList<>();
+		List<List<AABB>> partialBoxes = new ArrayList<>();
+		int boxes = 0;
 		for (Miniature.Cell at : turned(look, all)) {
 			VoxelShape own = at.state().getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
 			if (own.isEmpty()) own = at.state().getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
@@ -480,7 +485,21 @@ public class MiniatureBlockEntity extends BlockEntity {
 				whole[(at.y() * n + at.z()) * n + at.x()] = true;
 				continue;
 			}
-			for (AABB box : own.toAabbs()) {
+			List<AABB> ownBoxes = own.toAabbs();
+			partial.add(at);
+			partialBoxes.add(ownBoxes);
+			boxes += ownBoxes.size();
+		}
+		// Each join of an off-grid box grows the shape's coordinate grid, so the cost is cubic in the
+		// boxes; past the limit a partial block fills its whole cell, keeping the grid to the cells.
+		boolean exact = boxes <= EXACT_BOX_LIMIT;
+		for (int i = 0; i < partial.size(); i++) {
+			Miniature.Cell at = partial.get(i);
+			if (!exact) {
+				whole[(at.y() * n + at.z()) * n + at.x()] = true;
+				continue;
+			}
+			for (AABB box : partialBoxes.get(i)) {
 				out = Shapes.joinUnoptimized(out, Shapes.box((at.x() + box.minX) * cell, (at.y() + box.minY) * cell + lift, (at.z() + box.minZ) * cell,
 					(at.x() + box.maxX) * cell, (at.y() + box.maxY) * cell + lift, (at.z() + box.maxZ) * cell), BooleanOp.OR);
 			}
