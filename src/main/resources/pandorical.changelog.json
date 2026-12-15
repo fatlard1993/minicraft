@@ -1,7 +1,9 @@
 {
 	"overview": [
-		"Build at full size, keep it as one block."
+		"Build at full size, keep it as one block.",
+		"Load a bench with blocks, step into its box and build; the build comes out as one block that can still work as a chest, a furnace or a lever."
 	],
+	"group": "Building",
 	"versions": {
 		"0.4.11": [
 			"The dream keeps only a few sheep in any one place: a mob that would become one where three are near already is simply gone, and so is a sheep that loads into such a crowd."

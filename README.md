@@ -2,11 +2,11 @@
 
 Build at full size, keep it as one block.
 
+A Miniature Bench cuts a block into 2 to 16 pieces a side. Load it with blocks, step into a box of your own in the workshop, and build there at full size with exactly what you loaded. Finish, and the build comes out as one block: a miniature, the whole build at a fraction of the size, solid where it is solid, ready to place.
+
 ## Screenshots
 
 ![A Miniature Bench, a short worktable with a spyglass on an iron arm over its cutting mat, beside two miniature cottages, one block each and facing the way they were built, with a fenced flower garden between them made as a slab, half a block high](screenshot.png)
-
-A Miniature Bench cuts a block into 2 to 16 pieces a side. Load it with blocks, step into a box of your own in the workshop, and build there at full size with exactly what you loaded. Finish, and the build comes out as one block: a miniature, the whole build at a fraction of the size, solid where it is solid, ready to place.
 
 ## The Bench
 
@@ -14,7 +14,11 @@ Crafted from four planks, two by two, with an iron nugget and a spyglass side by
 
 1. **Choose a size and a shape.** Right-click the bench and pick how many pieces to cut each block into, from 2 to 16 a side, and whether it makes a block or a slab. Finer is more detail, and more to build: a block cut 8 to a side is a box 8 blocks across. A slab is half a block high, so its box is half as high, and it is cut to an even size so the half is exact. Change either later with Choose another size, once nobody is in the box and nothing stands built in it: everything loaded is cut again to the new size, and nothing is lost. Whole blocks always come through whole; a sliver too fine for the new size to cut, less than one of its pieces, is kept aside, and comes back at a size that cuts it (8 to 5 and back to 8 gives back exactly what there was).
 2. **Load it.** Right-click the bench holding a block and one of it goes in, a click each. A block loaded is N³ cells of that material, so a solid miniature of one material costs exactly one block, and a solid slab half of one; nothing built ever costs more than went in.
-3. **Step in.** You are taken to the bench's box in the workshop, with your pack put safely aside: everything you carry, what is on your pointer and in your crafting grid, what sits in any slot another mod adds to your inventory (a map, a compass), and the effects you have running. You fly, blocks come away at a touch, and your pack holds your materials, one stack each, topped up from what the bench holds as you build. Placing a block spends a cell; breaking one gives it back. Only the box takes blocks, and the box's edges are drawn for you. A yellow row in the floor marks the box's front, its south side: a placed miniature keeps the workshop's compass, so that side faces south wherever it stands. Beside the box's front left corner, the build stands as its miniature, one block, drawn the way the finished miniature will look in the texture chosen on the bench, and changing as you build. What you build there is built, not worked: an anvil, a crafting table or a chest in the box does not open.
+3. **Step in.** You are taken to the bench's box in the workshop, with your pack put safely aside: everything you carry, what is on your pointer and in your crafting grid, what sits in any slot another mod adds to your inventory (a map, a compass), and the effects you have running. In the box:
+   - You fly, blocks come away at a touch, and your pack holds your materials, one stack each, topped up from what the bench holds as you build. Placing a block spends a cell; breaking one gives it back.
+   - Only the box takes blocks, and the box's edges are drawn for you. A yellow row in the floor marks the box's front, its south side: a placed miniature keeps the workshop's compass, so that side faces south wherever it stands.
+   - Beside the box's front left corner, the build stands as its miniature, one block, drawn the way the finished miniature will look in the texture chosen on the bench, and changing as you build.
+   - What you build there is built, not worked: an anvil, a crafting table or a chest in the box does not open.
 4. **Come back.** The eye of ender in your pack takes you back to exactly where you stood, with exactly what you carried, your effects running again with the time they had left. Leaving is not finishing: step in and out as often as you like. The eye is the only way out: a teleport (`/tp`, another mod's teleport menu) does not take you across the workshop's edge, and asks whether you want to leave instead, and a portal will not take you either. A blow that would kill you in the box takes you out of it instead. While you are in the box, other mods that ask Pandorical know that what you carry is the bench's: you can't trade it away, for one.
 5. **Finish.** Once everyone has stepped out, the build is read into a miniature, handed to you, and the box emptied. Type a name in the bench first and the miniature carries it, like a block named at an anvil (50 letters at most, no colours); leave it blank and it has none.
 6. **Take out what is left.** Leftover material comes out as whole blocks; less than a block of anything stays in the bench for the next build.
@@ -50,7 +54,7 @@ Crafted from four planks, two by two, with an iron nugget and a spyglass side by
 Chosen on the bench before finishing, and tried out on the full-size build as it finishes:
 
 - **Respond to redstone.** The floor under the box becomes redstone blocks for a moment and the powered look is captured. Placed, the miniature changes look when the world around it powers it, and gives off the light of its brightest block: a miniature lamp lights the room.
-- **Texture.** Tiny blocks, the start, draws every piece as a whole block shrunk down, each with its own texture. Full scale draws it as one block carved to its shape: each material's texture is cut once across the whole block, the way a slab or a stair is cut from a full block, so a wall of planks shows one plank texture across it rather than a grid of tiny ones. Pieces that are a picture rather than a slice of a block (a torch, a flower, a fence post) keep their own look. It stays with the miniature placed, broken, in hand and back on a bench to be edited; players without Pandorical see tiny blocks either way.
+- **Texture.** Tiny blocks, the start, draws every piece as a whole block shrunk down, each with its own texture. Full scale draws it as one block carved to its shape: each material's texture is cut once across the whole block, the way a slab or a stair is cut from a full block, so a wall of planks shows one plank texture across it rather than a grid of tiny ones. Pieces that are a picture rather than a slice of a block (a torch, a flower, a fence post) keep their own look. It stays with the miniature placed, broken, in hand and back on a bench to be edited.
 - **A handle.** Optional, and instead of a block to work as. In the box, right-click one lever, button or door with the stick in your pack (named "Mark the handle (optional)"). Finishing captures a look with it worked. Right-click the placed miniature to work it: the look changes, and while it is on the miniature gives off a redstone signal, as a lever does. A tiny door that opens, a tiny lever that runs a real circuit. The first few times you step in, chat says so.
 - **Work as a block.** Whatever was in the bench's functional slot, the placed miniature is, when right-clicked, while it still looks like the build.
   - **Crafting table, stonecutter, loom, smithing table, grindstone, cartography table**: their own menus.
@@ -90,7 +94,7 @@ Sneak and right-click a placed miniature with an empty hand. A dialog lists what
 
 ## Dreams
 
-Sometimes a night's sleep goes somewhere. Once you are well asleep you may wake in the dream: floating islands of blossom, meadow, flowers, mushrooms and birch under a lavender sky, crowded with the world's structures and hiding miniatures nobody built.
+Sometimes a night's sleep goes somewhere, on a server that has dreams turned on. Once you are well asleep you may wake in the dream: floating islands of blossom, meadow, flowers, mushrooms and birch under a lavender sky, crowded with the world's structures and hiding miniatures nobody built.
 
 - **You arrive with nothing.** Your pack is put aside, all of it, the pointer, crafting grid and the slots other mods add to your inventory included, and you can see in the dark there. Everyone lands on one of a handful of the same islands, night after night, so the dream fills in around them and you may find another dreamer's trail.
 - **The dream is crowded.** Villages of every kind, pillager outposts, shipwrecks run aground in the sky, end cities, igloos, pyramids, temples, witch huts, ruined portals, trail ruins, camps and the odd mansion, packed close enough to grow through one another. Their traps still work.
@@ -98,37 +102,14 @@ Sometimes a night's sleep goes somewhere. Once you are well asleep you may wake 
 - **What you might find.** Cottages, towers, trees, toadstools, islets and ruined arches; statues and framed scenes on easels; furniture, dishes, lamps, candelabras and glowing gardens; orreries, hourglasses, floating crystals, music boxes and telescopes; airships, balloons, rowboats, minecarts and windmills; lighthouses, wells, market stalls, bridges, campfires and greenhouses; skulls, skeletons and fossils; hoards of gold and gems; snails, moths and stranger creatures; a moon on a stand, a raincloud, a stair to nowhere, a house upside down. No two are alike, and not all fill their block. Others are the game's own pieces shrunk down: village houses, tents, fossils, igloos, wells, ruined portals and sunken ruins, read from the structures your server has, a data pack's included.
 - **Pedestals** always fill their block: set any head on one for a bust.
 - **Nothing else can be taken.** You break nothing but miniatures, open nothing and strike nothing. Nothing lives in the dream but sheep named jeb_; whatever else would, the villagers and pillagers that come with its structures included, is a rainbow sheep instead, and none of them can be hurt.
-- **Wake** with U (Pandorical's "Wake from a dream", rebindable in your controls; a key you rebound for Minicraft's old wake key is back to U), or by typing `/wake`. A fall from the islands wakes you too, as does any blow that would kill you, and another mod can wake you when you are needed elsewhere, such as for a lesson. You wake with your own pack, the miniatures you found, and the health and hunger you lay down with: a dream can neither hurt nor heal you. The miniatures are ordinary ones: place them, name them at a bench, copy them, break them down.
+- **Wake** with U (Pandorical's "Wake from a dream", rebindable in your controls), or by typing `/wake`. A fall from the islands wakes you too, as does any blow that would kill you, and another mod can wake you when you are needed elsewhere, such as for a lesson. You wake with your own pack, the miniatures you found, and the health and hunger you lay down with: a dream can neither hurt nor heal you. The miniatures are ordinary ones: place them, name them at a bench, copy them, break them down.
 - **The dream stays.** A miniature taken is gone for whoever comes next, and the islands are there to wander again another night.
 
 If it is still dark when you wake, you are laid back in your bed. While you dream you count as asleep in the world you lay down in: alone on the server, your night passes as a sleeper's would, and with others on you count toward the sleepers the night needs.
 
-The dream is one of Pandorical's: its chance and whether anyone dreams at all are set under Dreams in Pandorical's own server settings (`/pandorical settings pandorical`), off until an op turns them on, beside any other mod's dreams and how often each comes. Values an op set under Minicraft before are carried over once. Under Minicraft (`/pandorical settings minicraft-justfatlard`):
-
-- `dreamChestPrizeChance` (35): per cent of the structures' loot chests and barrels that hold a miniature; the rest are gone.
-- `dreamMiniatureRarity` (24): one chunk of the dream in this many holds a loose miniature, where there is land for it. Higher is rarer.
-
-Both apply to the dream as it is first explored; what is already there stays. A player is rolled for once a night, however often they get up and lie down again. The very first dream on a server can take a moment while its landing islands are found.
-
 ## Miniatures In Structures
 
-With `structureMiniatures` on, the world's own structures hold miniatures too, standing on a floor somewhere inside them rather than in a chest. Mostly something that fits the place: furniture, dishes and the village's own houses in a village (where a loot chest is sometimes a miniature instead), ships in a wreck, hoards and skulls in a temple, bones and fossils in an ancient city or a stronghold, furniture and instruments in a mansion, spoils in an outpost, potion shelves in a witch's hut. Sometimes anything at all, and now and then something stranger. A structure from another mod draws from everything.
-
-Off until an op turns it on, under Minicraft in Pandorical's server settings:
-
-- `structureMiniatures` (off): whether structures hold miniatures.
-- `structureMiniatureChance` (6): per cent of a structure's rooms and pieces with a miniature standing somewhere in them.
-- `villageChestMiniatureChance` (15): per cent of a village's loot chests that are a miniature instead.
-
-These apply to land generated after the change; structures already explored keep what they have.
-
-## For Mod Makers
-
-Another mod can add miniatures to the dream with structure templates and no code, or stand one in a structure of its own: see [DEVELOPMENT.md](DEVELOPMENT.md).
-
-## Demo
-
-With [PvP Dimensions](https://github.com/fatlard1993/pvp-dimensions) 1.13 or later on the server, Minicraft has a demo: a flat field and a kit with two benches and blocks to build with. From the demo, a bench takes you into the workshop as it would anywhere else. The demo waits while you build, and the eye of ender brings you back to it holding the demo's kit. If the demo ends while you are in the box, you are brought out first, and only your own things come home. It counts as played once you hold a miniature you made there. Benches left in it are cleared away with it, along with whatever was loaded or built at them.
+Where an op has turned it on, the world's own structures hold miniatures too, standing on a floor somewhere inside them rather than in a chest. Mostly something that fits the place: furniture, dishes and the village's own houses in a village (where a loot chest is sometimes a miniature instead), ships in a wreck, hoards and skulls in a temple, bones and fossils in an ancient city or a stronghold, furniture and instruments in a mansion, spoils in an outpost, potion shelves in a witch's hut. Sometimes anything at all, and now and then something stranger. A structure from another mod draws from everything.
 
 ## Known Limits
 
@@ -138,8 +119,6 @@ With [PvP Dimensions](https://github.com/fatlard1993/pvp-dimensions) 1.13 or lat
 - **A handle and redstone together**: while its handle is on, a miniature powers what is beside it, and that can power it back, so it shows its powered look.
 - **Not every block can be worked as.** A beacon (its beam is drawn by a beacon block), a lectern (its pages pulse redstone from the block), a campfire (its cooking is drawn on the block), a crafter, dispenser, dropper or hopper (each works by redstone through the block's own state), a bell, note block, composter, cauldron, bed, respawn anchor, decorated pot, chiseled bookshelf or shelf: all refused in the functional slot.
 - **A slab is a slab alone.** Two slab miniatures do not join into one block.
-- **A handle and a function made together earlier** (before it was one or the other, and old cupboards with a handle) keep their function and everything in it; the handle stays in the data, unused.
-- **Built full size, a miniature that was placed turned** (placed before miniatures stopped turning to face whoever placed them) builds as it was made, not as it is turned; turn it in the dialog.
 - **Full size, claims are not asked.** Building full size checks the game's own rules (spawn protection, the world border, game mode, build height) and Pandorical's trust, not a land-claim mod's.
 - **Sneaking with an item at a handle miniature** works the handle and does not use the item (no pouring a bucket against it while sneaking).
 - **A working miniature does not show it.** A furnace miniature does not light up while it burns, and a chest miniature's lid does not open: the look is the build's.
@@ -147,18 +126,51 @@ With [PvP Dimensions](https://github.com/fatlard1993/pvp-dimensions) 1.13 or lat
 - **Up to 34 materials** show in your pack at once in the workshop.
 - **Somebody who logs out in the box is still in it.** The bench waits for them to come back and step out before it finishes, as it would for anybody still building.
 
-## Players Without A Mod
-
-**Pandorical is required on the server and on every player's client**, at least the version this mod's `fabric.mod.json` names. A Pandorical client draws a miniature as one object at its true scale and stands on its exact shape, and a slab miniature at its half; carried, its item shows its own build. A Pandorical client too old to draw an item from its cells shows every miniature item as the same little cottage. A client without Pandorical sees a placed miniature drawn with block displays and collides with a full block.
-
 ## Block Tip
 
 With [block-tip](https://github.com/fatlard1993/block-tip) installed (1.3 or later for the picture), a miniature's card shows its own build and says its name, how finely it is cut, whether it is a slab, who made it, and what it does and works as; a bench's says what it is working on and how many are building in its box.
 
-## Development
+## Demo
+
+With [PvP Dimensions](https://github.com/fatlard1993/pvp-dimensions) on the server, Minicraft has a demo: a flat field and a kit with two benches and blocks to build with. From the demo, a bench takes you into the workshop as it would anywhere else. The demo waits while you build, and the eye of ender brings you back to it holding the demo's kit. If the demo ends while you are in the box, you are brought out first, and only your own things come home. It counts as played once you hold a miniature you made there. Benches left in it are cleared away with it, along with whatever was loaded or built at them.
+
+## For server owners
+
+### Players without Pandorical
+
+**Pandorical is required on the server, and wanted on every player's client**, at least the version this mod's `fabric.mod.json` names. A player without it cannot use a bench, which tells them so. A Pandorical client draws a miniature as one object at its true scale and stands on its exact shape, and a slab miniature at its half; carried, its item shows its own build. A Pandorical client too old to draw an item from its cells shows every miniature item as the same little cottage. A client without Pandorical sees a placed miniature drawn with block displays and collides with a full block. Whatever texture was chosen on the bench, it sees tiny blocks.
+
+### Dream settings
+
+The dream is one of Pandorical's: its chance and whether anyone dreams at all are set under Dreams in Pandorical's own server settings (`/pandorical settings pandorical`), off until an op turns them on, beside any other mod's dreams and how often each comes. Under Minicraft (`/pandorical settings minicraft-justfatlard`):
+
+- `dreamChestPrizeChance` (35): per cent of the structures' loot chests and barrels that hold a miniature; the rest are gone.
+- `dreamMiniatureRarity` (24): one chunk of the dream in this many holds a loose miniature, where there is land for it. Higher is rarer.
+
+Both apply to the dream as it is first explored; what is already there stays. A player is rolled for once a night, however often they get up and lie down again. The very first dream on a server can take a moment while its landing islands are found.
+
+### Miniatures in structures
+
+Off until an op turns it on, under Minicraft in Pandorical's server settings:
+
+- `structureMiniatures` (off): whether structures hold miniatures.
+- `structureMiniatureChance` (6): per cent of a structure's rooms and pieces with a miniature standing somewhere in them.
+- `villageChestMiniatureChance` (15): per cent of a village's loot chests that are a miniature instead.
+
+These apply to land generated after the change; structures already explored keep what they have.
+
+### Demo
+
+The demo needs PvP Dimensions 1.13 or later.
+
+### For mod makers
+
+Another mod can add miniatures to the dream with structure templates and no code, or stand one in a structure of its own: see [DEVELOPMENT.md](DEVELOPMENT.md).
+
+### Development
 
 Building, the tests and adding miniatures from another mod are in [DEVELOPMENT.md](DEVELOPMENT.md); the plan and the design are in [PLAN.md](PLAN.md).
 
-## License
+### License
 
 MIT, see [LICENSE](LICENSE).
