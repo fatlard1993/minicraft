@@ -43,8 +43,7 @@
 		],
 		"0.4.1": [
 			"A bench blown up by an explosion can be lost like any block, as 26 reads a pool's one condition and never read the old conditions list.",
-			"A build being tried out when the server stops is dropped with it instead of running on into the next world, and a player's handle click is forgotten when they leave.",
-			"Deciding who is sent a miniature's figures no longer builds a callback object for every entity each player tracks."
+			"A build being tried out when the server stops is dropped with it instead of running on into the next world, and a player's handle click is forgotten when they leave."
 		],
 		"0.4.0": [
 			"Sleeping can lead into a dream: floating islands under a lavender sky, crowded with villages, outposts, shipwrecks, end cities and more.",
@@ -54,12 +53,10 @@
 			"Alone on the server, the night waits for you to wake; with others on, dawn comes without you.",
 			"Off until an op turns Dreams on in the server settings, where the chance, how much it grows each dreamless night, and how many miniatures there are can be set.",
 			"With Miniatures in structures turned on, the world's own structures hold miniatures too, standing inside them and fitting the place: furniture in a village house, a hoard in a temple, bones in an ancient city. A village's loot chest is sometimes a miniature instead.",
-			"Other mods can add miniatures of their own to the dream, and stand them in structures they generate, such as a ship in a bottle or a model of a castle.",
-			"Needs Pandorical 15.42 or later."
+			"Other mods can add miniatures of their own to the dream, and stand them in structures they generate, such as a ship in a bottle or a model of a castle."
 		],
 		"0.3.0": [
-			"A PvP Dimensions demo: build a miniature at a bench on a flat field, stepping into the workshop and back as you would anywhere. The demo waits while you build, and if it ends while you are in the box you are brought out first, with only your own things coming home.",
-			"Needs Pandorical 15.39 or later."
+			"A PvP Dimensions demo: build a miniature at a bench on a flat field, stepping into the workshop and back as you would anywhere. The demo waits while you build, and if it ends while you are in the box you are brought out first, with only your own things coming home."
 		],
 		"0.2.4": [
 			"Turning, mirroring or flipping a placed miniature in its dialog turns the miniature itself, not only the outline, so it shows what will be built."
