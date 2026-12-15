@@ -39,7 +39,7 @@
 		],
 		"0.4.3": [
 			"The bench's inventory icon fits inside its slot, centred.",
-			"The demo's guide is Tinker as a villager, where npcd is installed."
+			"Tinker, a villager, meets you in its demo."
 		],
 		"0.4.1": [
 			"A bench blown up by an explosion can be lost like any block, as 26 reads a pool's one condition and never read the old conditions list.",
