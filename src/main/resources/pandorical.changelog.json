@@ -5,6 +5,12 @@
 	],
 	"group": "Building",
 	"versions": {
+		"0.4.12": [
+			"A miniature with something bright in it lights what is around it when held or worn on the head, as a torch or a lantern does, for a player with Pandorical's dynamic lights on.",
+			"A miniature with gold in it, worn on the head, keeps piglins friendly as a gold helmet does.",
+			"A full-scale miniature on a Big Boats ship is drawn full scale, for a player with Pandorical's newest.",
+			"Minicraft asks for Pandorical 15.49.1 or newer, which knows a worn miniature with gold in it is gold to a piglin."
+		],
 		"0.4.11": [
 			"The dream keeps only a few sheep in any one place: a mob that would become one where three are near already is simply gone, and so is a sheep that loads into such a crowd."
 		],
