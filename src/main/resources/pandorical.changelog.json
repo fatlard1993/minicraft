@@ -43,7 +43,6 @@
 		],
 		"0.4.1": [
 			"A bench blown up by an explosion can be lost like any block, as 26 reads a pool's one condition and never read the old conditions list.",
-			"Logs through the mod's SLF4J logger, as the rest of the suite does, rather than printing to stdout, keeping the stack trace of a block it could not set.",
 			"A build being tried out when the server stops is dropped with it instead of running on into the next world, and a player's handle click is forgotten when they leave.",
 			"Deciding who is sent a miniature's figures no longer builds a callback object for every entity each player tracks."
 		],
