@@ -8,7 +8,8 @@
     "justfatlard"
   ],
   "contact": {
-    "sources": "https://github.com/fatlard1993/minicraft"
+    "sources": "https://github.com/fatlard1993/minicraft",
+    "issues": "https://github.com/fatlard1993/minicraft/issues"
   },
   "license": "MIT",
   "icon": "assets/minicraft-justfatlard/icon.png",
