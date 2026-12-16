@@ -68,6 +68,8 @@ public final class BenchScreen {
 	private static final int GAP = 4;
 	private static final int COLUMNS = 5;
 	private static final int SHOWN_MATERIALS = 3;
+	/** The width of the buttons that scroll the materials list. */
+	private static final int ARROW = 16;
 	private static final int SHOWN_COST = 6;
 	private static final int TAB = 44;
 	/** Where a grid not on the tab shown is put, slots and all, so they can be neither seen nor clicked. */
@@ -132,6 +134,25 @@ public final class BenchScreen {
 			if (Bench.resize(player, level, bench)) openSizes(player, level, bench);
 			else open(player, level, bench);
 		}));
+		// The materials list scrolled by its own wheel or bar, and by the buttons beside it, which a
+		// pad's pointer can land on where rows of icons and words give it nothing.
+		screens.onAction(MAIN, "materials", (player, data) -> {
+			BenchSlots open = viewing.get(player.getUUID());
+			if (open == null) return;
+			try {
+				scrollMaterials(open, Integer.parseInt(data.getOrDefault(ComponentType.PROP_SCROLL_OFFSET, "0")), false);
+			} catch (NumberFormatException ignored) {
+				// Not an offset; nothing to follow.
+			}
+		});
+		screens.onAction(MAIN, "materials_up", (player, data) -> {
+			BenchSlots open = viewing.get(player.getUUID());
+			if (open != null) scrollMaterials(open, open.layout.materialsOffset - 1, true);
+		});
+		screens.onAction(MAIN, "materials_down", (player, data) -> {
+			BenchSlots open = viewing.get(player.getUUID());
+			if (open != null) scrollMaterials(open, open.layout.materialsOffset + 1, true);
+		});
 		screens.onAction(MAIN, "tab_build", (player, data) -> showTab(player, false));
 		screens.onAction(MAIN, "tab_copy", (player, data) -> showTab(player, true));
 		// After every click on a slot: the copy's lines as they now are.
@@ -245,6 +266,32 @@ public final class BenchScreen {
 		final List<String> build = new ArrayList<>();
 		final List<String> copy = new ArrayList<>();
 		int functionX, functionBuildY, functionCopyY, copyInX, copyOutX, copyY;
+		/** The materials list: the first row showing, and the most it can be scrolled. */
+		int materialsOffset, materialsMax;
+	}
+
+	/**
+	 * The materials list moved to start at this row, held to its ends, and its buttons each pressable
+	 * only while there is further to go. {@code send} moves the list too; a move the list made itself
+	 * is already shown.
+	 */
+	private static void scrollMaterials(BenchSlots open, int offset, boolean send) {
+		Layout layout = open.layout;
+		if (layout.materialsMax <= 0) return;
+		int now = Math.clamp(offset, 0, layout.materialsMax);
+		if (now == layout.materialsOffset && !send) return;
+		layout.materialsOffset = now;
+		List<ComponentUpdate> updates = new ArrayList<>();
+		if (send) updates.add(new ComponentUpdateBuilder("materials").prop(ComponentType.PROP_SCROLL_OFFSET, String.valueOf(now)).build());
+		updates.add(new ComponentUpdateBuilder("materials_up").prop(ComponentType.PROP_ENABLED, String.valueOf(now > 0)).build());
+		updates.add(new ComponentUpdateBuilder("materials_down").prop(ComponentType.PROP_ENABLED, String.valueOf(now < layout.materialsMax)).build());
+		PandoricalApi.screens().update(open.viewer, layout.screenId, updates);
+	}
+
+	/** Which row the materials list this player has open starts at: for tests. */
+	public static int materialsScrolledTo(ServerPlayer player) {
+		BenchSlots open = viewing.get(player.getUUID());
+		return open == null ? -1 : open.layout.materialsOffset;
 	}
 
 	private static Map<String, String> props(Map<String, String> props, List<String> tab, String id, boolean shown) {
@@ -297,7 +344,9 @@ public final class BenchScreen {
 				ComponentType.PROP_COLOR, GREY), build, "empty", true));
 		} else {
 			boolean scrolls = materials.size() > SHOWN_MATERIALS;
-			int textWidth = LEFT - 20 - (scrolls ? 8 : 0);
+			// Room on the right for the scroll buttons, when there is anything to scroll.
+			int listWidth = LEFT - (scrolls ? ARROW + GAP : 0);
+			int textWidth = listWidth - 20 - (scrolls ? 8 : 0);
 			List<ComponentDef> rows = new ArrayList<>();
 			for (int i = 0; i < materials.size(); i++) {
 				Item item = materials.get(i);
@@ -314,12 +363,23 @@ public final class BenchScreen {
 					.prop(ComponentType.PROP_MAX_LINES, "1").build());
 			}
 			build.add("materials");
-			screen.scrollPanel("materials", PAD, top, LEFT, SHOWN_MATERIALS * ROW, Map.of(
+			screen.scrollPanel("materials", PAD, top, listWidth, SHOWN_MATERIALS * ROW, Map.of(
 				"item_height", String.valueOf(ROW),
 				"visible_items", String.valueOf(SHOWN_MATERIALS),
 				"total_items", String.valueOf(materials.size()),
 				"scroll_offset", "0",
 				"show_scrollbar", String.valueOf(scrolls)), rows);
+			if (scrolls) {
+				layout.materialsMax = materials.size() - SHOWN_MATERIALS;
+				int arrowX = PAD + LEFT - ARROW;
+				screen.button("materials_up", arrowX, top, ARROW, 14, props(Map.of(
+					ComponentType.PROP_LABEL, "^",
+					ComponentType.PROP_TOOLTIP, text("minicraft-justfatlard.bench.materials_up", "Scroll up"),
+					ComponentType.PROP_ENABLED, "false"), build, "materials_up", true));
+				screen.button("materials_down", arrowX, top + SHOWN_MATERIALS * ROW - 14, ARROW, 14, props(Map.of(
+					ComponentType.PROP_LABEL, "v",
+					ComponentType.PROP_TOOLTIP, text("minicraft-justfatlard.bench.materials_down", "Scroll down")), build, "materials_down", true));
+			}
 		}
 
 		screen.button("redstone", PAD, optionsTop, LEFT, 12, props(Map.of(ComponentType.PROP_LABEL, project.redstone()
@@ -417,7 +477,12 @@ public final class BenchScreen {
 		open.copying = copying;
 		Layout layout = open.layout;
 		List<ComponentUpdate> updates = new ArrayList<>();
-		for (String id : layout.build) updates.add(new ComponentUpdateBuilder(id).prop(ComponentType.PROP_VISIBLE, !copying).build());
+		for (String id : layout.build) {
+			ComponentUpdateBuilder update = new ComponentUpdateBuilder(id).prop(ComponentType.PROP_VISIBLE, !copying);
+			// The list rereads its offset with any update, so it is sent where it is now.
+			if (id.equals("materials")) update.prop(ComponentType.PROP_SCROLL_OFFSET, String.valueOf(layout.materialsOffset));
+			updates.add(update.build());
+		}
 		for (String id : layout.copy) updates.add(new ComponentUpdateBuilder(id).prop(ComponentType.PROP_VISIBLE, copying).build());
 		updates.add(new ComponentUpdateBuilder("function").pos(layout.functionX, copying ? layout.functionCopyY : layout.functionBuildY).build());
 		updates.add(new ComponentUpdateBuilder("copy_in").pos(copying ? layout.copyInX : AWAY, layout.copyY).prop(ComponentType.PROP_VISIBLE, copying).build());
