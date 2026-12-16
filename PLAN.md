@@ -186,13 +186,58 @@ With the handle as well, the handle is worked with a sneaking right-click and th
 a plain one. Once the collision shape is exact, a click lands on a cell, and the handle and the
 storage are each worked by clicking their own part of the miniature.
 
-### Why looks, not a living circuit
+### Chips: a circuit run once, at the bench
 
 A miniature cannot run its circuit live: every copy placed would need a full-size box of its own
-somewhere, ticking. Looks captured at finish cover what people want from a lamp, a door, a lever
-or a cupboard, at the cost of a few extra cell arrays on the item, and a placed miniature costs
-nothing until its neighbour changes. Clocks, counters and anything that keeps its own state over
-time are out of reach this way; they stay full size.
+somewhere, ticking. It does not need to. The bench runs the box once, through everything that can
+happen to it, and the miniature carries the answers: a placed copy looks up what its build did
+rather than doing it. Responding to redstone and the handle are already this, with two inputs and
+four looks. A **chip** is the same with more of both.
+
+**Faces.** Each face of the box is set on the bench as an input, an output or neither. An input is
+powered as the floor is now: the frame wall outside that face becomes redstone blocks. An output is
+the strength the circuit gives into the frame wall on that face, 0 to 15. Inputs are on or off (any
+signal is on): sixteen strengths on k inputs is 16^k cases. Outputs keep their strength. A circuit
+has to reach the walls it names, as it has to reach the floor today.
+
+**Gates, with no memory of their own.** Every combination of the inputs is tried, settled and
+captured: the output strengths and a look. Five inputs is 32 tries, ten seconds or so. The placed
+chip reads its neighbours' signals and shows and gives what its build did for that combination.
+
+**Circuits that remember** (a latch, a counter, a sequencer, a clock) are stepped one game tick at
+a time instead of settled. Each step restores a state of the box, sets the inputs, lets the world
+tick once and keeps what comes out, until no new state turns up: a table of state and inputs to
+next state, outputs and look. The placed chip keeps the number of its state and steps the table
+each tick while it is moving, and sleeps until a neighbour changes once it is at rest. Stepped per
+tick, a one-tick pulse does to the miniature what it does to the build.
+
+What a state is, and how it is put back, is where this goes wrong quietly:
+
+- **A pulse in flight.** Two boxes with the same blocks can differ by a repeater's tick still
+  scheduled. A state is the box's blocks, the comparators' kept output and the box's scheduled
+  ticks, or a T flip-flop compiles wrong and nothing says so.
+- **Putting a state back** is a change observers see. It is written without neighbour or shape
+  updates, and its scheduled ticks put back after.
+- **Blocks that sense more than the circuit** are refused in a chip: daylight detectors, sculk
+  sensors, pressure plates, tripwire, targets, comparators reading a container. Pistons, whose
+  moving blocks are block entities mid-step, are refused in a circuit that remembers and allowed
+  in a gate.
+- **Too many states.** A compile costs about states x 2^inputs ticks: 64 states on four inputs
+  is under a minute, 256 on five is seven. Past 64 states the bench says the circuit is too
+  complicated to shrink, and it stays full size. Spare plots running copies of the box would
+  divide the time.
+
+**A look per state**, kept as the as-built look and each state's differences from it: a miniature
+counter's lamps count. Put back on a bench, a chip is rebuilt full size as any miniature is, so
+every chip can be opened up and read.
+
+**Chips in chips.** A placed chip is one block whose state is a number, so it fits in a state of
+the box around it: an adder built from XOR chips made earlier compiles like any circuit, and the
+cap on states is where nesting stops. A miniature as material needs an exception to the refusal of
+block-entity blocks, charged by what it was built from, as the Copy tab charges a copy.
+
+**One system.** Responding to redstone is a chip with the floor as its input; the handle is an
+input a click works. Miniatures made with up to four looks read back as a two-input table.
 
 ## Exploits Closed By Design
 
@@ -224,6 +269,12 @@ Each step ends playable and tested.
    look), the handle (looks per position, a signal while on), storage (one empty container loaded,
    slots on the placed miniature, kept when broken).
 9. **Finishing**: block-tip's card (what it is, its N, who made it), pictures, the README.
+10. **Gates**: faces set on the bench, every combination of inputs captured, the placed chip giving
+    its outputs' strengths. Tested on AND, XOR and a two-input mux.
+11. **Circuits that remember**: tick stepping, states with their scheduled ticks, putting a state
+    back without updates, the cap, a look per state. Tested on a T flip-flop, a two-bit counter
+    and a repeater clock before anything else, since they are what a wrong state gets wrong.
+12. **Chips in chips**: a placed chip as material, its state in the box's, priced as a copy.
 
 ## Status
 
