@@ -321,7 +321,8 @@ follows the world's redstone and gives off light only while lit; a repeater rela
 with nobody in the workshop (the box's chunk is kept ticking while it is tried, and the test fails
 without that); a lever marked with the stick, thrown by a right-click on the miniature, lighting a
 lamp beside it and going dark when thrown back. The handle is marked in the workshop with a stick
-kept in the builder's pack beside the way out.
+kept in the builder's pack beside the way out (since moved, with the way out, onto the bench that
+stands beside the box, so the pack keeps no slots for either).
 
 Storage from a chest built into the box is gone; the bench has a **functional slot** instead, and
 the finished miniature works as the block put in it (`Functions`, one small kind per sort of
@@ -452,6 +453,16 @@ game asks by item or tag (a carved pumpkin to an enderman, a golden helmet to a 
 shell's breath, an anvil's enchantments) is answered by Pandorical's `wornAs`, and gold built into
 the miniature is gold to a piglin whatever it is worn as (`wornAsGold`). The build decides none of
 the numbers: a helmet's armour comes from the helmet.
+
+**Beside the box** (`Stations`, `ConsoleScreen`, `WorkshopModel`): along the box's west side, facing
+it, stand the bench's console and chests of what the bench holds; off its front right corner, the
+model on its stand. The console, right-clicked, is where a builder names the miniature, chooses its
+redstone response and texture, shows it worn, marks the handle and steps out, so the pack keeps no
+reserved slots. The chests are windows on the bench, as a builder's pack is, one slot to a material,
+so builders share one stock and no pack size limits the palette. While the build is to be shown worn
+(asked for on the console, or something worn on the head in the functional slot), a figure in the
+skin of whoever stepped in first wears it beside the stand; figures and models a stopped server left
+standing are swept as builders come back.
 
 Known limits of the behaviours as built:
 

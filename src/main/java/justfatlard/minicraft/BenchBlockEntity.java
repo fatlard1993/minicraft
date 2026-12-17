@@ -15,9 +15,12 @@ public class BenchBlockEntity extends BlockEntity {
 		super(Main.BENCH_BLOCK_ENTITY, pos, state);
 	}
 
-	/** The bench's plot, opened the first time it is asked for. */
+	/**
+	 * The bench's plot, opened the first time it is asked for. Never for the bench standing beside
+	 * a box in the workshop, which is that box's console ({@link Stations}) and has no plot of its own.
+	 */
 	public int plot() {
-		if (plot < 0 && level instanceof ServerLevel server) {
+		if (plot < 0 && level instanceof ServerLevel server && !Workshop.isWorkshop(server)) {
 			plot = Ledger.get(server.getServer()).open();
 			setChanged();
 		}

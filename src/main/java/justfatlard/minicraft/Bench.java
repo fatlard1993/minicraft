@@ -90,7 +90,7 @@ public final class Bench {
 	 * it. Says why not and returns false if it cannot go in.
 	 */
 	/** What a player is told when a handle and a function would meet: a miniature has one or the other. */
-	static final String HANDLE_FIRST = "It has a handle: a miniature has a handle or a block to work as, not both. Click the handle with the stick to unmark it first.";
+	static final String HANDLE_FIRST = "It has a handle: a miniature has a handle or a block to work as, not both. Clear the handle on the bench beside the box first.";
 	static final String FUNCTION_FIRST = "It works as a block: a miniature has a handle or a block to work as, not both. Take the block out of the functional slot first.";
 
 	public static boolean putFunction(ServerPlayer player, ServerLevel level, BlockPos pos, ItemStack stack) {
@@ -398,8 +398,10 @@ public final class Bench {
 		if (!resize(player, level, pos)) return false;
 		int was = project.n();
 		List<Item> slivered = ledger.resize(plot, size);
-		// The box is empty, so a handle marked in it marks nothing now.
+		// The box is empty, so a handle marked in it marks nothing now, and what stood beside it stands elsewhere.
 		ledger.setHandle(plot, null);
+		ServerLevel workshop = Workshop.level(level.getServer());
+		if (workshop != null) Stations.clear(workshop, plot);
 		level.playSound(null, pos, SoundEvents.ITEM_FRAME_ROTATE_ITEM, SoundSource.BLOCKS, 1.0F, 1.0F);
 		if (slivered.isEmpty()) {
 			player.sendOverlayMessage(Component.translatableWithFallback("minicraft-justfatlard.resize.done",
@@ -457,6 +459,7 @@ public final class Bench {
 				.ifPresent(m -> Block.popResource(level, pos, m.toItem()));
 			Workshop.clear(workshop, plot, project.n());
 		}
+		Stations.clear(workshop, plot);
 		if (!project.function().isEmpty()) Block.popResource(level, pos, project.function());
 		ledger.close(plot);
 	}
@@ -468,6 +471,7 @@ public final class Bench {
 		if (project == null) return;
 		ServerLevel workshop = Workshop.level(server);
 		if (project.n() > 0 && workshop != null) Workshop.clear(workshop, plot, project.n());
+		if (workshop != null) Stations.clear(workshop, plot);
 		ledger.close(plot);
 	}
 

@@ -8,6 +8,7 @@ import justfatlard.minicraft.Miniature;
 import justfatlard.minicraft.MiniatureBlock;
 import justfatlard.minicraft.MiniatureBlockEntity;
 import justfatlard.minicraft.Session;
+import justfatlard.minicraft.Stations;
 import justfatlard.minicraft.Visits;
 import justfatlard.minicraft.Workshop;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -100,18 +101,39 @@ public final class BenchLoop implements FabricClientGameTest {
 			check(server.computeOnServer(s -> Workshop.level(s).getBlockState(outside).isAir()), "a block stands outside the box");
 			check(cells(server, plot) == 3 * PER_BLOCK - 2, "the refused place spent a cell: " + cells(server, plot));
 
-			// The stick in the pack marks a block in the box as the handle, and marks it off again.
-			check(server.computeOnServer(s -> justfatlard.minicraft.Visits.isMarker(connection.getServerPlayer().getInventory().getItem(7))), "no stick in the pack");
+			// Beside the box: the console, a chest of what the bench holds, the model's stand. The pack keeps nothing for them.
+			check(server.computeOnServer(s -> Workshop.level(s).getBlockState(Stations.console(plot, N)).is(Main.BENCH)), "no console beside the box");
+			check(server.computeOnServer(s -> Workshop.level(s).getBlockState(Stations.chest(plot, N, 0)).is(Blocks.CHEST)), "no chest beside the box");
+			check(server.computeOnServer(s -> Workshop.level(s).getBlockState(Stations.stand(plot, N)).equals(Blocks.POLISHED_DEEPSLATE_WALL.defaultBlockState())), "no stand for the model");
+			check(server.computeOnServer(s -> {
+				var inventory = connection.getServerPlayer().getInventory();
+				for (int i = 0; i < inventory.getContainerSize(); i++) if (!inventory.getItem(i).isEmpty() && !inventory.getItem(i).is(Items.OAK_PLANKS)) return false;
+				return true;
+			}), "the pack holds something that is not a material");
+			// The chest shows the planks, and taking from it takes a window: the bench keeps every cell.
+			server.runOnServer(s -> {
+				ServerPlayer player = connection.getServerPlayer();
+				player.gameMode.useItemOn(player, Workshop.level(s), ItemStack.EMPTY, InteractionHand.MAIN_HAND,
+					new BlockHitResult(Vec3.atCenterOf(Stations.chest(plot, N, 0)), Direction.EAST, Stations.chest(plot, N, 0), false));
+			});
+			check(server.computeOnServer(s -> connection.getServerPlayer().containerMenu instanceof net.minecraft.world.inventory.ChestMenu), "the chest beside the box did not open");
+			ItemStack taken = server.computeOnServer(s -> connection.getServerPlayer().containerMenu.getSlot(0).remove(5));
+			check(taken.is(Items.OAK_PLANKS) && taken.getCount() == 5, "the chest did not give planks: " + taken);
+			check(cells(server, plot) == 3 * PER_BLOCK - 2, "taking from the chest touched the budget: " + cells(server, plot));
+			server.runOnServer(s -> connection.getServerPlayer().closeContainer());
+
+			// Asked on the console, the next click marks a block in the box as the handle; asked again, it marks it off.
 			Runnable mark = () -> server.runOnServer(s -> {
 				ServerPlayer player = connection.getServerPlayer();
-				player.getInventory().setSelectedSlot(7);
+				Visits.startMarking(player);
 				player.gameMode.useItemOn(player, Workshop.level(s), player.getMainHandItem(), InteractionHand.MAIN_HAND,
 					new BlockHitResult(Vec3.atCenterOf(box), Direction.UP, box, false));
 			});
 			mark.run();
-			check(server.computeOnServer(s -> BlockPos.ZERO.equals(Ledger.get(s).project(plot).handle())), "the stick did not mark the handle");
+			check(server.computeOnServer(s -> BlockPos.ZERO.equals(Ledger.get(s).project(plot).handle())), "the click after asking did not mark the handle");
+			check(server.computeOnServer(s -> !Visits.marking(connection.getServerPlayer())), "still marking after marking the handle");
 			mark.run();
-			check(server.computeOnServer(s -> Ledger.get(s).project(plot).handle() == null), "the stick did not mark the handle off");
+			check(server.computeOnServer(s -> Ledger.get(s).project(plot).handle() == null), "the click after asking did not mark the handle off");
 			check(cells(server, plot) == 3 * PER_BLOCK - 2, "marking the handle touched the budget: " + cells(server, plot));
 
 			// Breaking in the box refunds; the floor cannot be broken; nothing drops.
@@ -153,6 +175,44 @@ public final class BenchLoop implements FabricClientGameTest {
 			server.runOnServer(s -> Ledger.get(s).setWholeTexture(plot, true));
 			context.waitFor(client -> spanOf(drawn) == N);
 			server.runOnServer(s -> Ledger.get(s).setWholeTexture(plot, false));
+
+			// The figure wearing the build: none unless asked for, there once asked, gone once unasked. A
+			// block in the box first, for an empty box gives it nothing to wear.
+			net.minecraft.world.level.block.state.BlockState cornerWas = server.computeOnServer(s -> Workshop.level(s).getBlockState(Workshop.origin(plot)));
+			server.runOnServer(s -> Workshop.level(s).setBlockAndUpdate(Workshop.origin(plot), Blocks.STONE.defaultBlockState()));
+			check(server.computeOnServer(s -> justfatlard.minicraft.WorkshopModel.figureOf(plot).isEmpty()), "a figure wears the build with nobody asking");
+			server.runOnServer(s -> Ledger.get(s).setShowWorn(plot, true));
+			check(settles(context, server, s -> justfatlard.minicraft.WorkshopModel.figureOf(plot)
+				.filter(body -> body.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).is(Main.MINIATURE_ITEM)).isPresent()), "asked to show the build worn, no figure beside the box wears it");
+			server.runOnServer(s -> Ledger.get(s).setShowWorn(plot, false));
+			check(settles(context, server, s -> justfatlard.minicraft.WorkshopModel.figureOf(plot).isEmpty()
+				&& Workshop.level(s).getEntitiesOfClass(net.minecraft.world.entity.decoration.Mannequin.class,
+					new net.minecraft.world.phys.AABB(Stations.figure(plot, N)).inflate(1)).isEmpty()), "unasked, the figure still stands beside the box");
+
+			// A helmet in the functional slot shows it worn without being asked, and taking it out takes the figure away.
+			server.runOnServer(s -> Ledger.get(s).setFunction(plot, new ItemStack(Items.IRON_HELMET)));
+			check(settles(context, server, s -> justfatlard.minicraft.WorkshopModel.figureOf(plot)
+				.filter(body -> body.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).is(Main.MINIATURE_ITEM)).isPresent()), "with a helmet in the functional slot, no figure beside the box wears the build");
+			server.runOnServer(s -> Ledger.get(s).setFunction(plot, ItemStack.EMPTY));
+			check(settles(context, server, s -> justfatlard.minicraft.WorkshopModel.figureOf(plot).isEmpty()), "the helmet taken out, the figure still stands beside the box");
+
+			server.runOnServer(s -> Workshop.level(s).setBlockAndUpdate(Workshop.origin(plot), cornerWas));
+
+			// One a stopped server left standing goes when builders next come to the box.
+			// Out long enough for the box to be seen empty: it is looked at every ten ticks.
+			server.runOnServer(s -> Visits.leave(connection.getServerPlayer()));
+			context.waitTicks(15);
+			boolean left = server.computeOnServer(s -> {
+				var leftover = net.minecraft.world.entity.EntityTypes.MANNEQUIN.create(Workshop.level(s), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+				BlockPos spot = Stations.figure(plot, N);
+				leftover.snapTo(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, 0F, 0F);
+				leftover.addTag("minicraft_workshop_figure");
+				return Workshop.level(s).addFreshEntity(leftover);
+			});
+			check(left, "the test could not leave a figure standing to be found");
+			check(server.computeOnServer(s -> Visits.enter(connection.getServerPlayer(), plot)), "could not step back in");
+			check(settles(context, server, s -> Workshop.level(s).getEntitiesOfClass(net.minecraft.world.entity.decoration.Mannequin.class,
+				new net.minecraft.world.phys.AABB(Stations.figure(plot, N)).inflate(1)).isEmpty()), "a figure a stopped server left standing is still there");
 
 			// Out: back where they stood, with exactly what they carried.
 			server.runOnServer(s -> Visits.leave(connection.getServerPlayer()));
@@ -430,6 +490,18 @@ public final class BenchLoop implements FabricClientGameTest {
 	private static boolean waitGone(ClientGameTestContext context, TestServerContext server, int plot) {
 		context.waitTicks(20);
 		return server.computeOnServer(s -> justfatlard.minicraft.WorkshopModel.structureOf(plot).isEmpty());
+	}
+
+	/**
+	 * Whether this comes to hold within fifty ticks: the workshop's model and figure are looked at
+	 * every ten, so a change shows within one of those, but not on the tick it is made.
+	 */
+	private static boolean settles(ClientGameTestContext context, TestServerContext server, java.util.function.Function<net.minecraft.server.MinecraftServer, Boolean> holds) {
+		for (int tries = 0; tries < 10; tries++) {
+			context.waitTicks(5);
+			if (server.computeOnServer(holds::apply)) return true;
+		}
+		return false;
 	}
 
 	private static void check(boolean holds, String otherwise) {

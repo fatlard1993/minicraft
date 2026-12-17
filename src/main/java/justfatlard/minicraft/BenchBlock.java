@@ -48,12 +48,17 @@ public class BenchBlock extends Block implements EntityBlock {
 
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-		if (level instanceof ServerLevel server && player instanceof ServerPlayer user) BenchScreen.open(user, server, pos);
+		if (level instanceof ServerLevel server && player instanceof ServerPlayer user) {
+			if (Workshop.isWorkshop(server)) ConsoleScreen.open(user);
+			else BenchScreen.open(user, server, pos);
+		}
 		return InteractionResult.SUCCESS;
 	}
 
 	@Override
 	protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+		// Beside a box it is that box's console, whatever is in hand.
+		if (Workshop.isWorkshop(level)) return InteractionResult.TRY_WITH_EMPTY_HAND;
 		boolean miniature = stack.is(Main.MINIATURE_ITEM);
 		boolean loadable = !miniature && Bench.loadable(stack);
 		boolean function = !miniature && !loadable && stack.getItem() instanceof BlockItem item && Functions.supported(item.getBlock());

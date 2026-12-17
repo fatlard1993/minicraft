@@ -38,8 +38,10 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -61,16 +63,11 @@ import java.util.Set;
 public final class Visits {
 	private Visits() {}
 
-	/** Where the way out sits in the hotbar, and the stick that marks a handle beside it. */
-	private static final int LEAVE_SLOT = 8;
-	private static final int MARK_SLOT = 7;
 	/** The pack's main slots: hotbar and the three rows above it. */
 	private static final int PACK = Inventory.INVENTORY_SIZE;
 
 	private static final Identifier FAST_HANDS = Identifier.fromNamespaceAndPath(Main.MOD_ID, "fast_hands");
 	private static final Identifier LONG_ARMS = Identifier.fromNamespaceAndPath(Main.MOD_ID, "long_arms");
-	private static final String LEAVE_MARK = "minicraft_leave";
-	private static final String HANDLE_MARK = "minicraft_handle_marker";
 
 	// --- In and out ---
 
@@ -106,13 +103,14 @@ public final class Visits {
 		if (player.gameMode() != GameType.SURVIVAL) player.setGameMode(GameType.SURVIVAL);
 
 		Workshop.prepare(workshop, plot, project.n());
+		Stations.keep(workshop, plot, project);
 		Vec3 arrival = Workshop.arrival(plot, project.n());
 		PandoricalApi.visits().throughDoor(() ->
 			player.teleportTo(workshop, arrival.x, arrival.y, arrival.z, Set.<Relative>of(), 180F, 20F, true));
 		equip(player);
 		player.getAbilities().flying = true;
 		player.onUpdateAbilities();
-		refreshPack(player);
+		refreshPack(player, true);
 		explainHandle(player);
 		workshop.playSound(null, arrival.x, arrival.y, arrival.z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.0F, 1.2F);
 		return true;
@@ -146,6 +144,9 @@ public final class Visits {
 		// any of which the game would otherwise hand back to the restored pack as its screen closed.
 		// Their own effects come back with the rest.
 		session.pack().restore(player, true);
+		marking.remove(player.getUUID());
+		ranOut.remove(player.getUUID());
+		seen.remove(player.getUUID());
 		unequip(player);
 		Session.set(player, null);
 		player.containerMenu.broadcastChanges();
@@ -177,11 +178,29 @@ public final class Visits {
 	}
 
 	/**
-	 * Lay the pack out to match the budget: every material a stack, as full as the budget allows,
-	 * in the slot the builder left it in; anything that is not a material gone; the way out in its
-	 * slot.
+	 * What each builder's pack had in a slot when the bench ran out of it: back in that slot when
+	 * there is some again, unless they have put something else there. Not kept past a restart, when
+	 * it is simply gone from the pack until it is taken from a chest again.
+	 */
+	private static final Map<java.util.UUID, Map<Integer, Item>> ranOut = new HashMap<>();
+	/**
+	 * What each builder's pack had in each slot when it was last kept true: a slot found empty is
+	 * told from it whether the material ran out there, the last of it placed from that very stack,
+	 * or was taken out by the builder while there was more.
+	 */
+	private static final Map<java.util.UUID, Map<Integer, Item>> seen = new HashMap<>();
+
+	/**
+	 * Keep the pack true to the budget: each material in it as full as the budget allows, one
+	 * stack of each, in the slot the builder put it in, and anything that is not a material gone.
+	 * Which materials it carries is the builder's, taken from the chests beside the box; stepping
+	 * in, it is filled with as many as there is room for.
 	 */
 	public static void refreshPack(ServerPlayer player) {
+		refreshPack(player, false);
+	}
+
+	private static void refreshPack(ServerPlayer player, boolean fill) {
 		Session session = Session.of(player);
 		if (session == null) return;
 		Ledger.Project project = Ledger.get(player.level().getServer()).project(session.plot());
@@ -189,51 +208,72 @@ public final class Visits {
 		Inventory inventory = player.getInventory();
 		List<Item> materials = project.materials();
 		Set<Item> shown = new HashSet<>();
+		Map<Integer, Item> out = ranOut.computeIfAbsent(player.getUUID(), id -> new HashMap<>());
+		Map<Integer, Item> before = seen.computeIfAbsent(player.getUUID(), id -> new HashMap<>());
+		// Stepping in: a pack of its own, nothing of a visit before.
+		if (fill) {
+			out.clear();
+			before.clear();
+		}
 
 		for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
 			ItemStack stack = inventory.getItem(slot);
-			if (slot == LEAVE_SLOT) {
-				if (!isLeave(stack)) inventory.setItem(slot, leaveItem());
+			if (stack.isEmpty()) {
+				Item was = before.get(slot);
+				if (was != null && !out.containsKey(slot) && project.cells(was) == 0 && project.palette().contains(was)) out.put(slot, was);
+				Item gone = out.get(slot);
+				if (gone != null && slot < PACK && project.cells(gone) > 0 && shown.add(gone)) {
+					inventory.setItem(slot, new ItemStack(gone, (int) Math.min(project.cells(gone), gone.getDefaultMaxStackSize())));
+					out.remove(slot);
+				}
 				continue;
 			}
-			if (slot == MARK_SLOT) {
-				if (!isMarker(stack)) inventory.setItem(slot, markerItem());
-				continue;
-			}
-			if (stack.isEmpty()) continue;
+			out.remove(slot);
 			Item item = stack.getItem();
-			if (slot < PACK && materials.contains(item) && shown.add(item)) {
+			if (slot < PACK && project.palette().contains(item) && shown.add(item)) {
 				int want = (int) Math.min(project.cells(item), stack.getMaxStackSize());
-				if (stack.getCount() != want || !stack.getComponentsPatch().isEmpty()) inventory.setItem(slot, new ItemStack(item, want));
+				if (want == 0) {
+					inventory.setItem(slot, ItemStack.EMPTY);
+					out.put(slot, item);
+				} else if (stack.getCount() != want || !stack.getComponentsPatch().isEmpty()) {
+					inventory.setItem(slot, new ItemStack(item, want));
+				}
 			} else {
 				inventory.setItem(slot, ItemStack.EMPTY);
 			}
 		}
-		for (Item item : materials) {
-			if (shown.contains(item)) continue;
-			for (int slot = 0; slot < PACK; slot++) {
-				if (slot == LEAVE_SLOT || slot == MARK_SLOT || !inventory.getItem(slot).isEmpty()) continue;
-				ItemStack stack = new ItemStack(item);
-				stack.setCount((int) Math.min(project.cells(item), stack.getMaxStackSize()));
-				inventory.setItem(slot, stack);
-				break;
+		if (fill) {
+			for (Item item : materials) {
+				if (shown.contains(item)) continue;
+				for (int slot = 0; slot < PACK; slot++) {
+					if (!inventory.getItem(slot).isEmpty()) continue;
+					ItemStack stack = new ItemStack(item);
+					stack.setCount((int) Math.min(project.cells(item), stack.getMaxStackSize()));
+					inventory.setItem(slot, stack);
+					break;
+				}
 			}
+		}
+		before.clear();
+		for (int slot = 0; slot < PACK; slot++) {
+			ItemStack now = inventory.getItem(slot);
+			if (!now.isEmpty()) before.put(slot, now.getItem());
 		}
 		player.containerMenu.broadcastChanges();
 	}
 
-	static ItemStack leaveItem() {
-		ItemStack stack = new ItemStack(Items.ENDER_EYE);
-		CompoundTag mark = new CompoundTag();
-		mark.putBoolean(LEAVE_MARK, true);
-		stack.set(DataComponents.CUSTOM_DATA, CustomData.of(mark));
-		stack.set(DataComponents.CUSTOM_NAME, Component.translatableWithFallback("minicraft-justfatlard.leave", "Back to the bench"));
-		stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
-		return stack;
+	/** Who is about to mark the handle: their next right-click on a block in the box makes it the handle. */
+	private static final Set<java.util.UUID> marking = new HashSet<>();
+
+	/** Asked for on the console: the next right-click on a block in the box marks it. */
+	public static void startMarking(ServerPlayer player) {
+		marking.add(player.getUUID());
+		player.sendOverlayMessage(Component.translatableWithFallback("minicraft-justfatlard.handle.next",
+			"Right-click a lever, button or door in the box to make it the handle."));
 	}
 
-	public static boolean isLeave(ItemStack stack) {
-		return marked(stack, LEAVE_MARK);
+	public static boolean marking(ServerPlayer player) {
+		return marking.contains(player.getUUID());
 	}
 
 	/** The handle explained in chat on stepping in, the first few times, and never again once one has been marked. */
@@ -245,41 +285,19 @@ public final class Visits {
 		player.setAttached(Session.HANDLE_HINTS, told + 1);
 		net.minecraft.ChatFormatting grey = net.minecraft.ChatFormatting.GRAY;
 		player.sendSystemMessage(Component.translatableWithFallback("minicraft-justfatlard.hint.handle1",
-			"Optional, a handle: the stick in your pack marks one lever, button or door in the box as the miniature's handle.").withStyle(net.minecraft.ChatFormatting.YELLOW));
+			"Optional, a handle: the bench beside the box marks one lever, button or door in the box as the miniature's handle.").withStyle(net.minecraft.ChatFormatting.YELLOW));
 		player.sendSystemMessage(Component.translatableWithFallback("minicraft-justfatlard.hint.handle2",
 			"Right-click the placed miniature to work it, and while it is on it gives off a redstone signal, like a lever: a tiny door that opens, a tiny lever that runs a real circuit.").withStyle(grey));
 		player.sendSystemMessage(Component.translatableWithFallback("minicraft-justfatlard.hint.handle3",
 			"It is instead of a block in the bench's functional slot: a miniature has one or the other.").withStyle(grey));
 	}
 
-	public static ItemStack markerItem() {
-		ItemStack stack = new ItemStack(Items.STICK);
-		CompoundTag mark = new CompoundTag();
-		mark.putBoolean(HANDLE_MARK, true);
-		stack.set(DataComponents.CUSTOM_DATA, CustomData.of(mark));
-		stack.set(DataComponents.CUSTOM_NAME, Component.translatableWithFallback("minicraft-justfatlard.marker", "Mark the handle (optional)"));
-		net.minecraft.network.chat.Style plain = net.minecraft.network.chat.Style.EMPTY.withItalic(false).withColor(net.minecraft.ChatFormatting.GRAY);
-		// One line, worded as prose: the tooltip word-wraps it to fit, where lines broken by hand would each wrap again.
-		stack.set(DataComponents.LORE, new net.minecraft.world.item.component.ItemLore(List.of(
-			Component.translatableWithFallback("minicraft-justfatlard.marker.lore",
-				"Right-click a lever, button or door in the box to make it the miniature's handle. Placed, a right-click works it: a redstone signal while it is on, like a lever. Instead of a block in the functional slot.").withStyle(plain))));
-		return stack;
-	}
-
-	public static boolean isMarker(ItemStack stack) {
-		return marked(stack, HANDLE_MARK);
-	}
-
-	private static boolean marked(ItemStack stack, String key) {
-		CustomData data = stack.get(DataComponents.CUSTOM_DATA);
-		return data != null && data.copyTag().getBooleanOr(key, false);
-	}
-
 	/**
-	 * The stick on a block in the box: that block is the handle, worked when the miniature is
-	 * right-clicked. On the handle again, there is no handle.
+	 * A block in the box clicked after asking the console to mark the handle: that block is the
+	 * handle, worked when the miniature is right-clicked. On the handle again, there is no handle.
 	 */
 	public static void markHandle(ServerPlayer player, BlockPos pos) {
+		marking.remove(player.getUUID());
 		Session session = Session.of(player);
 		if (session == null) return;
 		Ledger ledger = Ledger.get(player.level().getServer());
@@ -409,6 +427,7 @@ public final class Visits {
 			if (player.gameMode() != GameType.SURVIVAL) player.setGameMode(GameType.SURVIVAL);
 			equip(player);
 			refreshPack(player);
+			Stations.keep(workshop, session.plot(), project);
 			outline(workshop, player, session.plot(), project.n(), project.height());
 		}
 	}

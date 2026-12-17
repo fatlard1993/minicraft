@@ -1283,13 +1283,13 @@ public final class Behaviours implements FabricClientGameTest {
 		server.runOnServer(s -> Ledger.get(s).setHandle(plot, new BlockPos(0, 0, 0)));
 		check(!putFunction(server, connection, bench, new ItemStack(Items.CHEST)), "a chest went in the slot with a handle marked");
 		check(server.computeOnServer(s -> Ledger.get(s).project(plot).function().isEmpty()), "the slot holds something with a handle marked");
-		// The slot filled: the stick marks nothing.
+		// The slot filled: the bench beside the box marks nothing.
 		server.runOnServer(s -> Ledger.get(s).setHandle(plot, null));
 		check(putFunction(server, connection, bench, new ItemStack(Items.CHEST)), "the chest was refused with no handle marked");
 		check(server.computeOnServer(s -> Visits.enter(connection.getServerPlayer(), plot)), "could not step in to mark a handle");
 		context.waitTicks(5);
 		server.runOnServer(s -> Visits.markHandle(connection.getServerPlayer(), Workshop.origin(plot)));
-		check(server.computeOnServer(s -> Ledger.get(s).project(plot).handle() == null), "the stick marked a handle with a chest in the slot");
+		check(server.computeOnServer(s -> Ledger.get(s).project(plot).handle() == null), "a handle was marked with a chest in the slot");
 		server.runOnServer(s -> Visits.leave(connection.getServerPlayer()));
 		context.waitTicks(5);
 		// Both at once, however it came about: finishing refuses.

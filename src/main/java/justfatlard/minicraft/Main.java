@@ -106,6 +106,7 @@ public class Main implements ModInitializer {
 
 		Session.init();
 		BenchScreen.register();
+		ConsoleScreen.register();
 		ConstructScreen.register();
 		MiniatureChoice.register();
 		justfatlard.minicraft.dream.Dreaming.register();
@@ -134,21 +135,30 @@ public class Main implements ModInitializer {
 			player instanceof ServerPlayer user && MiniatureBlockEntity.justWorkedWithItem(user) ? InteractionResult.FAIL : InteractionResult.PASS);
 		// A sneaking click with something that is not a block works a miniature's handle; vanilla would hand it to the item.
 		UseBlockCallback.EVENT.register(MiniatureBlock::sneakWithItem);
-		UseItemCallback.EVENT.register((player, level, hand) -> {
-			if (!Visits.isLeave(player.getItemInHand(hand))) return InteractionResult.PASS;
-			if (player instanceof ServerPlayer builder) Visits.leave(builder);
-			return InteractionResult.SUCCESS;
-		});
 
-		// In the workshop the stick marks the handle, and no block opens a screen: a box is for
-		// building, and a block worked there (an anvil, a crafting table, anything that holds
-		// things) would turn windows into something, at the cost of the builder's own experience,
-		// or put material away where it never comes back. Built, it is still placed and broken.
+		// In the workshop the console and the chests beside the box open, a click after asking the
+		// console marks the handle, and no other block opens a screen: a box is for building, and a
+		// block worked there (an anvil, a crafting table, anything that holds things) would turn
+		// windows into something, at the cost of the builder's own experience, or put material away
+		// where it never comes back. Built, it is still placed and broken.
 		UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
 			if (!(level instanceof ServerLevel server) || !Workshop.isWorkshop(server) || !(player instanceof ServerPlayer builder)) return InteractionResult.PASS;
 			if (Session.of(builder) == null) return intruding(player, level) ? InteractionResult.FAIL : InteractionResult.PASS;
-			if (Visits.isMarker(player.getItemInHand(hand))) {
-				Visits.markHandle(builder, hit.getBlockPos());
+			Session session = Session.of(builder);
+			Ledger.Project project = Ledger.get(server.getServer()).project(session.plot());
+			net.minecraft.core.BlockPos clicked = hit.getBlockPos();
+			if (project != null && project.n() > 0) {
+				if (clicked.equals(Stations.console(session.plot(), project.n()))) {
+					if (hand == net.minecraft.world.InteractionHand.MAIN_HAND) ConsoleScreen.open(builder);
+					return InteractionResult.SUCCESS;
+				}
+				if (Stations.pageAt(session.plot(), project, clicked) >= 0) {
+					if (hand == net.minecraft.world.InteractionHand.MAIN_HAND) Stations.openChest(builder, session.plot(), project, clicked);
+					return InteractionResult.SUCCESS;
+				}
+			}
+			if (Visits.marking(builder)) {
+				if (hand == net.minecraft.world.InteractionHand.MAIN_HAND) Visits.markHandle(builder, clicked);
 				return InteractionResult.SUCCESS;
 			}
 			// A sneaking click with something in hand places it rather than working the block, as in vanilla.
@@ -208,7 +218,7 @@ public class Main implements ModInitializer {
 			public net.minecraft.network.chat.@org.jspecify.annotations.Nullable Component refuseTeleport(ServerPlayer player, ServerLevel to, net.minecraft.world.phys.Vec3 at) {
 				if (Session.of(player) == null || !Workshop.isWorkshop(player.level())) return null;
 				return Component.translatableWithFallback("minicraft-justfatlard.refuse_teleport",
-					"%s is building in the workshop. Leaving is its own step: the eye of ender in their pack", player.getName());
+					"%s is building in the workshop. Leaving is its own step: Back to the bench, on the bench beside the box", player.getName());
 			}
 
 			/** An operator looking on in creative or spectator comes and goes as they like; a builder never does. */

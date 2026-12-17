@@ -438,7 +438,7 @@ public final class BenchScreen {
 		screen.text("handle", PAD, handleTop, props(Map.of(
 			ComponentType.PROP_TEXT, project.handle() != null
 				? text("minicraft-justfatlard.bench.handle_on", "Handle: marked")
-				: text("minicraft-justfatlard.bench.handle_off", "Handle: none (mark one in the box with the stick)"),
+				: text("minicraft-justfatlard.bench.handle_off", "Handle: none (mark one on the bench beside the box)"),
 			ComponentType.PROP_COLOR, DARK,
 			ComponentType.PROP_WRAP_WIDTH, String.valueOf(LEFT),
 			ComponentType.PROP_MAX_LINES, "2"), build, "handle", true));

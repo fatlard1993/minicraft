@@ -61,6 +61,8 @@ public final class Ledger extends SavedData {
 		boolean redstone;
 		/** Drawn as one block carved to its shape rather than tiny blocks; see {@link Looks#wholeTexture}. */
 		boolean wholeTexture;
+		/** Shown worn on a figure beside the box, asked for on the console; shown anyway when the functional slot holds something worn. See {@link Stations}. */
+		boolean showWorn;
 		BlockPos handle;
 		/** The box's faces chosen as a chip's inputs and outputs, a bit per {@link Direction#get3DDataValue}; see {@link Chips}. */
 		int inputs, outputs;
@@ -73,6 +75,16 @@ public final class Ledger extends SavedData {
 
 		public boolean wholeTexture() {
 			return wholeTexture;
+		}
+
+		/** Whether the box's figure wears the build: asked for, or the miniature will be worn as something. */
+		public boolean showWorn() {
+			return showWorn || Worn.fits(function);
+		}
+
+		/** Whether it was asked for on the console, apart from what the functional slot holds. */
+		public boolean showWornChosen() {
+			return showWorn;
 		}
 
 		/** What this face of the box is for a chip. */
@@ -150,6 +162,16 @@ public final class Ledger extends SavedData {
 		}
 
 		/** The materials held, in the order they were first loaded. */
+		/**
+		 * Every material this project has held, used up or not, in the order first loaded: where each
+		 * stands in the box's chests, so a material running out does not move the rest under a cursor.
+		 */
+		public List<Item> palette() {
+			List<Item> items = new ArrayList<>();
+			for (Identifier id : budget.keySet()) BuiltInRegistries.ITEM.getOptional(id).ifPresent(items::add);
+			return items;
+		}
+
 		public List<Item> materials() {
 			List<Item> items = new ArrayList<>();
 			for (Map.Entry<Identifier, Long> entry : budget.entrySet()) {
@@ -220,7 +242,7 @@ public final class Ledger extends SavedData {
 	 */
 	private record Entry(int plot, int n, Map<String, Long> budget, Optional<UUID> occupant, boolean redstone, Optional<BlockPos> handle,
 			boolean slab, ItemStack function, String name, List<Occupant> occupants, Map<String, Sliver> slivers, boolean wholeTexture,
-			int inputs, int outputs) {
+			int inputs, int outputs, boolean showWorn) {
 		static final Codec<Entry> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 			Codec.INT.fieldOf("plot").forGetter(Entry::plot),
 			Codec.INT.fieldOf("n").forGetter(Entry::n),
@@ -235,7 +257,8 @@ public final class Ledger extends SavedData {
 			Codec.unboundedMap(Codec.STRING, Sliver.CODEC).optionalFieldOf("slivers", Map.of()).forGetter(Entry::slivers),
 			Codec.BOOL.optionalFieldOf("whole_texture", false).forGetter(Entry::wholeTexture),
 			Codec.INT.optionalFieldOf("inputs", 0).forGetter(Entry::inputs),
-			Codec.INT.optionalFieldOf("outputs", 0).forGetter(Entry::outputs)
+			Codec.INT.optionalFieldOf("outputs", 0).forGetter(Entry::outputs),
+			Codec.BOOL.optionalFieldOf("show_worn", false).forGetter(Entry::showWorn)
 		).apply(instance, Entry::new));
 	}
 
@@ -272,6 +295,7 @@ public final class Ledger extends SavedData {
 			entry.slivers().forEach((id, sliver) -> { if (!sliver.isNone()) project.slivers.put(Identifier.parse(id), sliver); });
 			project.redstone = entry.redstone();
 			project.wholeTexture = entry.wholeTexture();
+			project.showWorn = entry.showWorn();
 			project.inputs = entry.inputs();
 			project.outputs = entry.outputs();
 			project.handle = entry.handle().orElse(null);
@@ -289,13 +313,13 @@ public final class Ledger extends SavedData {
 		List<Entry> entries = new ArrayList<>();
 		projects.forEach((plot, project) -> {
 			Map<String, Long> budget = new LinkedHashMap<>();
-			project.budget.forEach((id, cells) -> { if (cells > 0) budget.put(id.toString(), cells); });
+			project.budget.forEach((id, cells) -> budget.put(id.toString(), cells));
 			List<Occupant> occupants = new ArrayList<>();
 			project.occupants.forEach((id, name) -> occupants.add(new Occupant(id, name)));
 			Map<String, Sliver> slivers = new LinkedHashMap<>();
 			project.slivers.forEach((id, sliver) -> slivers.put(id.toString(), sliver));
 			entries.add(new Entry(plot, project.n, budget, Optional.empty(), project.redstone, Optional.ofNullable(project.handle),
-				project.slab, project.function, project.name, occupants, slivers, project.wholeTexture, project.inputs, project.outputs));
+				project.slab, project.function, project.name, occupants, slivers, project.wholeTexture, project.inputs, project.outputs, project.showWorn));
 		});
 		return new Stored(entries, nextPlot, new ArrayList<>(free));
 	}
@@ -372,6 +396,13 @@ public final class Ledger extends SavedData {
 		Project project = projects.get(plot);
 		if (project == null) return;
 		project.wholeTexture = whole;
+		setDirty();
+	}
+
+	public void setShowWorn(int plot, boolean show) {
+		Project project = projects.get(plot);
+		if (project == null) return;
+		project.showWorn = show;
 		setDirty();
 	}
 
@@ -505,14 +536,13 @@ public final class Ledger extends SavedData {
 		setDirty();
 	}
 
-	/** Add or take cells; never below nothing. */
+	/** Add or take cells; never below nothing. Used up, a material keeps its place in the palette at nothing. */
 	public void change(int plot, Item item, long cells) {
 		Project project = projects.get(plot);
 		if (project == null) return;
 		Identifier id = BuiltInRegistries.ITEM.getKey(item);
 		long now = Math.max(0, project.budget.getOrDefault(id, 0L) + cells);
-		if (now == 0) project.budget.remove(id);
-		else project.budget.put(id, now);
+		project.budget.put(id, now);
 		setDirty();
 	}
 
