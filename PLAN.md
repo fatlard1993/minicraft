@@ -234,6 +234,13 @@ What a state is, and how it is put back, is where this goes wrong quietly:
   sensors), refused as material. Pressure plates, tripwire and targets sit inert, nobody being
   in the box while it runs. A moving piston is a block entity mid-step that a state cannot
   hold: a chip that moves one is refused.
+- **State another mod keeps.** Conductive Copper works its strengths out from block states, so a
+  chip built around copper compiles as it stands. Its capacitors and galvanic cells, when they
+  come, keep charge in its own saved data; it will publish a snapshot and restore for a bounding
+  box, to be called around each step behind `isModLoaded`. Its per-tick cache is keyed by game
+  time, which a step crosses with two states (read at the end of one tick, the next put back at
+  the start of the following tick, the same game time); whether that cache drops on a quiet
+  restore is asked of it.
 - **Too many states.** A compile costs a tick per state per combination of inputs. Past 256
   states, or 2400 steps (two minutes), the bench says the circuit is too complicated to shrink,
   and it stays full size. Spare plots running copies of the box would divide the time.
