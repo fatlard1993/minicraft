@@ -4,6 +4,7 @@ import justfatlard.minicraft.MiniatureBlock;
 import justfatlard.minicraft.MiniatureBlockEntity;
 import justfatlard.minicraft.Miniature;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
@@ -39,6 +40,45 @@ public final class MinicraftApi {
 		}
 	}
 
+	/**
+	 * Clears to air every cell of the miniature at this spot that this picks out, in every look it
+	 * has, and draws it again, its version changing: what another mod does to the build inside, a
+	 * fuse cell blown. A chip is left alone. How many cells went; 0 if no miniature stands here.
+	 */
+	public static int removeCells(ServerLevel level, BlockPos pos, java.util.function.Predicate<BlockState> which) {
+		return level.getBlockEntity(pos) instanceof MiniatureBlockEntity miniature ? miniature.removeCells(level, which) : 0;
+	}
+
+	/**
+	 * Clears the one cell at x, y, z of {@link #cells}' world frame, if this picks it out, from every
+	 * look that holds it: an iron cell eaten away. Whether it went; false for a chip or no miniature.
+	 */
+	public static boolean removeCell(ServerLevel level, BlockPos pos, int x, int y, int z, java.util.function.Predicate<BlockState> which) {
+		if (!(level.getBlockEntity(pos) instanceof MiniatureBlockEntity miniature)) return false;
+		Miniature look = miniature.miniature();
+		if (look == null) return false;
+		BlockState block = miniature.getBlockState();
+		int size = look.n(), turns = turns(block);
+		boolean top = look.isSlab() && block.getValue(MiniatureBlock.TYPE) == SlabType.TOP;
+		int row = y - (top ? size - look.height() : 0), bx = x, bz = z;
+		// Turned back the way cells() turned it: anticlockwise, a quarter at a time.
+		for (int i = 0; i < turns; i++) {
+			int was = bx;
+			bx = bz;
+			bz = size - 1 - was;
+		}
+		return miniature.removeCell(level, bx, row, bz, which);
+	}
+
+	private static int turns(BlockState block) {
+		return switch (block.getValue(MiniatureBlock.FACING)) {
+			case WEST -> 1;
+			case NORTH -> 2;
+			case EAST -> 3;
+			default -> 0;
+		};
+	}
+
 	/** The cells of the miniature at this spot, if one stands there with a build to read. */
 	public static Optional<Cells> cells(Level level, BlockPos pos) {
 		if (level.isClientSide() || !(level.getBlockEntity(pos) instanceof MiniatureBlockEntity miniature)) return Optional.empty();
@@ -46,12 +86,7 @@ public final class MinicraftApi {
 		if (look == null) return Optional.empty();
 		BlockState block = miniature.getBlockState();
 		int size = look.n(), height = look.height();
-		int turns = switch (block.getValue(MiniatureBlock.FACING)) {
-			case WEST -> 1;
-			case NORTH -> 2;
-			case EAST -> 3;
-			default -> 0;
-		};
+		int turns = turns(block);
 		BlockState[] cells = new BlockState[size * height * size];
 		for (int y = 0; y < height; y++) for (int z = 0; z < size; z++) for (int x = 0; x < size; x++) {
 			int tx = x, tz = z;

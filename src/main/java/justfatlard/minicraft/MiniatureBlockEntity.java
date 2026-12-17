@@ -214,6 +214,55 @@ public class MiniatureBlockEntity extends BlockEntity {
 		}
 	}
 
+	/**
+	 * Every cell of every look that this picks out is cleared to air, and it is drawn again: a
+	 * fuse built inside it blown. A chip's cells are its circuit's, and are left alone. How many
+	 * cells went.
+	 */
+	public int removeCells(ServerLevel level, java.util.function.Predicate<BlockState> which) {
+		if (looks == null || looks.isChip()) return 0;
+		int[] removed = {0};
+		java.util.function.UnaryOperator<Miniature> clear = look -> {
+			byte[] cells = look.cells().clone();
+			for (int i = 0; i < cells.length; i++) {
+				int cell = cells[i] & 0xFF;
+				if (cell != 0 && which.test(look.palette().get(cell - 1))) {
+					cells[i] = 0;
+					removed[0]++;
+				}
+			}
+			return new Miniature(look.n(), look.height(), look.palette(), cells);
+		};
+		Looks cleared = new Looks(clear.apply(looks.off()), looks.powered().map(clear), looks.handled().map(clear),
+			looks.handledPowered().map(clear), looks.handle(), looks.function(), looks.maker(), looks.wholeTexture(), looks.circuit());
+		if (removed[0] == 0) return 0;
+		setLooks(cleared);
+		setChanged();
+		show(level);
+		return removed[0];
+	}
+
+	/**
+	 * Clears the cell at x, y, z of the build, in its own frame, from every look that holds it there
+	 * and this picks out. Whether it went.
+	 */
+	public boolean removeCell(ServerLevel level, int x, int y, int z, java.util.function.Predicate<BlockState> which) {
+		if (looks == null || looks.isChip()) return false;
+		Miniature off = looks.off();
+		if (x < 0 || z < 0 || y < 0 || x >= off.n() || z >= off.n() || y >= off.height() || !which.test(off.at(x, y, z))) return false;
+		java.util.function.UnaryOperator<Miniature> clear = look -> {
+			if (y >= look.height() || !which.test(look.at(x, y, z))) return look;
+			byte[] cells = look.cells().clone();
+			cells[look.index(x, y, z)] = 0;
+			return new Miniature(look.n(), look.height(), look.palette(), cells);
+		};
+		setLooks(new Looks(clear.apply(off), looks.powered().map(clear), looks.handled().map(clear),
+			looks.handledPowered().map(clear), looks.handle(), looks.function(), looks.maker(), looks.wholeTexture(), looks.circuit()));
+		setChanged();
+		show(level);
+		return true;
+	}
+
 	/** It works as something else now, or as nothing: an anvil worn through. What it held is let go, since only an anvil wears. */
 	void changeFunction(Optional<Item> item) {
 		if (looks == null) return;
