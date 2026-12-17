@@ -104,6 +104,8 @@ public final class Worn {
 			root.remove(KEY);
 			root.remove(FUNCTION);
 		});
+		// A view chosen for it stays: still a hat, seen through as it was.
+		HatView.apply(stack, HatView.of(stack));
 		return true;
 	}
 

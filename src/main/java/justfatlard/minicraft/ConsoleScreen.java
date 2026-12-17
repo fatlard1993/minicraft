@@ -47,6 +47,8 @@ public final class ConsoleScreen {
 		screens.onAction(ID, "redstone", (player, data) -> act(player, (ledger, plot, project) -> ledger.setRedstone(plot, !project.redstone()), false));
 		screens.onAction(ID, "texture", (player, data) -> act(player, (ledger, plot, project) -> ledger.setWholeTexture(plot, !project.wholeTexture()), false));
 		screens.onAction(ID, "worn", (player, data) -> act(player, (ledger, plot, project) -> ledger.setShowWorn(plot, !project.showWornChosen()), false));
+		screens.onAction(ID, "view", (player, data) -> act(player, (ledger, plot, project) -> ledger.setView(plot, HatView.step(project.view(), 1)), false));
+		screens.onAction(ID, "view_back", (player, data) -> act(player, (ledger, plot, project) -> ledger.setView(plot, HatView.step(project.view(), -1)), false));
 		// Typed into as it changes; the screen stays open.
 		screens.onAction(ID, "name", (player, data) -> {
 			Session session = Session.of(player);
@@ -86,7 +88,9 @@ public final class ConsoleScreen {
 		if (project == null) return;
 		int inner = WIDTH - 2 * PAD;
 		int top = PAD + 26;
-		int height = top + 6 * ROW + 16 + PAD;
+		// One meant to be worn has a row more: what its wearer sees through it.
+		boolean hat = project.showWorn();
+		int height = top + (hat ? 7 : 6) * ROW + 16 + PAD;
 		ScreenBuilder screen = new ScreenBuilder(ID).size(WIDTH, height).title("Miniature bench");
 		screen.panel("frame", 0, 0, WIDTH, height, Map.of());
 		screen.text("heading", PAD, PAD, Map.of(
@@ -126,6 +130,15 @@ public final class ConsoleScreen {
 				: text("minicraft-justfatlard.console.worn_tip", "A figure beside the box wears the build on its head."),
 			ComponentType.PROP_ENABLED, String.valueOf(!forced)));
 		y += ROW;
+		if (hat) {
+			String through = text("minicraft-justfatlard.console.view_tip",
+				"What its wearer sees through it. Only the view: worn as a carved pumpkin, it still keeps endermen calm.");
+			screen.button("view_back", PAD, y, 20, 18, Map.of(ComponentType.PROP_LABEL, "<", ComponentType.PROP_TOOLTIP, through));
+			screen.button("view", PAD + 22, y, inner - 22, 18, Map.of(
+				ComponentType.PROP_LABEL, text("minicraft-justfatlard.console.view", "View through: %s", HatView.label(project.view()).getString()),
+				ComponentType.PROP_TOOLTIP, through));
+			y += ROW;
+		}
 		screen.button("handle", PAD, y, inner, 18, Map.of(
 			ComponentType.PROP_LABEL, project.handle() != null
 				? text("minicraft-justfatlard.console.handle_clear", "Clear the handle")

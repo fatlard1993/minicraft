@@ -196,6 +196,10 @@ public final class Bench {
 			for (Direction face : circuit.outputs()) ledger.setPin(plot, face, Ledger.Pin.OUT);
 		});
 		ledger.setWholeTexture(plot, held.get().wholeTexture());
+		// A view chosen marks one meant to be worn: shown worn again, so finishing it again keeps it a hat.
+		String view = HatView.of(stack);
+		ledger.setView(plot, view);
+		if (!view.equals(HatView.AS_WORN)) ledger.setShowWorn(plot, true);
 		// One made with both before that was settled comes back with its function only.
 		ledger.setHandle(plot, held.get().hasHandle() ? held.get().handle().orElse(null) : null);
 		ledger.setName(plot, nameOf(stack));
@@ -300,6 +304,7 @@ public final class Bench {
 		ServerPlayer player = level.getServer().getPlayerList().getPlayer(who);
 		String name = "";
 		ItemStack function = ItemStack.EMPTY;
+		String view = HatView.AS_WORN;
 		looks = looks.asFound();
 		if (project != null) {
 			looks = looks.withWholeTexture(project.wholeTexture());
@@ -308,8 +313,11 @@ public final class Bench {
 			else function = ItemStack.EMPTY;
 			name = project.name();
 			ledger.setName(plot, "");
+			// A view only for one meant to be worn: one shown worn by hand, or worn as something. Asked of
+			// the function being spent, which the slot no longer holds.
+			if (project.showWornChosen() || Worn.fits(function)) view = project.view();
 		}
-		ItemStack made = made(looks, function, level.registryAccess());
+		ItemStack made = made(looks, function, view, level.registryAccess());
 		if (!name.isEmpty()) made.set(DataComponents.CUSTOM_NAME, Component.literal(name));
 		if (player != null) give(player, made);
 		else Block.popResource(level, pos.above(), made);
@@ -323,8 +331,14 @@ public final class Bench {
 	 * placed as the block, or worn as the thing, carrying it ({@link Worn}).
 	 */
 	public static ItemStack made(Looks looks, ItemStack function, net.minecraft.core.HolderLookup.Provider registries) {
+		return made(looks, function, HatView.AS_WORN, registries);
+	}
+
+	/** As {@link #made(Looks, ItemStack, net.minecraft.core.HolderLookup.Provider)}, seen through this view when worn ({@link HatView}). */
+	public static ItemStack made(Looks looks, ItemStack function, String view, net.minecraft.core.HolderLookup.Provider registries) {
 		ItemStack made = looks.withFunction(function.isEmpty() ? Optional.empty() : Optional.of(function.getItem())).toItem();
 		if (Worn.fits(function)) Worn.wear(made, function, registries);
+		HatView.apply(made, view);
 		return made;
 	}
 

@@ -475,6 +475,14 @@ topper off and leaves the miniature. Placing refuses where an entity stands in t
 does. `SharingHalves` covers each pairing, every topper and signal in Mixed Slabs' palette, the
 drawing, the drops and the knock-off.
 
+**View through** (`HatView`): for a miniature meant to be worn, the console chooses what its wearer
+sees through it: as worn (a carved pumpkin's view for a carved pumpkin, none otherwise), clear, a
+carved pumpkin's, frost, or a tint in any dye's colour. Only the camera overlay changes: what it
+counts as stays keyed to the functional slot, so a miniature worn as a carved pumpkin and seen
+through clear still keeps endermen calm, and one worn as a helmet with a pumpkin's view does not.
+The view rides on the item, back onto the bench, onto copies, and stays when the helmet is worn
+through.
+
 Known limits of the behaviours as built:
 
 - A miniature is powered from underneath while it is tried: the floor under the box becomes

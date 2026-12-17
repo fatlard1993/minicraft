@@ -62,6 +62,8 @@ public final class Ledger extends SavedData {
 		boolean wholeTexture;
 		/** Shown worn on a figure beside the box, asked for on the console; shown anyway when the functional slot holds something worn. See {@link Stations}. */
 		boolean showWorn;
+		/** What the miniature puts over its wearer's view, from {@link HatView}. */
+		String view = HatView.AS_WORN;
 		BlockPos handle;
 		/** The box's faces chosen as a chip's inputs and outputs, a bit per {@link Direction#get3DDataValue}; see {@link Chips}. */
 		int inputs, outputs;
@@ -74,6 +76,10 @@ public final class Ledger extends SavedData {
 
 		public boolean wholeTexture() {
 			return wholeTexture;
+		}
+
+		public String view() {
+			return view;
 		}
 
 		/** Whether the box's figure wears the build: asked for, or the miniature will be worn as something. */
@@ -232,7 +238,7 @@ public final class Ledger extends SavedData {
 	 */
 	private record Entry(int plot, int n, Map<String, Long> budget, Optional<UUID> occupant, boolean redstone, Optional<BlockPos> handle,
 			ItemStack function, String name, List<Occupant> occupants, Map<String, Sliver> slivers, boolean wholeTexture,
-			int inputs, int outputs, boolean showWorn) {
+			int inputs, int outputs, boolean showWorn, String view) {
 		static final Codec<Entry> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 			Codec.INT.fieldOf("plot").forGetter(Entry::plot),
 			Codec.INT.fieldOf("n").forGetter(Entry::n),
@@ -247,7 +253,8 @@ public final class Ledger extends SavedData {
 			Codec.BOOL.optionalFieldOf("whole_texture", false).forGetter(Entry::wholeTexture),
 			Codec.INT.optionalFieldOf("inputs", 0).forGetter(Entry::inputs),
 			Codec.INT.optionalFieldOf("outputs", 0).forGetter(Entry::outputs),
-			Codec.BOOL.optionalFieldOf("show_worn", false).forGetter(Entry::showWorn)
+			Codec.BOOL.optionalFieldOf("show_worn", false).forGetter(Entry::showWorn),
+			Codec.STRING.optionalFieldOf("view", HatView.AS_WORN).forGetter(Entry::view)
 		).apply(instance, Entry::new));
 	}
 
@@ -285,6 +292,7 @@ public final class Ledger extends SavedData {
 			project.redstone = entry.redstone();
 			project.wholeTexture = entry.wholeTexture();
 			project.showWorn = entry.showWorn();
+			project.view = HatView.known(entry.view());
 			project.inputs = entry.inputs();
 			project.outputs = entry.outputs();
 			project.handle = entry.handle().orElse(null);
@@ -307,7 +315,7 @@ public final class Ledger extends SavedData {
 			Map<String, Sliver> slivers = new LinkedHashMap<>();
 			project.slivers.forEach((id, sliver) -> slivers.put(id.toString(), sliver));
 			entries.add(new Entry(plot, project.n, budget, Optional.empty(), project.redstone, Optional.ofNullable(project.handle),
-				project.function, project.name, occupants, slivers, project.wholeTexture, project.inputs, project.outputs, project.showWorn));
+				project.function, project.name, occupants, slivers, project.wholeTexture, project.inputs, project.outputs, project.showWorn, project.view));
 		});
 		return new Stored(entries, nextPlot, new ArrayList<>(free));
 	}
@@ -375,6 +383,13 @@ public final class Ledger extends SavedData {
 		Project project = projects.get(plot);
 		if (project == null) return;
 		project.wholeTexture = whole;
+		setDirty();
+	}
+
+	public void setView(int plot, String view) {
+		Project project = projects.get(plot);
+		if (project == null) return;
+		project.view = HatView.known(view);
 		setDirty();
 	}
 

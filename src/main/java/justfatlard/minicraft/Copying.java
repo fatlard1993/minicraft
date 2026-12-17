@@ -193,7 +193,7 @@ public final class Copying {
 
 	/** The copy: the original's looks, handle, format, maker and name, working as {@code function}, and holding nothing. */
 	public static ItemStack copyOf(ItemStack original, Plan plan, Optional<ItemStack> function, net.minecraft.core.HolderLookup.Provider registries) {
-		ItemStack made = Bench.made(plan.looks(), function.orElse(ItemStack.EMPTY), registries);
+		ItemStack made = Bench.made(plan.looks(), function.orElse(ItemStack.EMPTY), HatView.of(original), registries);
 		Component name = original.get(DataComponents.CUSTOM_NAME);
 		if (name != null) made.set(DataComponents.CUSTOM_NAME, name.copy());
 		return made;
