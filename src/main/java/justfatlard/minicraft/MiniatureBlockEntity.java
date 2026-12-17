@@ -79,6 +79,10 @@ public class MiniatureBlockEntity extends BlockEntity {
 	private Looks looks;
 	/** One shape per look, built when first wanted: see {@link #lookIndex}. */
 	private final Map<Integer, VoxelShape> shapes = new HashMap<>();
+	/** Stamped afresh whenever the look it wears may have changed; see {@link #version}. */
+	private long version = VERSIONS.incrementAndGet();
+	private static final java.util.concurrent.atomic.AtomicLong VERSIONS = new java.util.concurrent.atomic.AtomicLong();
+
 	/** A chip's state: where its circuit is now; see {@link Circuit}. */
 	private int state;
 	/** What it works as, made from its looks; null for nothing. */
@@ -94,6 +98,15 @@ public class MiniatureBlockEntity extends BlockEntity {
 
 	public MiniatureBlockEntity(BlockPos pos, BlockState state) {
 		super(Main.MINIATURE_BLOCK_ENTITY, pos, state);
+	}
+
+	/**
+	 * A number that changes whenever the look it wears may have: placed, loaded, powered, worked,
+	 * stepped, turned. Unique across every miniature since the server started, so one taken from a
+	 * block entity that was unloaded and loaded again never matches its old one.
+	 */
+	public long version() {
+		return version;
 	}
 
 	public Optional<Looks> looks() {
@@ -353,6 +366,7 @@ public class MiniatureBlockEntity extends BlockEntity {
 
 	/** Draw it from nothing: every showing cell a display, scaled to a cell and turned with the block, and an anchor for the structure. */
 	void show(ServerLevel level) {
+		version = VERSIONS.incrementAndGet();
 		hide(level);
 		if (looks == null) return;
 		figures(level);
@@ -369,6 +383,7 @@ public class MiniatureBlockEntity extends BlockEntity {
 	 * sit as they did, only the cells that differ change; otherwise everything is drawn again.
 	 */
 	private void redraw(ServerLevel level, Miniature before, double liftBefore) {
+		version = VERSIONS.incrementAndGet();
 		Display.BlockDisplay anchor = null;
 		List<Display.BlockDisplay> standing = new ArrayList<>();
 		for (Display.BlockDisplay piece : piecesHere(level)) {
@@ -703,6 +718,7 @@ public class MiniatureBlockEntity extends BlockEntity {
 		transform = Transform.unpack(input.getIntOr("construct_transform", 0));
 		state = input.getIntOr("chip_state", 0);
 		input.read("looks", CustomData.CODEC).flatMap(Looks::of).ifPresent(this::setLooks);
+		version = VERSIONS.incrementAndGet();
 		if (looks == null || looks.circuit().map(circuit -> state >= circuit.states()).orElse(true)) state = 0;
 		shapes.clear();
 		if (function == null) return;
