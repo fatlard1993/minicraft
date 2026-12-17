@@ -483,6 +483,19 @@ through clear still keeps endermen calm, and one worn as a helmet with a pumpkin
 The view rides on the item, back onto the bench, onto copies, and stays when the helmet is worn
 through.
 
+**Held as a weapon** (`Wielded`, `Outlines`, `MiniatureItem`): a sword or a spear in the functional
+slot makes the miniature, held, that weapon, kept and given back as a helmet is. The weapon decides
+how it fights (damage and speed, a spear's charge and reach, durability, repair, enchantments) and
+the build only how it looks: a bigger or diamond-filled build is no better a sword. A sword's sweep
+and an enchanting table's offers, asked by tag, come through Pandorical's `wornAs`. Only swords and
+spears, by their tags: a bow, crossbow, trident or mace works by its item class, and is refused.
+Its box shows the weapon's own sprite as stained-glass panes in its middle slice (outlines written
+from the vanilla jar by `generate_outlines.py`, as a server has no textures; another mod's weapon
+shows an iron one's), and the held model takes the sword's or the spear's own hand transforms by the
+weapon component it carries, so a build over the outline is held as the weapon is. The figure holds
+the build rather than wearing it, and the hat settings are off. Held as a weapon it is set down only
+when sneaking, so a spear's charge never plants it.
+
 Known limits of the behaviours as built:
 
 - A miniature is powered from underneath while it is tried: the floor under the box becomes

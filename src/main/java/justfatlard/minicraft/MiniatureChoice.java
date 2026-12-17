@@ -143,6 +143,8 @@ public final class MiniatureChoice {
 			screen.text("function", PAD, below, Map.of(
 				ComponentType.PROP_TEXT, looks.get().worn()
 					? text("minicraft-justfatlard.choice.function_worn", "and the %s it is worn as, back to you.", function.get().getDefaultInstance().getHoverName().getString())
+					: looks.get().wielded()
+					? text("minicraft-justfatlard.choice.function_wielded", "and the %s it is held as, back to you.", function.get().getDefaultInstance().getHoverName().getString())
 					: text("minicraft-justfatlard.choice.function", "and the %s it works as, back to you.", function.get().getDefaultInstance().getHoverName().getString()),
 				ComponentType.PROP_COLOR, DARK));
 		}

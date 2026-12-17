@@ -4,9 +4,29 @@
     "property": "minecraft:has_component",
     "component": "minecraft:custom_data",
     "on_true": {
-      "type": "minecraft:special",
-      "base": "minicraft-justfatlard:item/miniature_cells",
-      "model": { "type": "pandorical:cells", "data": "miniature" }
+      "type": "minecraft:condition",
+      "property": "minecraft:has_component",
+      "component": "minecraft:kinetic_weapon",
+      "on_true": {
+        "type": "minecraft:special",
+        "base": "minicraft-justfatlard:item/miniature_cells_spear",
+        "model": { "type": "pandorical:cells", "data": "miniature" }
+      },
+      "on_false": {
+        "type": "minecraft:condition",
+        "property": "minecraft:has_component",
+        "component": "minecraft:weapon",
+        "on_true": {
+          "type": "minecraft:special",
+          "base": "minicraft-justfatlard:item/miniature_cells_sword",
+          "model": { "type": "pandorical:cells", "data": "miniature" }
+        },
+        "on_false": {
+          "type": "minecraft:special",
+          "base": "minicraft-justfatlard:item/miniature_cells",
+          "model": { "type": "pandorical:cells", "data": "miniature" }
+        }
+      }
     },
     "on_false": { "type": "minecraft:model", "model": "minicraft-justfatlard:item/miniature" }
   }

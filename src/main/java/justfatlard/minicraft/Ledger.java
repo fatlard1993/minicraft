@@ -82,9 +82,17 @@ public final class Ledger extends SavedData {
 			return view;
 		}
 
-		/** Whether the box's figure wears the build: asked for, or the miniature will be worn as something. */
+		/**
+		 * Whether the box's figure wears the build: asked for, or the miniature will be worn as
+		 * something. Never for a weapon, which is held and never worn.
+		 */
 		public boolean showWorn() {
-			return showWorn || Worn.fits(function);
+			return !wielded() && (showWorn || Worn.fits(function));
+		}
+
+		/** Whether the miniature will be held as a weapon: the box shows its outline and the figure holds the build. */
+		public boolean wielded() {
+			return Wielded.fits(function.getItem());
 		}
 
 		/** Whether it was asked for on the console, apart from what the functional slot holds. */

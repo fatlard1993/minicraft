@@ -36,7 +36,9 @@ import java.util.UUID;
  *
  * <p>While the build is to be shown worn ({@link Ledger.Project#showWorn}), a figure beside the
  * stand wears it on its head, in the skin of whoever stepped in first: the miniature as it would
- * be finished now, put on it again whenever the build changes.
+ * be finished now, put on it again whenever the build changes. While a sword or spear is in the
+ * functional slot it holds the build instead, made as it will be, and the box shows the weapon's
+ * outline ({@link Outlines}).
  *
  * <p>Drawn by Pandorical as a structure scaled to the box, on an anchor of its own. Nothing of it
  * is kept: Pandorical forgets the structure when the server stops, and an anchor left standing
@@ -57,8 +59,8 @@ public final class WorkshopModel {
 
 	static final String FIGURE_TAG = "minicraft_workshop_figure";
 
-	/** One box's figure: its body, and the build and texture it was last given to wear. */
-	private record Figure(Mannequin body, net.minecraft.world.item.component.CustomData wears, boolean whole) {}
+	/** One box's figure: its body, the build and texture it was last given, and what it was given as: worn, or held as this weapon. */
+	private record Figure(Mannequin body, net.minecraft.world.item.component.CustomData wears, boolean whole, net.minecraft.world.item.Item heldAs) {}
 
 	private static final Map<Integer, Figure> figures = new HashMap<>();
 	/** The boxes looked over for figures a stopped server left standing, since builders last came to them. */
@@ -80,11 +82,16 @@ public final class WorkshopModel {
 		}
 		for (Integer plot : List.copyOf(figures.keySet())) {
 			Ledger.Project project = ledger.project(plot);
-			if (!building.contains(plot) || project == null || !project.showWorn()) removeFigure(plot);
+			if (!building.contains(plot) || project == null || !(project.showWorn() || project.wielded())) removeFigure(plot);
 		}
+		Outlines.keepOnly(building);
 		swept.retainAll(building);
 		for (int plot : building) {
-			if (swept.add(plot)) sweepFigures(workshop, plot);
+			if (swept.add(plot)) {
+				sweepFigures(workshop, plot);
+				Outlines.sweep(workshop, plot);
+			}
+			Outlines.update(workshop, plot, ledger.project(plot));
 			show(workshop, plot, ledger.project(plot));
 		}
 	}
@@ -132,7 +139,7 @@ public final class WorkshopModel {
 			}
 		}
 		PandoricalApi.structures().setTextureSpan(was.id(), project.wholeTexture() ? n : 1);
-		if (project.showWorn()) dress(workshop, plot, project, read.get());
+		if (project.showWorn() || project.wielded()) dress(workshop, plot, project, read.get());
 	}
 
 	/** The figure wearing the build as it would be finished now: stood up if it is not there, and given it again if it changed. */
@@ -159,16 +166,21 @@ public final class WorkshopModel {
 			ServerPlayer wearer = first == null ? null : workshop.getServer().getPlayerList().getPlayer(first);
 			if (wearer != null) body.setComponent(DataComponents.PROFILE, ResolvableProfile.createResolved(wearer.getGameProfile()));
 			workshop.addFreshEntity(body);
-			was = new Figure(body, null, false);
+			was = new Figure(body, null, false, null);
 		}
 		net.minecraft.world.item.component.CustomData now = build.isEmpty() ? null : build.toData();
-		if (java.util.Objects.equals(now, was.wears()) && was.whole() == project.wholeTexture()) {
+		net.minecraft.world.item.Item heldAs = project.wielded() ? project.function().getItem() : null;
+		if (java.util.Objects.equals(now, was.wears()) && was.whole() == project.wholeTexture() && was.heldAs() == heldAs) {
 			figures.put(plot, was);
 			return;
 		}
-		ItemStack hat = now == null ? ItemStack.EMPTY : Looks.plain(build).withWholeTexture(project.wholeTexture()).toItem();
-		was.body().setItemSlot(EquipmentSlot.HEAD, hat);
-		figures.put(plot, new Figure(was.body(), now, project.wholeTexture()));
+		Looks looks = Looks.plain(build).withWholeTexture(project.wholeTexture());
+		// Held, made as it will be with the weapon, so it is drawn in the hand as the weapon is.
+		ItemStack made = now == null ? ItemStack.EMPTY
+			: heldAs != null ? Bench.made(looks, project.function().copy(), workshop.registryAccess()) : looks.toItem();
+		was.body().setItemSlot(EquipmentSlot.HEAD, heldAs == null ? made : ItemStack.EMPTY);
+		was.body().setItemSlot(EquipmentSlot.MAINHAND, heldAs == null ? ItemStack.EMPTY : made);
+		figures.put(plot, new Figure(was.body(), now, project.wholeTexture(), heldAs));
 	}
 
 	/**
@@ -226,5 +238,6 @@ public final class WorkshopModel {
 		live.clear();
 		figures.clear();
 		swept.clear();
+		Outlines.forgetAll();
 	}
 }

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "particle": "minicraft-justfatlard:item/miniature"
+  }
+}

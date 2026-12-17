@@ -110,6 +110,8 @@ public final class Bench {
 		level.playSound(null, pos, SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 1.0F, 1.0F);
 		player.sendOverlayMessage(Worn.fits(project.function())
 			? Component.translatableWithFallback("minicraft-justfatlard.function.in_worn", "Worn on the head, the miniature will be %s.", project.function().getHoverName())
+			: Wielded.fits(project.function().getItem())
+			? Component.translatableWithFallback("minicraft-justfatlard.function.in_wielded", "Held, the miniature will be %s. Build over the outline in the box.", project.function().getHoverName())
 			: Component.translatableWithFallback("minicraft-justfatlard.function.in", "The miniature will work as %s.", project.function().getHoverName()));
 		return true;
 	}
@@ -315,7 +317,7 @@ public final class Bench {
 			ledger.setName(plot, "");
 			// A view only for one meant to be worn: one shown worn by hand, or worn as something. Asked of
 			// the function being spent, which the slot no longer holds.
-			if (project.showWornChosen() || Worn.fits(function)) view = project.view();
+			if (!Wielded.fits(function.getItem()) && (project.showWornChosen() || Worn.fits(function))) view = project.view();
 		}
 		ItemStack made = made(looks, function, view, level.registryAccess());
 		if (!name.isEmpty()) made.set(DataComponents.CUSTOM_NAME, Component.literal(name));
@@ -337,14 +339,14 @@ public final class Bench {
 	/** As {@link #made(Looks, ItemStack, net.minecraft.core.HolderLookup.Provider)}, seen through this view when worn ({@link HatView}). */
 	public static ItemStack made(Looks looks, ItemStack function, String view, net.minecraft.core.HolderLookup.Provider registries) {
 		ItemStack made = looks.withFunction(function.isEmpty() ? Optional.empty() : Optional.of(function.getItem())).toItem();
-		if (Worn.fits(function)) Worn.wear(made, function, registries);
+		if (Worn.carries(function.getItem())) Worn.wear(made, function, registries);
 		HatView.apply(made, view);
 		return made;
 	}
 
 	/** What a miniature worked as, back out of it: a block as new, a chipped anvil chipped, something worn as wear has left it. */
 	private static ItemStack functionBack(ItemStack miniature, Item function, ServerLevel level) {
-		if (!Worn.fits(function)) return new ItemStack(function);
+		if (!Worn.carries(function)) return new ItemStack(function);
 		ItemStack worn = Worn.worn(miniature, level.registryAccess());
 		return worn.isEmpty() ? new ItemStack(function) : worn;
 	}

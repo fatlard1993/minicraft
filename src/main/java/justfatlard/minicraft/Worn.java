@@ -58,6 +58,11 @@ public final class Worn {
 		return fits(stack.getItem());
 	}
 
+	/** Whether this is kept on the miniature as the thing it is: something worn on the head, or a weapon held ({@link Wielded}). */
+	public static boolean carries(Item item) {
+		return fits(item) || Wielded.fits(item);
+	}
+
 	/** Whether a miniature's function names something worn. */
 	public static boolean fits(Item item) {
 		if (item == Main.MINIATURE_ITEM) return false;
@@ -65,13 +70,23 @@ public final class Worn {
 		return equippable != null && equippable.slot() == EquipmentSlot.HEAD;
 	}
 
-	/** Put the thing on a miniature just made to be it, worn. */
+	/** Put the thing on a miniature just made to be it, worn, or held as a weapon. */
 	static void wear(ItemStack miniature, ItemStack worn, HolderLookup.Provider registries) {
+		if (Wielded.fits(worn.getItem())) {
+			for (DataComponentType<?> type : Wielded.FIXED) copy(worn, miniature, type);
+			keep(miniature, worn, registries);
+			return;
+		}
 		Equippable equippable = worn.has(DataComponents.EQUIPPABLE) ? worn.get(DataComponents.EQUIPPABLE) : worn.getItem().components().get(DataComponents.EQUIPPABLE);
 		miniature.set(DataComponents.EQUIPPABLE, new Equippable(equippable.slot(), equippable.equipSound(), Optional.empty(),
 			equippable.cameraOverlay(), equippable.allowedEntities(), equippable.dispensable(), equippable.swappable(),
 			equippable.damageOnHurt(), equippable.equipOnInteract(), equippable.canBeSheared(), equippable.shearingSound()));
 		for (DataComponentType<?> type : FIXED) copy(worn, miniature, type);
+		keep(miniature, worn, registries);
+	}
+
+	/** What changes while it is carried, on the miniature; the rest of the thing, whole, beside the looks. */
+	private static void keep(ItemStack miniature, ItemStack worn, HolderLookup.Provider registries) {
 		for (DataComponentType<?> type : CHANGING) copy(worn, miniature, type);
 		ItemStack kept = worn.copyWithCount(1);
 		for (DataComponentType<?> type : CHANGING) kept.remove(type);
@@ -90,15 +105,16 @@ public final class Worn {
 	}
 
 	/**
-	 * Worn through: the thing is gone, the miniature stays, worn as nothing. Whether it was a
-	 * miniature worn as something; anything else breaks as it would have.
+	 * Worn through: the thing is gone, the miniature stays, worn or held as nothing. Whether it was a
+	 * miniature carrying something; anything else breaks as it would have.
 	 */
 	public static boolean wearOut(ItemStack stack) {
-		if (!stack.is(Main.MINIATURE_ITEM) || !stack.has(DataComponents.EQUIPPABLE)) return false;
+		if (!stack.is(Main.MINIATURE_ITEM)) return false;
 		CustomData data = stack.get(DataComponents.CUSTOM_DATA);
 		if (data == null || !data.copyTag().contains(KEY)) return false;
 		stack.remove(DataComponents.EQUIPPABLE);
 		for (DataComponentType<?> type : FIXED) stack.remove(type);
+		for (DataComponentType<?> type : Wielded.FIXED) stack.remove(type);
 		for (DataComponentType<?> type : CHANGING) stack.remove(type);
 		CustomData.update(DataComponents.CUSTOM_DATA, stack, root -> {
 			root.remove(KEY);
@@ -117,9 +133,9 @@ public final class Worn {
 
 	private static volatile Asked asked;
 
-	/** What a miniature worn as something counts as, for Pandorical's {@code wornAs}: that thing; for anything else, nothing. */
+	/** What a miniature worn or held as something counts as, for Pandorical's {@code wornAs}: that thing; for anything else, nothing. */
 	public static List<ItemStack> countsAs(ItemStack stack) {
-		if (!stack.is(Main.MINIATURE_ITEM) || !stack.has(DataComponents.EQUIPPABLE)) return List.of();
+		if (!stack.is(Main.MINIATURE_ITEM)) return List.of();
 		CustomData data = stack.get(DataComponents.CUSTOM_DATA);
 		if (data == null) return List.of();
 		Asked last = asked;
@@ -127,7 +143,7 @@ public final class Worn {
 		CompoundTag root = data.copyTag();
 		List<ItemStack> as = root.getString(FUNCTION).flatMap(id -> Optional.ofNullable(Identifier.tryParse(id)))
 			.flatMap(BuiltInRegistries.ITEM::getOptional)
-			.filter(Worn::fits)
+			.filter(Worn::carries)
 			.map(item -> List.of(new ItemStack(item)))
 			.orElse(List.of());
 		asked = new Asked(data, as);

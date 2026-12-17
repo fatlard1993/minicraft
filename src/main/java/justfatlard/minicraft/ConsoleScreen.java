@@ -120,12 +120,16 @@ public final class ConsoleScreen {
 			? text("minicraft-justfatlard.bench.texture_whole", "Texture: full scale")
 			: text("minicraft-justfatlard.bench.texture_tiny", "Texture: tiny blocks")));
 		y += ROW;
-		boolean forced = Worn.fits(project.function());
+		boolean forced = Worn.fits(project.function()) || project.wielded();
 		screen.button("worn", PAD, y, inner, 18, Map.of(
-			ComponentType.PROP_LABEL, project.showWorn()
+			ComponentType.PROP_LABEL, project.wielded()
+				? text("minicraft-justfatlard.console.held", "Shown held")
+				: project.showWorn()
 				? text("minicraft-justfatlard.console.worn_on", "Shown worn: yes")
 				: text("minicraft-justfatlard.console.worn_off", "Shown worn: no"),
-			ComponentType.PROP_TOOLTIP, forced
+			ComponentType.PROP_TOOLTIP, project.wielded()
+				? text("minicraft-justfatlard.console.held_tip", "A figure beside the box holds the build, while a sword or spear is in the bench's functional slot. Build over the outline in the box's middle slice to hold it as the weapon is held.")
+				: forced
 				? text("minicraft-justfatlard.console.worn_forced", "Always, while something worn on the head is in the bench's functional slot.")
 				: text("minicraft-justfatlard.console.worn_tip", "A figure beside the box wears the build on its head."),
 			ComponentType.PROP_ENABLED, String.valueOf(!forced)));

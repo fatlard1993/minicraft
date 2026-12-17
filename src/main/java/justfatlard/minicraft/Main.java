@@ -65,7 +65,7 @@ public class Main implements ModInitializer {
 		.strength(MINIATURE_STRENGTH).sound(BlockSoundSets.STONE)
 		.setId(ResourceKey.create(Registries.BLOCK, MINIATURE_ID)));
 	public static final BlockEntityType<MiniatureBlockEntity> MINIATURE_BLOCK_ENTITY = new BlockEntityType<>(MiniatureBlockEntity::new, Set.of(MINIATURE));
-	public static final Item MINIATURE_ITEM = new BlockItem(MINIATURE, new Item.Properties()
+	public static final Item MINIATURE_ITEM = new MiniatureItem(MINIATURE, new Item.Properties()
 		.setId(ResourceKey.create(Registries.ITEM, MINIATURE_ID)).useBlockDescriptionPrefix().stacksTo(1));
 
 	@Override

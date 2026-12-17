@@ -140,7 +140,7 @@ public final class Functions {
 
 	/** Whether a miniature's function is anything it can be: a block it works as placed, or something worn. */
 	public static boolean supported(Item item) {
-		return placed(item).isPresent() || Worn.fits(item);
+		return placed(item).isPresent() || Worn.carries(item);
 	}
 
 	public static boolean keepsThings(Item item) {
@@ -155,9 +155,9 @@ public final class Functions {
 
 	/** Why this cannot go in the functional slot, or null if it can. */
 	public static Component refusal(ItemStack stack) {
-		if (Worn.fits(stack)) return null;
+		if (Worn.carries(stack.getItem())) return null;
 		if (!(stack.getItem() instanceof BlockItem item)) {
-			return Component.translatableWithFallback("minicraft-justfatlard.function.not_a_block", "Only a block a miniature can work as, or something worn on the head, goes in the functional slot.");
+			return Component.translatableWithFallback("minicraft-justfatlard.function.not_a_block", "Only a block a miniature can work as, something worn on the head, or a sword or spear goes in the functional slot.");
 		}
 		if (!supported(item.getBlock())) {
 			return Component.translatableWithFallback("minicraft-justfatlard.function.unsupported", "A miniature cannot work as %s.", item.getBlock().getName());

@@ -570,8 +570,8 @@ public final class BenchScreen {
 		} else if (offer.needs().isPresent()) {
 			boolean has = offer.function().isPresent();
 			Item needed = offer.needs().get();
-			function = Worn.fits(needed)
-				? text("minicraft-justfatlard.copy.function_needed_worn", "Worn as %s: %s goes here, spent on the copy",
+			function = Worn.carries(needed)
+				? text("minicraft-justfatlard.copy.function_needed_worn", "Worn or held as %s: %s goes here, spent on the copy",
 					needed.getDefaultInstance().getHoverName().getString(), Copying.needName(needed).getString())
 				: text("minicraft-justfatlard.copy.function_needed", "Works as %s: %s goes here, spent on the copy",
 					needed.getDefaultInstance().getHoverName().getString(), Copying.needName(needed).getString());

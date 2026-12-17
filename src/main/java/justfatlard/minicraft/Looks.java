@@ -128,6 +128,11 @@ public record Looks(Miniature off, Optional<Miniature> powered, Optional<Miniatu
 		return function.map(Worn::fits).orElse(false);
 	}
 
+	/** Whether what it works as is a weapon: the miniature, held, is that. */
+	public boolean wielded() {
+		return function.map(Wielded::fits).orElse(false);
+	}
+
 	/** Whether what it works as keeps things in it: a chest, a furnace, a jukebox. */
 	public boolean keepsThings() {
 		return function.map(Functions::keepsThings).orElse(false);
