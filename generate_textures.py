@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate Minicraft's textures: the bench's top, sides and arm, the miniature item, and the icon.
+"""Generate Minicraft's textures: the bench's top, sides and arm, and the miniature item (the icon is generate_icon.py's).
 
 The bench is a spruce worktable three quarters of a block high, with a cutting mat on top, ruled
 every four pixels the way a mat is ruled, and a drawer in its side. From a back corner an iron arm
@@ -192,11 +192,6 @@ def write_png(path, pixels):
     print("wrote %s (%dx%d)" % (path, width, height))
 
 
-def scale(pixels, n):
-    """Nearest neighbour only: these are pixel textures, never smooth them."""
-    return [[px for px in row for _ in range(n)] for row in pixels for _ in range(n)]
-
-
 def blank(size=16):
     return [[CLEAR] * size for _ in range(size)]
 
@@ -218,7 +213,6 @@ def shade(px, factor):
 
 BLOCK = os.path.join(HERE, "src/main/resources/assets/minicraft-justfatlard/textures/block")
 ITEM = os.path.join(HERE, "src/main/resources/assets/minicraft-justfatlard/textures/item")
-ICON = os.path.join(HERE, "src/main/resources/assets/minicraft-justfatlard/icon.png")
 
 
 def average(pixels):
@@ -322,9 +316,7 @@ def main():
     write_png(os.path.join(BLOCK, "bench_top.png"), bench_top())
     write_png(os.path.join(BLOCK, "bench_side.png"), bench_side())
     write_png(os.path.join(BLOCK, "bench_arm.png"), bench_arm())
-    item = miniature()
-    write_png(os.path.join(ITEM, "miniature.png"), item)
-    write_png(ICON, scale(item, 8))
+    write_png(os.path.join(ITEM, "miniature.png"), miniature())
 
 
 if __name__ == "__main__":
