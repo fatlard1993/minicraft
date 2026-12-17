@@ -153,12 +153,10 @@ public class MiniatureBlock extends Block implements EntityBlock, WorldlyContain
 	@Override
 	protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighbor, Orientation orientation, boolean movedByPiston) {
 		if (!(level instanceof ServerLevel server) || !(level.getBlockEntity(pos) instanceof MiniatureBlockEntity miniature)) return;
-		// A chip answers a tick later, as a torch or a repeater does: answering at once, one wired
-		// back into itself would answer itself forever within the one update.
+		// A chip moves on in its own ticks, never inside the update: one wired back into itself
+		// would otherwise answer itself forever within it.
 		if (miniature.looks().map(Looks::isChip).orElse(false)) {
-			if (miniature.readRow(server) != miniature.row() && !server.getBlockTicks().hasScheduledTick(pos, this)) {
-				server.scheduleTick(pos, this, CHIP_DELAY);
-			}
+			if (miniature.chipMoves(server) && !server.getBlockTicks().hasScheduledTick(pos, this)) server.scheduleTick(pos, this, 1);
 			return;
 		}
 		if (!miniature.looks().map(Looks::respondsToRedstone).orElse(false)) return;
@@ -166,13 +164,10 @@ public class MiniatureBlock extends Block implements EntityBlock, WorldlyContain
 		if (powered != state.getValue(POWERED)) miniature.wear(server, powered, state.getValue(HANDLED));
 	}
 
-	/** A chip's delay, in game ticks: one redstone tick, a torch's. */
-	static final int CHIP_DELAY = 2;
-
-	/** The tick a chip asked for: it reads its inputs again and wears the row they make. */
+	/** The tick a chip asked for: one step of its circuit. */
 	@Override
 	protected void tick(BlockState state, ServerLevel level, BlockPos pos, net.minecraft.util.RandomSource random) {
-		if (level.getBlockEntity(pos) instanceof MiniatureBlockEntity miniature) miniature.updateChip(level);
+		if (level.getBlockEntity(pos) instanceof MiniatureBlockEntity miniature) miniature.stepChip(level);
 	}
 
 	/** A worked handle is a lever thrown: a signal on every side while it is on. A trapped chest gives one while it is open. */

@@ -156,7 +156,8 @@ public class Main implements ModInitializer {
 		});
 		ServerTickEvents.END_SERVER_TICK.register(Visits::watch);
 		ServerTickEvents.END_SERVER_TICK.register(Capture::tick);
-		ServerTickEvents.END_SERVER_TICK.register(Chips::tick);
+		ServerTickEvents.START_SERVER_TICK.register(Chips::startTick);
+		ServerTickEvents.END_SERVER_TICK.register(Chips::endTick);
 		ServerTickEvents.END_SERVER_TICK.register(Breaking::tick);
 		ServerTickEvents.END_SERVER_TICK.register(BenchScreen::tick);
 		ServerTickEvents.END_SERVER_TICK.register(ConstructScreen::tick);

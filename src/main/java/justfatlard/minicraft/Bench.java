@@ -198,9 +198,9 @@ public final class Bench {
 		}
 		ledger.setRedstone(plot, held.get().respondsToRedstone());
 		// A chip comes back with its faces, to be tried again as it was.
-		held.get().gate().ifPresent(gate -> {
-			for (Direction face : gate.inputs()) ledger.setPin(plot, face, Ledger.Pin.IN);
-			for (Direction face : gate.outputs()) ledger.setPin(plot, face, Ledger.Pin.OUT);
+		held.get().circuit().ifPresent(circuit -> {
+			for (Direction face : circuit.inputs()) ledger.setPin(plot, face, Ledger.Pin.IN);
+			for (Direction face : circuit.outputs()) ledger.setPin(plot, face, Ledger.Pin.OUT);
 		});
 		ledger.setWholeTexture(plot, held.get().wholeTexture());
 		// One made with both before that was settled comes back with its function only.

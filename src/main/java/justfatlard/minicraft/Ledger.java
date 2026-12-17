@@ -384,12 +384,12 @@ public final class Ledger extends SavedData {
 		setDirty();
 	}
 
-	/** One face of the box as a chip's input, output or neither. Past {@link Gate#MAX_INPUTS} inputs, refused. */
+	/** One face of the box as a chip's input, output or neither. Past {@link Circuit.MAX_INPUTS} inputs, refused. */
 	public boolean setPin(int plot, Direction face, Pin pin) {
 		Project project = projects.get(plot);
 		if (project == null) return false;
 		int bit = 1 << face.get3DDataValue();
-		if (pin == Pin.IN && (project.inputs & bit) == 0 && Integer.bitCount(project.inputs) >= Gate.MAX_INPUTS) return false;
+		if (pin == Pin.IN && (project.inputs & bit) == 0 && Integer.bitCount(project.inputs) >= Circuit.MAX_INPUTS) return false;
 		project.inputs &= ~bit;
 		project.outputs &= ~bit;
 		if (pin == Pin.IN) project.inputs |= bit;

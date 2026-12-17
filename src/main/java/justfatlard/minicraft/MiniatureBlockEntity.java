@@ -79,8 +79,8 @@ public class MiniatureBlockEntity extends BlockEntity {
 	private Looks looks;
 	/** One shape per look, built when first wanted: see {@link #lookIndex}. */
 	private final Map<Integer, VoxelShape> shapes = new HashMap<>();
-	/** A chip's row: which combination of its inputs it last read; see {@link Gate}. */
-	private int row;
+	/** A chip's state: where its circuit is now; see {@link Circuit}. */
+	private int state;
 	/** What it works as, made from its looks; null for nothing. */
 	private Function function;
 	/** The block filling most of its build as built, which it sounds and breaks like. Worked out as its looks are set. */
@@ -104,7 +104,7 @@ public class MiniatureBlockEntity extends BlockEntity {
 	public Miniature miniature() {
 		if (looks == null) return null;
 		BlockState state = getBlockState();
-		Miniature look = looks.gate().map(gate -> gate.look(row))
+		Miniature look = looks.circuit().map(circuit -> circuit.look(this.state))
 			.orElseGet(() -> looks.look(state.getValue(MiniatureBlock.POWERED), state.getValue(MiniatureBlock.HANDLED)));
 		if (transform.isNone()) return look;
 		if (look != transformedFrom || !transform.equals(transformedBy)) {
@@ -121,7 +121,7 @@ public class MiniatureBlockEntity extends BlockEntity {
 
 	/** The four of a miniature's looks are 0 to 3; a chip's are counted on from there. */
 	private int lookIndex() {
-		if (looks != null && looks.gate().isPresent()) return 4 + looks.gate().get().lookIndex(row);
+		if (looks != null && looks.circuit().isPresent()) return 4 + looks.circuit().get().lookIndex(state);
 		BlockState state = getBlockState();
 		return Looks.index(state.getValue(MiniatureBlock.POWERED), state.getValue(MiniatureBlock.HANDLED));
 	}
@@ -155,8 +155,11 @@ public class MiniatureBlockEntity extends BlockEntity {
 		setChanged();
 		if (level instanceof ServerLevel server && looks != null) {
 			redraw(server, before, liftBefore);
-			// A chip's faces turned with it: its inputs are read from where they face now.
-			if (looks.isChip()) server.scheduleTick(worldPosition, getBlockState().getBlock(), MiniatureBlock.CHIP_DELAY);
+			// A chip's faces turned with it: its outputs give where they face now, and its inputs are read from there.
+			if (looks.isChip()) {
+				tellAround(server);
+				server.scheduleTick(worldPosition, getBlockState().getBlock(), 1);
+			}
 		}
 	}
 
@@ -208,10 +211,11 @@ public class MiniatureBlockEntity extends BlockEntity {
 	/** Just placed: powered if a neighbour already powers it, then drawn. A chip reads its inputs as it comes down. */
 	void placed(ServerLevel level) {
 		if (looks != null && looks.isChip()) {
-			row = readRow(level);
+			state = 0;
 			BlockState next = getBlockState().setValue(MiniatureBlock.CHIP, true).setValue(MiniatureBlock.LIGHT, miniature().light());
 			if (next != getBlockState()) level.setBlock(worldPosition, next, Block.UPDATE_ALL);
 			show(level);
+			if (!circuit().atRest(state, readInputs(level))) level.scheduleTick(worldPosition, getBlockState().getBlock(), 1);
 			return;
 		}
 		boolean powered = looks != null && looks.respondsToRedstone() && level.hasNeighborSignal(worldPosition);
@@ -233,14 +237,18 @@ public class MiniatureBlockEntity extends BlockEntity {
 
 	// --- A chip ---
 
-	public int row() {
-		return row;
+	private Circuit circuit() {
+		return looks.circuit().orElseThrow();
 	}
 
-	/** The row its inputs make now: bit i set when input i's face is powered from outside. */
-	int readRow(ServerLevel level) {
-		if (looks == null || looks.gate().isEmpty()) return 0;
-		List<Direction> inputs = looks.gate().get().inputs();
+	/** Whether a chip's inputs as they are now would move it on: it ticks while they would, and sleeps when they would not. */
+	boolean chipMoves(ServerLevel level) {
+		return looks != null && looks.isChip() && !circuit().atRest(state, readInputs(level));
+	}
+
+	/** The inputs on now: bit i set when input i's face is powered from outside. */
+	private int readInputs(ServerLevel level) {
+		List<Direction> inputs = circuit().inputs();
 		int read = 0;
 		for (int i = 0; i < inputs.size(); i++) {
 			Direction face = worldFace(inputs.get(i));
@@ -249,28 +257,43 @@ public class MiniatureBlockEntity extends BlockEntity {
 		return read;
 	}
 
-	/** Its inputs read again, and the row they make worn: the look, its light, and the outputs, told to everything around. */
-	void updateChip(ServerLevel level) {
-		if (looks == null || looks.gate().isEmpty()) return;
-		int next = readRow(level);
-		if (next == row) return;
-		Miniature before = miniature();
-		double liftBefore = lift();
-		row = next;
-		setChanged();
-		BlockState state = getBlockState().setValue(MiniatureBlock.LIGHT, miniature().light());
-		if (state != getBlockState()) level.setBlock(worldPosition, state, Block.UPDATE_ALL);
-		redraw(level, before, liftBefore);
-		// Told as a lever tells them: what is beside it, and what is beside that, for a signal passed through a block.
+	/**
+	 * One tick of a chip: the state its circuit goes to with the inputs on now, worn (its look and
+	 * light, if they changed), its outputs told to everything around, and another tick asked for
+	 * if it is still moving.
+	 */
+	void stepChip(ServerLevel level) {
+		if (looks == null || !looks.isChip()) return;
+		Circuit circuit = circuit();
+		int inputs = readInputs(level);
+		int next = circuit.next(state, inputs);
+		if (next != state) {
+			Miniature before = miniature();
+			double liftBefore = lift();
+			boolean newLook = circuit.lookIndex(next) != circuit.lookIndex(state);
+			state = next;
+			setChanged();
+			if (newLook) {
+				BlockState lit = getBlockState().setValue(MiniatureBlock.LIGHT, miniature().light());
+				if (lit != getBlockState()) level.setBlock(worldPosition, lit, Block.UPDATE_ALL);
+				redraw(level, before, liftBefore);
+			}
+			tellAround(level);
+		}
+		if (!circuit.atRest(state, readInputs(level))) level.scheduleTick(worldPosition, getBlockState().getBlock(), 1);
+	}
+
+	/** Its outputs changed: told as a lever tells them, what is beside it and what is beside that, for a signal passed through a block. */
+	private void tellAround(ServerLevel level) {
 		Block block = getBlockState().getBlock();
 		level.updateNeighborsAt(worldPosition, block);
 		for (Direction face : Direction.values()) level.updateNeighborsAt(worldPosition.relative(face), block);
 	}
 
-	/** The strength it gives out of this side, as placed: a chip's output for the row it wears. */
+	/** The strength it gives out of this side, as placed: a chip's output in the state it is in. */
 	int chipSignal(Direction worldFace) {
-		if (looks == null || looks.gate().isEmpty()) return 0;
-		return looks.gate().get().strength(row, boxFace(worldFace));
+		if (looks == null || !looks.isChip()) return 0;
+		return circuit().strength(state, boxFace(worldFace));
 	}
 
 	/** Where a face of its box faces as it stands: turned, mirrored and flipped as it is drawn, then turned with the block. */
@@ -668,7 +691,7 @@ public class MiniatureBlockEntity extends BlockEntity {
 		if (function != null) function.save(output.child("function"));
 		output.storeNullable("CustomName", ComponentSerialization.CODEC, name);
 		if (!transform.isNone()) output.putInt("construct_transform", transform.pack());
-		if (row != 0) output.putInt("chip_row", row);
+		if (state != 0) output.putInt("chip_state", state);
 	}
 
 	@Override
@@ -678,9 +701,9 @@ public class MiniatureBlockEntity extends BlockEntity {
 		function = null;
 		name = parseCustomNameSafe(input, "CustomName");
 		transform = Transform.unpack(input.getIntOr("construct_transform", 0));
-		row = input.getIntOr("chip_row", 0);
+		state = input.getIntOr("chip_state", 0);
 		input.read("looks", CustomData.CODEC).flatMap(Looks::of).ifPresent(this::setLooks);
-		if (looks == null || looks.gate().map(gate -> row >= gate.rows()).orElse(true)) row = 0;
+		if (looks == null || looks.circuit().map(circuit -> state >= circuit.states()).orElse(true)) state = 0;
 		shapes.clear();
 		if (function == null) return;
 		Optional<ValueInput> held = input.child("function");

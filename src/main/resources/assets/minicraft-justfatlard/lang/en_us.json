@@ -37,7 +37,6 @@
   "structure.minicraft-justfatlard.dream_village_savanna": "Dream Savanna Village",
   "structure.minicraft-justfatlard.dream_village_snowy": "Dream Snowy Village",
   "structure.minicraft-justfatlard.dream_village_taiga": "Dream Taiga Village",
-  "minicraft-justfatlard.chip.never_settles": "It never settles: a chip has to come to rest however it is powered.",
   "minicraft-justfatlard.finish.chip": "Trying every way it can be powered...",
   "minicraft-justfatlard.finish.chip_alone": "A chip has no handle and works as nothing else: clear them first.",
   "minicraft-justfatlard.finish.chip_no_output": "A chip needs a face to give its signal out of.",
@@ -51,5 +50,7 @@
   "minicraft-justfatlard.face.east": "East",
   "minicraft-justfatlard.face.west": "West",
   "minicraft-justfatlard.face.up": "Top",
-  "minicraft-justfatlard.face.down": "Bottom"
+  "minicraft-justfatlard.face.down": "Bottom",
+  "minicraft-justfatlard.chip.too_complicated": "Too complicated to shrink: it can be in more states than a chip can hold. Try fewer inputs, or a simpler circuit.",
+  "minicraft-justfatlard.chip.piston": "A moving piston is more than a chip can keep track of: chips cannot have pistons yet."
 }

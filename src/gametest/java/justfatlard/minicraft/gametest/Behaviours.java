@@ -11,7 +11,7 @@ import justfatlard.minicraft.Transform;
 import justfatlard.pandorical.api.PandoricalApi;
 import justfatlard.minicraft.Miniature;
 import justfatlard.minicraft.Ledger;
-import justfatlard.minicraft.Gate;
+import justfatlard.minicraft.Circuit;
 import justfatlard.minicraft.Looks;
 import justfatlard.minicraft.Main;
 import justfatlard.minicraft.MiniatureBlock;
@@ -93,6 +93,8 @@ public final class Behaviours implements FabricClientGameTest {
 			lever(context, server, connection, bench, plot, origin.north(3));
 			inverter(context, server, connection, bench, plot, origin.west(12));
 			either(context, server, connection, bench, plot);
+			latch(context, server, connection, bench, plot);
+			clock(context, server, connection, bench, plot, origin.west(15));
 			refusals(server, connection, bench, plot);
 			workbench(context, server, connection, bench, plot, origin.north(6));
 			furnace(context, server, connection, bench, plot, origin.west(6));
@@ -180,9 +182,9 @@ public final class Behaviours implements FabricClientGameTest {
 
 	/**
 	 * A chip: a repeater into a block with a torch on its far side, in from the west and out to the
-	 * east. Tried both ways at the bench, it gives 15 when nothing powers it and nothing when
-	 * something does; placed, it lights a lamp beside it until a redstone block goes against its
-	 * other side, and its torch goes out with it.
+	 * east. Run through its states at the bench, it rests giving 15 when nothing powers it and
+	 * nothing when something does; placed, it lights a lamp beside it until a redstone block goes
+	 * against its other side, and its torch goes out with it.
 	 */
 	private static void inverter(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, BlockPos bench, int plot, BlockPos stand) {
 		BlockState repeater = Blocks.REPEATER.defaultBlockState().setValue(net.minecraft.world.level.block.RepeaterBlock.FACING, Direction.WEST);
@@ -191,63 +193,151 @@ public final class Behaviours implements FabricClientGameTest {
 			new Cell(0, 0, 0, repeater),
 			new Cell(1, 0, 0, Blocks.STONE.defaultBlockState()),
 			new Cell(2, 0, 0, torch)));
-		server.runOnServer(s -> {
-			Ledger.get(s).setPin(plot, Direction.WEST, Ledger.Pin.IN);
-			Ledger.get(s).setPin(plot, Direction.EAST, Ledger.Pin.OUT);
-		});
-		check(server.computeOnServer(s -> Bench.finish(connection.getServerPlayer(), s.overworld(), bench)), "could not start finishing the inverter");
-		context.waitTicks(80);
-		Looks looks = taken(server, connection);
-		check(looks.isChip(), "the inverter is not a chip");
-		Gate gate = looks.gate().get();
-		check(gate.inputs().equals(List.of(Direction.WEST)) && gate.outputs().equals(List.of(Direction.EAST)), "the inverter's faces: " + gate.inputs() + " in, " + gate.outputs() + " out");
-		check(gate.strength(0, Direction.EAST) == 15, "unpowered, the inverter gives " + gate.strength(0, Direction.EAST) + ", not 15");
-		check(gate.strength(1, Direction.EAST) == 0, "powered, the inverter gives " + gate.strength(1, Direction.EAST) + ", not 0");
-		check(!gate.look(1).at(2, 0, 0).getValue(net.minecraft.world.level.block.RedstoneWallTorchBlock.LIT), "powered, the inverter's torch is still lit");
+		pins(server, plot, List.of(Direction.WEST), List.of(Direction.EAST));
+		Looks looks = finishChip(context, server, connection, bench, "inverter");
+		Circuit circuit = looks.circuit().get();
+		check(circuit.inputs().equals(List.of(Direction.WEST)) && circuit.outputs().equals(List.of(Direction.EAST)), "the inverter's faces: " + circuit.inputs() + " in, " + circuit.outputs() + " out");
+		int off = circuit.settle(0, 0);
+		int on = circuit.settle(off, 1);
+		check(off >= 0 && on >= 0, "the inverter never comes to rest");
+		check(circuit.strength(off, Direction.EAST) == 15, "unpowered, the inverter gives " + circuit.strength(off, Direction.EAST) + ", not 15");
+		check(circuit.strength(on, Direction.EAST) == 0, "powered, the inverter gives " + circuit.strength(on, Direction.EAST) + ", not 0");
+		check(circuit.settle(on, 0) == off, "the inverter does not come back to where it started");
+		check(!circuit.look(on).at(2, 0, 0).getValue(net.minecraft.world.level.block.RedstoneWallTorchBlock.LIT), "powered, the inverter's torch is still lit");
 		check(server.computeOnServer(s -> Workshop.level(s).getBlockState(Workshop.origin(plot).west()).isAir()), "the west wall was left powered");
 
 		BlockPos at = place(server, connection, looks.toItem(), stand);
 		check(state(server, at).getValue(MiniatureBlock.CHIP), "the placed inverter does not say it is a chip");
-		server.runOnServer(s -> s.overworld().setBlockAndUpdate(at.east(), Blocks.REDSTONE_LAMP.defaultBlockState()));
+		lamp(server, at.east());
 		context.waitTicks(4);
 		check(server.computeOnServer(s -> s.overworld().getBlockState(at.east()).getValue(RedstoneLampBlock.LIT)), "the unpowered inverter did not light the lamp beside it");
 		server.runOnServer(s -> s.overworld().setBlockAndUpdate(at.west(), Blocks.REDSTONE_BLOCK.defaultBlockState()));
-		context.waitTicks(12);
+		context.waitTicks(16);
 		check(server.computeOnServer(s -> !s.overworld().getBlockState(at.east()).getValue(RedstoneLampBlock.LIT)), "the powered inverter left the lamp lit");
 		check(server.computeOnServer(s -> !((MiniatureBlockEntity) s.overworld().getBlockEntity(at)).miniature().at(2, 0, 0)
 			.getValue(net.minecraft.world.level.block.RedstoneWallTorchBlock.LIT)), "the powered inverter does not wear its dark torch");
 		server.runOnServer(s -> s.overworld().setBlockAndUpdate(at.west(), Blocks.AIR.defaultBlockState()));
-		context.waitTicks(6);
+		context.waitTicks(10);
 		check(server.computeOnServer(s -> s.overworld().getBlockState(at.east()).getValue(RedstoneLampBlock.LIT)), "the inverter did not light the lamp again");
 	}
 
 	/**
-	 * Three inputs into a line of dust that leaves to the east: north and west touch the dust, and
-	 * south touches nothing. Every combination tried, in the faces' own order (north, south,
-	 * west), each strength kept as it was, and rows that differ only by the south face sharing
-	 * one look.
+	 * Either of two inputs: north and west both touch a dust that runs into a repeater out to the
+	 * east, and a third input, south, touches nothing. Every combination settles to what the build
+	 * gave, in the faces' own order (north, south, west), and states that differ only by the south
+	 * face share one look. Dust is the reason for the repeater: dust powered from the north and the
+	 * west turns a corner, and a corner points nowhere east.
 	 */
 	private static void either(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, BlockPos bench, int plot) {
 		build(server, plot, 2, List.of(
 			new Cell(0, 0, 0, Blocks.REDSTONE_WIRE.defaultBlockState()),
-			new Cell(1, 0, 0, Blocks.REDSTONE_WIRE.defaultBlockState())));
-		server.runOnServer(s -> {
-			Ledger.get(s).setPin(plot, Direction.WEST, Ledger.Pin.IN);
-			Ledger.get(s).setPin(plot, Direction.NORTH, Ledger.Pin.IN);
-			Ledger.get(s).setPin(plot, Direction.SOUTH, Ledger.Pin.IN);
-			Ledger.get(s).setPin(plot, Direction.EAST, Ledger.Pin.OUT);
-		});
-		check(server.computeOnServer(s -> Bench.finish(connection.getServerPlayer(), s.overworld(), bench)), "could not start finishing the dust");
-		context.waitTicks(200);
-		Gate gate = taken(server, connection).gate().orElseThrow(() -> new AssertionError("the dust is not a chip"));
-		check(gate.inputs().equals(List.of(Direction.NORTH, Direction.SOUTH, Direction.WEST)), "the dust's inputs are in the wrong order: " + gate.inputs());
-		for (int row = 0; row < 8; row++) {
-			boolean north = (row & 1) != 0, west = (row & 4) != 0;
-			int want = north ? 15 : west ? 14 : 0;
-			check(gate.strength(row, Direction.EAST) == want, "row " + row + " of the dust gives " + gate.strength(row, Direction.EAST) + ", not " + want);
-			check(gate.lookIndex(row) == gate.lookIndex(row ^ 2), "rows " + row + " and " + (row ^ 2) + " differ only by the south face and do not share a look");
+			new Cell(1, 0, 0, Blocks.REPEATER.defaultBlockState().setValue(net.minecraft.world.level.block.RepeaterBlock.FACING, Direction.WEST))));
+		pins(server, plot, List.of(Direction.WEST, Direction.NORTH, Direction.SOUTH), List.of(Direction.EAST));
+		Circuit circuit = finishChip(context, server, connection, bench, "dust").circuit().get();
+		check(circuit.inputs().equals(List.of(Direction.NORTH, Direction.SOUTH, Direction.WEST)), "the dust's inputs are in the wrong order: " + circuit.inputs());
+		for (int inputs = 0; inputs < 8; inputs++) {
+			boolean north = (inputs & 1) != 0, west = (inputs & 4) != 0;
+			int want = north || west ? 15 : 0;
+			int rest = circuit.settle(0, inputs);
+			check(rest >= 0 && circuit.strength(rest, Direction.EAST) == want, "with inputs " + inputs + " the dust gives "
+				+ (rest < 0 ? "no rest" : circuit.strength(rest, Direction.EAST)) + ", not " + want);
+			check(circuit.lookIndex(rest) == circuit.lookIndex(circuit.settle(0, inputs ^ 2)),
+				"inputs " + inputs + " and " + (inputs ^ 2) + " differ only by the south face and do not share a look");
 		}
-		check(gate.looks().size() == 4, "the dust kept " + gate.looks().size() + " looks, not 4");
+	}
+
+	/**
+	 * A latch that remembers: the west input runs through dust into a repeater facing east, and the
+	 * north input into a second repeater that locks the first from its side. Locked while on, the
+	 * first keeps what it had, so the same inputs give 15 or nothing by what came before, which a
+	 * table of inputs to outputs cannot hold. North is input 0, west input 1.
+	 */
+	private static void latch(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, BlockPos bench, int plot) {
+		BlockState data = Blocks.REPEATER.defaultBlockState().setValue(net.minecraft.world.level.block.RepeaterBlock.FACING, Direction.WEST);
+		BlockState lock = Blocks.REPEATER.defaultBlockState().setValue(net.minecraft.world.level.block.RepeaterBlock.FACING, Direction.NORTH);
+		build(server, plot, 3, List.of(
+			new Cell(0, 0, 1, Blocks.REDSTONE_WIRE.defaultBlockState()),
+			new Cell(1, 0, 1, Blocks.REDSTONE_WIRE.defaultBlockState()),
+			new Cell(2, 0, 1, data),
+			new Cell(2, 0, 0, lock)));
+		pins(server, plot, List.of(Direction.NORTH, Direction.WEST), List.of(Direction.EAST));
+		Circuit circuit = finishChip(context, server, connection, bench, "latch").circuit().get();
+		int set = circuit.settle(circuit.settle(0, 0b00), 0b10);
+		check(set >= 0 && circuit.strength(set, Direction.EAST) == 15, "the latch does not pass its input through while open");
+		int held = circuit.settle(circuit.settle(set, 0b11), 0b01);
+		check(held >= 0 && circuit.strength(held, Direction.EAST) == 15, "the latch forgot what it held when its input went off");
+		int clear = circuit.settle(circuit.settle(0, 0b00), 0b01);
+		check(clear >= 0 && circuit.strength(clear, Direction.EAST) == 0, "the latch, locked with nothing in it, gives a signal");
+		int open = circuit.settle(held, 0b00);
+		check(open >= 0 && circuit.strength(open, Direction.EAST) == 0, "the latch, opened with nothing coming in, still gives a signal");
+	}
+
+	/**
+	 * A clock with no inputs: a torch on a block, through a slow repeater and dust back into the
+	 * block, and a repeater out to the east. It never rests, its output goes on and off as it
+	 * runs, and placed, it flashes a lamp beside it with nobody touching it.
+	 */
+	private static void clock(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, BlockPos bench, int plot, BlockPos stand) {
+		BlockState torch = Blocks.REDSTONE_WALL_TORCH.defaultBlockState().setValue(net.minecraft.world.level.block.RedstoneWallTorchBlock.FACING, Direction.EAST);
+		BlockState slow = Blocks.REPEATER.defaultBlockState().setValue(net.minecraft.world.level.block.RepeaterBlock.FACING, Direction.NORTH)
+			.setValue(net.minecraft.world.level.block.RepeaterBlock.DELAY, 4);
+		BlockState out = Blocks.REPEATER.defaultBlockState().setValue(net.minecraft.world.level.block.RepeaterBlock.FACING, Direction.WEST);
+		build(server, plot, 3, List.of(
+			new Cell(0, 0, 0, Blocks.STONE.defaultBlockState()),
+			new Cell(1, 0, 0, torch),
+			new Cell(2, 0, 0, out),
+			new Cell(1, 0, 1, slow),
+			new Cell(1, 0, 2, Blocks.REDSTONE_WIRE.defaultBlockState()),
+			new Cell(0, 0, 2, Blocks.REDSTONE_WIRE.defaultBlockState()),
+			new Cell(0, 0, 1, Blocks.REDSTONE_WIRE.defaultBlockState())));
+		pins(server, plot, List.of(), List.of(Direction.EAST));
+		Looks looks = finishChip(context, server, connection, bench, "clock");
+		Circuit circuit = looks.circuit().get();
+		check(circuit.settle(0, 0) < 0, "the clock comes to rest");
+		boolean high = false, low = false;
+		int at = 0;
+		for (int i = 0; i < 100; i++) {
+			at = circuit.next(at, 0);
+			if (circuit.strength(at, Direction.EAST) > 0) high = true;
+			else low = true;
+		}
+		check(high && low, "the clock's output does not go both on and off: " + (high ? "only on" : "only off"));
+
+		BlockPos placed = place(server, connection, looks.toItem(), stand);
+		lamp(server, placed.east());
+		boolean lit = false, dark = false;
+		for (int i = 0; i < 30; i++) {
+			context.waitTicks(2);
+			if (server.computeOnServer(s -> s.overworld().getBlockState(placed.east()).getValue(RedstoneLampBlock.LIT))) lit = true;
+			else dark = true;
+		}
+		check(lit && dark, "the placed clock does not flash the lamp beside it: " + (lit ? "always lit" : "never lit"));
+	}
+
+	/** A lamp put down as a hand puts one: lit from the start if something already powers it. */
+	private static void lamp(TestServerContext server, BlockPos at) {
+		server.runOnServer(s -> s.overworld().setBlockAndUpdate(at,
+			Blocks.REDSTONE_LAMP.defaultBlockState().setValue(RedstoneLampBlock.LIT, s.overworld().hasNeighborSignal(at))));
+	}
+
+	/** A chip's faces chosen on the bench. */
+	private static void pins(TestServerContext server, int plot, List<Direction> inputs, List<Direction> outputs) {
+		server.runOnServer(s -> {
+			for (Direction face : inputs) Ledger.get(s).setPin(plot, face, Ledger.Pin.IN);
+			for (Direction face : outputs) Ledger.get(s).setPin(plot, face, Ledger.Pin.OUT);
+		});
+	}
+
+	/** Finish a chip and wait for it: running a circuit through its states takes a tick a step, so how long is the circuit's. */
+	private static Looks finishChip(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, BlockPos bench, String what) {
+		check(server.computeOnServer(s -> Bench.finish(connection.getServerPlayer(), s.overworld(), bench)), "could not start finishing the " + what);
+		for (int waited = 0; waited < 2600; waited += 20) {
+			context.waitTicks(20);
+			if (server.computeOnServer(s -> connection.getServerPlayer().getInventory().contains(stack -> stack.is(Main.MINIATURE_ITEM)))) break;
+		}
+		Looks looks = taken(server, connection);
+		check(looks.isChip(), "the " + what + " is not a chip");
+		return looks;
 	}
 
 	/** A lever built in and marked as the handle: right-click the miniature and it throws, and powers what is beside it. */

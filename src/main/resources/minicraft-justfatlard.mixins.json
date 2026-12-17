@@ -10,6 +10,7 @@
     "ItemCombinerMenuMixin",
     "LivingEntityMixin",
     "MenuValidityMixin",
+    "RedstoneTorchMixin",
     "ServerLevelMixin",
     "ServerPlayerGameModeAccessor",
     "SlotMixin"

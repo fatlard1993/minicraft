@@ -200,39 +200,46 @@ the strength the circuit gives into the frame wall on that face, 0 to 15. Inputs
 signal is on): sixteen strengths on k inputs is 16^k cases. Outputs keep their strength. A circuit
 has to reach the walls it names, as it has to reach the floor today.
 
-**Gates, with no memory of their own.** Every combination of the inputs is tried, settled and
-captured: the output strengths and a look. Settled is the box unchanged for ten ticks running; one
-still changing after two hundred is a clock, not a gate, and the bench says it never settles. The
-placed chip reads its neighbours' signals and shows and gives what its build did for that
-combination, a redstone tick after they change, as a torch does: answering at once, a chip wired
-back into itself would answer itself forever inside one update. Its outputs power through a
-block, as a repeater's does.
-
-**Circuits that remember** (a latch, a counter, a sequencer, a clock) are stepped one game tick at
-a time instead of settled. Each step restores a state of the box, sets the inputs, lets the world
-tick once and keeps what comes out, until no new state turns up: a table of state and inputs to
-next state, outputs and look. The placed chip keeps the number of its state and steps the table
-each tick while it is moving, and sleeps until a neighbour changes once it is at rest. Stepped per
-tick, a one-tick pulse does to the miniature what it does to the build.
+**Every chip is stepped, one game tick at a time.** Settling each combination of inputs in turn
+was the first way, and it reads a latch wrong without a word: whatever the row before left behind
+is taken for what this row does. So the bench runs the box through its states instead (`Chips`).
+At the start of a tick it puts back a state found earlier and sets the inputs to one combination;
+the world ticks; at the end of the tick it reads what the box became. A state not seen before is
+kept and tried in its turn with every combination, until no new state turns up: a table of state
+and inputs to next state, with each state's look and output strengths (`Circuit`). A gate is the
+case where every state comes to rest; a clock is one where none does. The placed chip keeps the
+number of its state, steps the table in its own block ticks while it is moving, and sleeps until a
+neighbour changes once it is at rest. It never answers inside the neighbour update, or a chip
+wired back into itself would answer itself forever within it. Stepped per tick, a one-tick pulse
+does to the miniature what it does to the build, delays and all. Its outputs power through a
+block, as a repeater's do.
 
 What a state is, and how it is put back, is where this goes wrong quietly:
 
 - **A pulse in flight.** Two boxes with the same blocks can differ by a repeater's tick still
-  scheduled. A state is the box's blocks, the comparators' kept output and the box's scheduled
-  ticks, or a T flip-flop compiles wrong and nothing says so.
-- **Putting a state back** is a change observers see. It is written without neighbour or shape
-  updates, and its scheduled ticks put back after.
-- **Blocks that sense more than the circuit** are refused in a chip: daylight detectors, sculk
-  sensors, pressure plates, tripwire, targets, comparators reading a container. Pistons, whose
-  moving blocks are block entities mid-step, are refused in a circuit that remembers and allowed
-  in a gate.
-- **Too many states.** A compile costs about states x 2^inputs ticks: 64 states on four inputs
-  is under a minute, 256 on five is seven. Past 64 states the bench says the circuit is too
-  complicated to shrink, and it stays full size. Spare plots running copies of the box would
-  divide the time.
+  scheduled. A state is the box's blocks, its scheduled ticks (how far off, how urgent, in
+  order) and the inputs on, or a circuit with a delay in it compiles wrong and nothing says so.
+  Comparators would add their kept output, but a comparator is a block-entity block and refused
+  as material already.
+- **Putting a state back** is a change observers see. Its blocks are written with every side
+  effect skipped, and its ticks scheduled again after the box's own are cleared.
+- **Torch burnout** is kept outside the world, by position. Running one torch through its states
+  toggles it far faster than any circuit would, so in a box being run no torch is ever toggled
+  too often (`RedstoneTorchMixin`). A placed chip has no torches to burn out, so a torch clock
+  too fast for its full-size build runs as a chip.
+- **A build stood up quietly**, put back on a bench or pasted in, has torches that have not
+  noticed their block is powered and clocks that never started. Every block in the box is told
+  once that its neighbour changed before the first state is read.
+- **Blocks that sense the world** are almost all block-entity blocks (daylight detectors, sculk
+  sensors), refused as material. Pressure plates, tripwire and targets sit inert, nobody being
+  in the box while it runs. A moving piston is a block entity mid-step that a state cannot
+  hold: a chip that moves one is refused.
+- **Too many states.** A compile costs a tick per state per combination of inputs. Past 256
+  states, or 2400 steps (two minutes), the bench says the circuit is too complicated to shrink,
+  and it stays full size. Spare plots running copies of the box would divide the time.
 
-**A look per state**, kept as the as-built look and each state's differences from it: a miniature
-counter's lamps count. Put back on a bench, a chip is rebuilt full size as any miniature is, so
+**A look per state**, each look kept once and the states pointing into it, since a pulse inside a
+repeater looks like the tick before it: a miniature counter's lamps count. Put back on a bench, a chip is rebuilt full size as any miniature is, so
 every chip can be opened up and read.
 
 **Chips in chips.** A placed chip is one block whose state is a number, so it fits in a state of
@@ -273,16 +280,29 @@ Each step ends playable and tested.
    look), the handle (looks per position, a signal while on), storage (one empty container loaded,
    slots on the placed miniature, kept when broken).
 9. **Finishing**: block-tip's card (what it is, its N, who made it), pictures, the README.
-10. **Gates**: faces set on the bench, every combination of inputs captured, the placed chip giving
-    its outputs' strengths. Tested on AND, XOR and a two-input mux.
+10. **Gates**: faces set on the bench, the placed chip reading its inputs and giving its outputs'
+    strengths. Tested on an inverter, placed between a lamp and a redstone block, and dust with
+    three inputs, one touching nothing.
 11. **Circuits that remember**: tick stepping, states with their scheduled ticks, putting a state
-    back without updates, the cap, a look per state. Tested on a T flip-flop, a two-bit counter
-    and a repeater clock before anything else, since they are what a wrong state gets wrong.
+    back without side effects, torches kept from burning out, the cap, a look per state. Tested
+    on a repeater-lock latch, where the same inputs give different outputs by what came before,
+    and a torch and repeater clock, run at the bench and flashing a lamp once placed. The usual T
+    flip-flops and counters are built with comparators, droppers or pistons, all refused; one of
+    torches and repeaters alone is still to be tested.
 12. **Chips in chips**: a placed chip as material, its state in the box's, priced as a copy.
 
 ## Status
 
-All nine steps are built. Steps 1 to 7 pass the loop gametest (`BenchLoop`): sizing, loading, entering and
+Steps 10 and 11 are built: chips, gates and circuits that remember alike, run through their states at
+the bench and stepped once placed. `Behaviours` covers them with an inverter (its states at the bench,
+then placed between a lamp and a redstone block, lighting, going dark and lighting again), either of two
+inputs through dust into a repeater with a third input touching nothing (every combination, the faces'
+order, and states differing only by the idle face sharing a look), a repeater-lock latch (the same
+inputs giving 15 or nothing by what came before) and a torch and repeater clock (never at rest at the
+bench, flashing a lamp once placed). Not covered: a chip turned by the construct dialog, nesting, the
+cap, a refused piston, and the bench's face buttons clicked on a client. Step 12 is not started.
+
+All nine steps before them are built. Steps 1 to 7 pass the loop gametest (`BenchLoop`): sizing, loading, entering and
 leaving with the pack untouched, placing and breaking against the budget, the box held to its
 edges, no drops, no random ticks, finishing, placing, breaking back to the item, withdrawing whole
 blocks, editing a miniature again, a broken bench giving up its build; drawn by Pandorical as a
