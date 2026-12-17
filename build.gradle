@@ -103,12 +103,14 @@ dependencies {
 	gametestRuntimeOnly files(pvpDimensionsJar)
 }
 
-// Mixed Slabs, when it is built beside this one, for the tests of a torch or a lever standing on a
-// miniature slab: reached by reflection, so never compiled against.
-def mixedSlabsProperties = file("../mixed-slabs/gradle.properties")
-if (mixedSlabsProperties.exists()) {
-	def mixedSlabsProps = new Properties()
-	mixedSlabsProperties.withInputStream { mixedSlabsProps.load(it) }
-	def mixedSlabsJar = file("../mixed-slabs/build/libs/${mixedSlabsProps.getProperty("mod_id")}-${mixedSlabsProps.getProperty("mod_version")}.jar")
-	if (mixedSlabsJar.exists()) dependencies { gametestRuntimeOnly files(mixedSlabsJar) }
+// Mods this one works beside, when they are built next to it, loaded in its tests only, and never
+// compiled against: Mixed Slabs for a torch or a lever standing on a miniature slab, Knick Knacks
+// for a miniature finished as a hat set down as a helmet is. A test of either skips without it.
+for (String sibling : ["mixed-slabs", "knick-knacks"]) {
+	def siblingProperties = file("../${sibling}/gradle.properties")
+	if (!siblingProperties.exists()) continue
+	def siblingProps = new Properties()
+	siblingProperties.withInputStream { siblingProps.load(it) }
+	def siblingJar = file("../${sibling}/build/libs/${siblingProps.getProperty("mod_id")}-${siblingProps.getProperty("mod_version")}.jar")
+	if (siblingJar.exists()) dependencies { gametestRuntimeOnly files(siblingJar) }
 }
