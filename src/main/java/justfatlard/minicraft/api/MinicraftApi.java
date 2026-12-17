@@ -21,6 +21,30 @@ import java.util.Optional;
 public final class MinicraftApi {
 	private MinicraftApi() {}
 
+	private static final java.util.List<java.util.function.ToIntBiFunction<Level, BlockPos>> COMPARATOR_READERS = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+	/**
+	 * Gives what a comparator reads from a miniature with no function of its own, as a mod reads
+	 * what is built inside: a capacitor's charge. Each reader gives 0 to 15, or -1 for nothing of
+	 * its own here; the comparator reads the strongest, 0 if none gives anything. A reader whose
+	 * value changes calls {@link #comparatorChanged}.
+	 */
+	public static void readComparator(java.util.function.ToIntBiFunction<Level, BlockPos> reader) {
+		COMPARATOR_READERS.add(reader);
+	}
+
+	/** What the readers give the miniature at this spot, -1 if none gives anything. */
+	public static int comparatorReading(Level level, BlockPos pos) {
+		int best = -1;
+		for (java.util.function.ToIntBiFunction<Level, BlockPos> reader : COMPARATOR_READERS) best = Math.max(best, reader.applyAsInt(level, pos));
+		return Math.min(best, 15);
+	}
+
+	/** Tells the comparators beside a miniature that what they read from it may have changed. */
+	public static void comparatorChanged(Level level, BlockPos pos) {
+		level.updateNeighbourForOutputSignal(pos, level.getBlockState(pos).getBlock());
+	}
+
 	/**
 	 * A miniature's cells in the world's frame: x east, y up, z south, each cell a 1/size cube of
 	 * the block, every turn already applied (the Construct dialog's, and the block's facing) and

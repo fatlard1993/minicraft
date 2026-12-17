@@ -221,7 +221,10 @@ public class MiniatureBlock extends Block implements EntityBlock, WorldlyContain
 		return level.getBlockEntity(pos) instanceof MiniatureBlockEntity miniature && miniature.function() != null ? miniature.function().signal() : 0;
 	}
 
-	/** A comparator reads what its function holds, as it would read the block's own. */
+	/**
+	 * A comparator reads what its function holds, as it would read the block's own; with no function,
+	 * what another mod reads of the build inside ({@link justfatlard.minicraft.api.MinicraftApi#readComparator}).
+	 */
 	@Override
 	protected boolean hasAnalogOutputSignal(BlockState state) {
 		return true;
@@ -229,7 +232,8 @@ public class MiniatureBlock extends Block implements EntityBlock, WorldlyContain
 
 	@Override
 	protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, Direction direction) {
-		return level.getBlockEntity(pos) instanceof MiniatureBlockEntity miniature && miniature.function() != null ? miniature.function().analogSignal() : 0;
+		if (level.getBlockEntity(pos) instanceof MiniatureBlockEntity miniature && miniature.function() != null) return miniature.function().analogSignal();
+		return Math.max(0, justfatlard.minicraft.api.MinicraftApi.comparatorReading(level, pos));
 	}
 
 	/** What hoppers reach: what its function holds, if it holds anything. */
