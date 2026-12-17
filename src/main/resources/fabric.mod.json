@@ -34,6 +34,7 @@
   },
   "suggests": {
     "block-tip": "*",
+    "knick-knacks-justfatlard": ">=1.2.5",
     "mixed-slabs-justfatlard": ">=1.1.0",
     "pvp-dimensions-justfatlard": ">=1.13.0"
   },
