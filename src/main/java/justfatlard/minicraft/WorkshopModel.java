@@ -100,10 +100,12 @@ public final class WorkshopModel {
 	}
 
 	private static void show(ServerLevel workshop, int plot, Ledger.Project project) {
-		int n = project.n(), height = project.height();
-		Optional<Miniature> read = Miniature.capture(workshop, Workshop.origin(plot), n, height);
+		int n = project.n();
+		// As it would be finished now: a slab once everything built stands in one half of the box.
+		Optional<Miniature> read = Miniature.capture(workshop, Workshop.origin(plot), n).map(built -> Looks.plain(built).asFound().off());
 		// More kinds of block than a miniature holds: the model waits as it was until the box can be read.
 		if (read.isEmpty()) return;
+		int height = read.get().height();
 		Map<RelPos, BlockState> now = new HashMap<>();
 		for (Miniature.Cell cell : read.get().showing()) now.put(new RelPos(cell.x(), cell.y(), cell.z()), cell.state());
 

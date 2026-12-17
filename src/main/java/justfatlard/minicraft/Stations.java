@@ -99,7 +99,7 @@ public final class Stations {
 			BlockState is = workshop.getBlockState(at);
 			if (should != null) {
 				if (is != should) workshop.setBlock(at, should, Block.UPDATE_CLIENTS);
-			} else if (Workshop.inBox(at, plot, n, project.height())) {
+			} else if (Workshop.inBox(at, plot, n, project.n())) {
 				// A spot of a box this size: whatever stands there was built.
 			} else if (isStation(is)) {
 				workshop.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);

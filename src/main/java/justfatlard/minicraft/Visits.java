@@ -302,7 +302,7 @@ public final class Visits {
 		if (session == null) return;
 		Ledger ledger = Ledger.get(player.level().getServer());
 		Ledger.Project project = ledger.project(session.plot());
-		if (project == null || !Workshop.inBox(pos, session.plot(), project.n(), project.height()) || player.level().getBlockState(pos).isAir()) return;
+		if (project == null || !Workshop.inBox(pos, session.plot(), project.n(), project.n()) || player.level().getBlockState(pos).isAir()) return;
 		BlockPos cell = pos.subtract(Workshop.origin(session.plot()));
 		if (!cell.equals(project.handle()) && !project.function().isEmpty()) {
 			player.sendOverlayMessage(Component.translatableWithFallback("minicraft-justfatlard.handle.has_function", Bench.FUNCTION_FIRST));
@@ -350,7 +350,7 @@ public final class Visits {
 		if (session == null) return;
 		Ledger ledger = Ledger.get(player.level().getServer());
 		Ledger.Project project = ledger.project(session.plot());
-		if (project == null || !Workshop.inBox(pos, session.plot(), project.n(), project.height())) return;
+		if (project == null || !Workshop.inBox(pos, session.plot(), project.n(), project.n())) return;
 		Item item = materialOf(state);
 		if (item == Items.AIR) return;
 		ledger.change(session.plot(), item, blocksIn(state));
@@ -390,7 +390,7 @@ public final class Visits {
 		Session session = Session.of(player);
 		if (session == null) return player.isCreative();
 		Ledger.Project project = Ledger.get(player.level().getServer()).project(session.plot());
-		return project != null && Workshop.inBox(pos, session.plot(), project.n(), project.height()) && project.cells(item) > 0;
+		return project != null && Workshop.inBox(pos, session.plot(), project.n(), project.n()) && project.cells(item) > 0;
 	}
 
 	/**
@@ -428,7 +428,7 @@ public final class Visits {
 			equip(player);
 			refreshPack(player);
 			Stations.keep(workshop, session.plot(), project);
-			outline(workshop, player, session.plot(), project.n(), project.height());
+			outline(workshop, player, session.plot(), project.n(), project.n());
 		}
 	}
 

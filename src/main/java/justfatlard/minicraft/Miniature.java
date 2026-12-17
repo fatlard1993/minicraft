@@ -23,7 +23,8 @@ import java.util.Optional;
 
 /**
  * A build, cut N to a side: what block stands in each of its cells, N across, N deep and as many
- * high as its height, which is N for a block and N/2 for a slab.
+ * high as its height, which is N for a block and N/2 for a slab. Built, it is always a block's
+ * worth; it is a slab when everything built stands in one half of it ({@link Looks#asFound}).
  *
  * <p>The cells are indices into a palette of block states, one byte each, zero for air; so a
  * miniature holds at most 255 different states, which is more than anything built in a block
@@ -69,9 +70,21 @@ public record Miniature(int n, int height, List<BlockState> palette, byte[] cell
 		return height < n;
 	}
 
-	/** The height a slab cut N to a side has; only even sizes make a slab, so it is exactly half a block. */
-	public static int slabHeight(int n) {
-		return n / 2;
+	/**
+	 * Whether every cell built stands in one half of this block's worth, the top or the bottom, the
+	 * other half all air: so it can be that half as a slab. Only an even size has a half exactly.
+	 */
+	boolean within(boolean top) {
+		if (height != n || n % 2 != 0) return false;
+		int layer = n * n, half = n / 2;
+		for (int i = (top ? 0 : half) * layer, end = (top ? half : n) * layer; i < end; i++) if (cells[i] != 0) return false;
+		return true;
+	}
+
+	/** That half, as a slab: its cells as they stand, from the half's bottom up. */
+	Miniature half(boolean top) {
+		int layer = n * n, half = n / 2;
+		return new Miniature(n, half, palette, java.util.Arrays.copyOfRange(cells, (top ? half : 0) * layer, (top ? n : half) * layer));
 	}
 
 	private static byte[] bytes(ByteBuffer buffer) {

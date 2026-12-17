@@ -90,9 +90,7 @@ public final class ConsoleScreen {
 		ScreenBuilder screen = new ScreenBuilder(ID).size(WIDTH, height).title("Miniature bench");
 		screen.panel("frame", 0, 0, WIDTH, height, Map.of());
 		screen.text("heading", PAD, PAD, Map.of(
-			ComponentType.PROP_TEXT, project.slab()
-				? text("minicraft-justfatlard.bench.heading_slab", "Cut %s to a side, a slab %s high", project.n(), project.height())
-				: text("minicraft-justfatlard.bench.heading", "Cut %s to a side", project.n()),
+			ComponentType.PROP_TEXT, text("minicraft-justfatlard.bench.heading", "Cut %s to a side", project.n()),
 			ComponentType.PROP_COLOR, DARK));
 		screen.text("inside", PAD, PAD + 12, Map.of(
 			ComponentType.PROP_TEXT, text("minicraft-justfatlard.console.inside", "Building: %s", Bench.whoInside(project)),

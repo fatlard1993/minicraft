@@ -122,7 +122,7 @@ public class Main implements ModInitializer {
 			Session session = Session.of(builder);
 			if (session == null) return builder.isCreative();
 			Ledger.Project project = Ledger.get(server.getServer()).project(session.plot());
-			return project != null && Workshop.inBox(pos, session.plot(), project.n(), project.height());
+			return project != null && Workshop.inBox(pos, session.plot(), project.n(), project.n());
 		});
 		PlayerBlockBreakEvents.AFTER.register((level, player, pos, state, blockEntity) -> {
 			if (level instanceof ServerLevel server && Workshop.isWorkshop(server) && player instanceof ServerPlayer builder) {

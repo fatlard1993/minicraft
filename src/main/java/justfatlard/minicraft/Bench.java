@@ -184,19 +184,11 @@ public final class Bench {
 				"That miniature is cut %s to a side; this bench cuts %s.", miniature.n(), project.n()));
 			return false;
 		}
-		if (project.n() != 0 && project.slab() != miniature.isSlab()) {
-			say(player, miniature.isSlab() ? "minicraft-justfatlard.edit.slab" : "minicraft-justfatlard.edit.block",
-				miniature.isSlab() ? "That miniature is a slab; this bench makes blocks." : "That miniature is a block; this bench makes slabs.");
-			return false;
-		}
 		if (!boxEmpty(workshop, plot, miniature.n(), miniature.n())) {
 			say(player, "minicraft-justfatlard.edit.full", "Finish what is on this bench first.");
 			return false;
 		}
-		if (project.n() == 0) {
-			ledger.setSize(plot, miniature.n());
-			ledger.setSlab(plot, miniature.isSlab());
-		}
+		if (project.n() == 0) ledger.setSize(plot, miniature.n());
 		ledger.setRedstone(plot, held.get().respondsToRedstone());
 		// A chip comes back with its faces, to be tried again as it was.
 		held.get().circuit().ifPresent(circuit -> {
@@ -237,10 +229,7 @@ public final class Bench {
 		if (cells.isEmpty() && function.isEmpty()) {
 			return say(player, "minicraft-justfatlard.salvage.nothing", "Nothing in it counts as material.");
 		}
-		if (project.n() == 0) {
-			ledger.setSize(plot, miniature.n());
-			ledger.setSlab(plot, miniature.isSlab());
-		}
+		if (project.n() == 0) ledger.setSize(plot, miniature.n());
 		cells.forEach((item, count) -> ledger.credit(plot, item, count, miniature.n()));
 		ItemStack back = function.map(item -> functionBack(stack, item, level)).orElse(ItemStack.EMPTY);
 		stack.consume(1, player);
@@ -268,8 +257,8 @@ public final class Bench {
 		// The floor laid as it should be first: a capture cut short by a stopped server could have
 		// left it as redstone blocks, and the look as built would be captured powered.
 		Workshop.prepare(workshop, plot, project.n());
-		Chips.unpower(workshop, plot, project.n(), project.height());
-		Optional<Miniature> captured = Miniature.capture(workshop, Workshop.origin(plot), project.n(), project.height());
+		Chips.unpower(workshop, plot, project.n(), project.n());
+		Optional<Miniature> captured = Miniature.capture(workshop, Workshop.origin(plot), project.n(), project.n());
 		if (captured.isEmpty()) return say(player, "minicraft-justfatlard.finish.too_many", "Too many different blocks to fit in one miniature.");
 		if (captured.get().isEmpty()) return say(player, "minicraft-justfatlard.finish.empty", "Nothing has been built yet.");
 
@@ -311,6 +300,7 @@ public final class Bench {
 		ServerPlayer player = level.getServer().getPlayerList().getPlayer(who);
 		String name = "";
 		ItemStack function = ItemStack.EMPTY;
+		looks = looks.asFound();
 		if (project != null) {
 			looks = looks.withWholeTexture(project.wholeTexture());
 			function = project.function();
@@ -388,8 +378,6 @@ public final class Bench {
 		Ledger ledger = Ledger.get(level.getServer());
 		Ledger.Project project = ledger.project(plot);
 		if (project == null || size < Miniature.MIN_SIZE || size > Miniature.MAX_SIZE) return false;
-		// A slab is exactly half a block, so it is cut to an even size.
-		if (project.slab() && size % 2 != 0) return say(player, "minicraft-justfatlard.resize.even", "A slab is cut to an even size.");
 		if (project.n() == size) return true;
 		if (project.n() == 0) {
 			ledger.setSize(plot, size);
@@ -411,23 +399,6 @@ public final class Bench {
 				"Cut again to %s: a sliver of %s too fine to cut at %s is kept aside, and comes back at a size that cuts it.",
 				size, names(slivered), size));
 		}
-		return true;
-	}
-
-	/** Block or slab. Once material is in, only as the size may change: nobody in the box and nothing built in it. */
-	public static boolean changeFormat(ServerPlayer player, ServerLevel level, BlockPos pos) {
-		int plot = plotOf(level, pos);
-		Ledger ledger = Ledger.get(level.getServer());
-		Ledger.Project project = ledger.project(plot);
-		if (project == null) return false;
-		if (project.n() != 0) {
-			if (!resize(player, level, pos)) return false;
-			if (!project.slab() && project.n() % 2 != 0) {
-				return say(player, "minicraft-justfatlard.resize.slab_even", "A slab is cut to an even size: choose an even size first.");
-			}
-			ledger.setHandle(plot, null);
-		}
-		ledger.setSlab(plot, !project.slab());
 		return true;
 	}
 
@@ -455,7 +426,7 @@ public final class Bench {
 					left -= count;
 				}
 			}
-			Miniature.capture(workshop, Workshop.origin(plot), project.n(), project.height()).filter(m -> !m.isEmpty())
+			Miniature.capture(workshop, Workshop.origin(plot), project.n(), project.n()).filter(m -> !m.isEmpty())
 				.ifPresent(m -> Block.popResource(level, pos, m.toItem()));
 			Workshop.clear(workshop, plot, project.n());
 		}
@@ -481,7 +452,7 @@ public final class Bench {
 		return project != null && project.busy();
 	}
 
-	/** Whether nothing stands in the box, read this high: a full N, to be sure of a slab's box too. */
+	/** Whether nothing stands in the box. */
 	static boolean boxEmpty(ServerLevel workshop, int plot, int n, int height) {
 		return Miniature.capture(workshop, Workshop.origin(plot), n, height).map(Miniature::isEmpty).orElse(false);
 	}

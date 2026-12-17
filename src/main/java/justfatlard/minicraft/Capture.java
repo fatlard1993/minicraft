@@ -71,7 +71,7 @@ public final class Capture {
 
 	/** Begin capturing the plot's build; the miniature is handed over when it is done. */
 	static void start(ServerPlayer player, ServerLevel level, BlockPos bench, int plot, Ledger.Project project, BlockPos handle) {
-		Job job = new Job(plot, project.n(), project.height(), level, bench.immutable(), player.getUUID(), player.getName().getString(), handle);
+		Job job = new Job(plot, project.n(), project.n(), level, bench.immutable(), player.getUUID(), player.getName().getString(), handle);
 		// The box's chunk kept ticking while it is tried out, or nothing scheduled in it (a
 		// repeater, a button, a piston) would ever happen with nobody standing there. A box fits in
 		// one chunk: plots start on chunk corners, and no box is more than sixteen across.

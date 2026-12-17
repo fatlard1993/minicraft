@@ -355,7 +355,6 @@ public final class SharedBox implements FabricClientGameTest {
 		// Refused with something built in the box, and nothing changed.
 		server.runOnServer(s -> Workshop.level(s).setBlockAndUpdate(Workshop.origin(plot), Blocks.STONE.defaultBlockState()));
 		check(!server.computeOnServer(s -> Bench.changeSize(passerby, s.overworld(), bench, 8)), "changed size with a block built in the box");
-		check(!server.computeOnServer(s -> Bench.changeFormat(passerby, s.overworld(), bench)), "changed format with a block built in the box");
 		check(server.computeOnServer(s -> Ledger.get(s).project(plot).n()) == 4 && cells(server, plot, Items.STONE) == 101, "a refused change touched the bench");
 		server.runOnServer(s -> Workshop.level(s).setBlockAndUpdate(Workshop.origin(plot), Blocks.AIR.defaultBlockState()));
 
@@ -366,12 +365,6 @@ public final class SharedBox implements FabricClientGameTest {
 		server.runOnServer(s -> Ledger.get(s).setCapturing(plot, true));
 		check(!server.computeOnServer(s -> Bench.changeSize(passerby, s.overworld(), bench, 8)), "changed size during a try-out");
 		server.runOnServer(s -> Ledger.get(s).setCapturing(plot, false));
-
-		// The format, unlocked by the same rule: a slab at 4, refused back to odd sizes, and a block again.
-		check(server.computeOnServer(s -> Bench.changeFormat(passerby, s.overworld(), bench) && Ledger.get(s).project(plot).slab()), "could not make it a slab with material in");
-		check(!server.computeOnServer(s -> Bench.changeSize(passerby, s.overworld(), bench, 5)), "a slab bench took an odd size");
-		check(cells(server, plot, Items.STONE) == 101, "changing the format re-sliced the stone");
-		check(server.computeOnServer(s -> Bench.changeFormat(passerby, s.overworld(), bench) && !Ledger.get(s).project(plot).slab()), "could not make it a block again");
 
 		// Whoever steps in next sees the budget as cut: 101 cells at 4 to 8 is 808.
 		check(server.computeOnServer(s -> Bench.changeSize(passerby, s.overworld(), bench, 8)), "could not change to 8 before stepping in");

@@ -107,7 +107,7 @@ public final class Chips {
 		Job(int plot, Ledger.Project project, ServerLevel benchLevel, BlockPos bench, ServerPlayer player) {
 			this.plot = plot;
 			this.n = project.n();
-			this.height = project.height();
+			this.height = project.n();
 			this.benchLevel = benchLevel;
 			this.bench = bench.immutable();
 			this.player = player.getUUID();

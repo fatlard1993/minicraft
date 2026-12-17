@@ -46,6 +46,11 @@ public record Circuit(List<Direction> inputs, List<Direction> outputs, List<Mini
 		return fits ? DataResult.success(circuit) : DataResult.error(() -> "a chip's states do not fit together");
 	}
 
+	/** The same circuit wearing other looks, one for each it had. */
+	Circuit withLooks(List<Miniature> others) {
+		return new Circuit(inputs, outputs, List.copyOf(others), stateLooks, strengths, next);
+	}
+
 	public int states() {
 		return stateLooks.size();
 	}

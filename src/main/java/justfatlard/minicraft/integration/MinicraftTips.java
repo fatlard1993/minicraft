@@ -57,6 +57,6 @@ public final class MinicraftTips {
 		String function = project.function().isEmpty() ? "" : (justfatlard.minicraft.Worn.fits(project.function()) ? " · worn as " : " · works as ") + project.function().getHoverName().getString().toLowerCase(java.util.Locale.ROOT);
 		int inside = project.occupants().size();
 		String use = project.capturing() ? " · trying a build out" : inside == 1 ? " · 1 building" : inside > 1 ? " · " + inside + " building" : "";
-		return "Cut " + project.n() + " to a side" + (project.slab() ? ", a slab" : "") + " · " + held + function + use;
+		return "Cut " + project.n() + " to a side · " + held + function + use;
 	}
 }

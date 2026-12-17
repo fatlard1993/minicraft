@@ -44,10 +44,9 @@ import java.util.TreeSet;
 public final class Ledger extends SavedData {
 	private static final String STORAGE_KEY = "minicraft_ledger";
 
-	/** One bench's project. N is zero until a size is chosen; a slab is chosen with it. */
+	/** One bench's project. N is zero until a size is chosen. Whether it makes a block or a slab is read from the build when it is finished ({@link Looks#asFound}). */
 	public static final class Project {
 		int n;
-		boolean slab;
 		/** The block in the functional slot, which the miniature will work as; empty for none. */
 		ItemStack function = ItemStack.EMPTY;
 		/** The name the miniature will be given; empty for none. */
@@ -130,15 +129,6 @@ public final class Ledger extends SavedData {
 			return n;
 		}
 
-		/** Whether it makes a slab, half a block high, rather than a block. */
-		public boolean slab() {
-			return slab;
-		}
-
-		/** How many cells high the box and the miniature are: N, or half of it for a slab. */
-		public int height() {
-			return slab ? Miniature.slabHeight(n) : n;
-		}
 
 		public ItemStack function() {
 			return function;
@@ -241,7 +231,7 @@ public final class Ledger extends SavedData {
 	 *     never written, so a world saved then still knows who is inside
 	 */
 	private record Entry(int plot, int n, Map<String, Long> budget, Optional<UUID> occupant, boolean redstone, Optional<BlockPos> handle,
-			boolean slab, ItemStack function, String name, List<Occupant> occupants, Map<String, Sliver> slivers, boolean wholeTexture,
+			ItemStack function, String name, List<Occupant> occupants, Map<String, Sliver> slivers, boolean wholeTexture,
 			int inputs, int outputs, boolean showWorn) {
 		static final Codec<Entry> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 			Codec.INT.fieldOf("plot").forGetter(Entry::plot),
@@ -250,7 +240,6 @@ public final class Ledger extends SavedData {
 			UUIDUtil.CODEC.optionalFieldOf("occupant").forGetter(Entry::occupant),
 			Codec.BOOL.optionalFieldOf("redstone", false).forGetter(Entry::redstone),
 			BlockPos.CODEC.optionalFieldOf("handle").forGetter(Entry::handle),
-			Codec.BOOL.optionalFieldOf("slab", false).forGetter(Entry::slab),
 			ItemStack.OPTIONAL_CODEC.optionalFieldOf("function", ItemStack.EMPTY).forGetter(Entry::function),
 			Codec.STRING.optionalFieldOf("name", "").forGetter(Entry::name),
 			Occupant.CODEC.listOf().optionalFieldOf("occupants", List.of()).forGetter(Entry::occupants),
@@ -299,7 +288,6 @@ public final class Ledger extends SavedData {
 			project.inputs = entry.inputs();
 			project.outputs = entry.outputs();
 			project.handle = entry.handle().orElse(null);
-			project.slab = entry.slab();
 			project.function = entry.function();
 			project.name = entry.name();
 			ledger.projects.put(entry.plot(), project);
@@ -319,7 +307,7 @@ public final class Ledger extends SavedData {
 			Map<String, Sliver> slivers = new LinkedHashMap<>();
 			project.slivers.forEach((id, sliver) -> slivers.put(id.toString(), sliver));
 			entries.add(new Entry(plot, project.n, budget, Optional.empty(), project.redstone, Optional.ofNullable(project.handle),
-				project.slab, project.function, project.name, occupants, slivers, project.wholeTexture, project.inputs, project.outputs, project.showWorn));
+				project.function, project.name, occupants, slivers, project.wholeTexture, project.inputs, project.outputs, project.showWorn));
 		});
 		return new Stored(entries, nextPlot, new ArrayList<>(free));
 	}
@@ -363,17 +351,8 @@ public final class Ledger extends SavedData {
 			project.outputs = 0;
 			project.wholeTexture = false;
 			project.handle = null;
-			project.slab = false;
 			project.name = "";
 		}
-		setDirty();
-	}
-
-	/** Block or slab: chosen with the size, before it is set. */
-	public void setSlab(int plot, boolean slab) {
-		Project project = projects.get(plot);
-		if (project == null) return;
-		project.slab = slab;
 		setDirty();
 	}
 
@@ -565,7 +544,6 @@ public final class Ledger extends SavedData {
 		project.budget.clear();
 		project.slivers.clear();
 		project.n = 0;
-		project.slab = false;
 		project.redstone = false;
 		project.inputs = 0;
 		project.outputs = 0;

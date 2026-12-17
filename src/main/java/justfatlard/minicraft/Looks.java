@@ -15,6 +15,7 @@ import net.minecraft.world.item.component.BlockItemStateProperties;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.block.Blocks;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -39,6 +40,29 @@ import java.util.Optional;
 public record Looks(Miniature off, Optional<Miniature> powered, Optional<Miniature> handled,
 		Optional<Miniature> handledPowered, Optional<BlockPos> handle, Optional<Item> function, Optional<String> maker,
 		boolean wholeTexture, Optional<Circuit> circuit) {
+
+	/**
+	 * Block or slab, as built: a slab, half a block high, when every look stands in the same half of
+	 * the box, the bottom or the top, as a vanilla slab is whichever half it fills; a block
+	 * otherwise, and always at an odd size, which has no half. Placed, a slab goes on the half
+	 * clicked, wherever in the box it was built. A handle in the top half moves down with it.
+	 */
+	public Looks asFound() {
+		List<Miniature> every = new java.util.ArrayList<>();
+		every.add(off);
+		powered.ifPresent(every::add);
+		handled.ifPresent(every::add);
+		handledPowered.ifPresent(every::add);
+		circuit.ifPresent(c -> every.addAll(c.looks()));
+		for (boolean top : new boolean[] {false, true}) {
+			if (!every.stream().allMatch(look -> look.within(top))) continue;
+			int down = top ? off.n() / 2 : 0;
+			return new Looks(off.half(top), powered.map(m -> m.half(top)), handled.map(m -> m.half(top)), handledPowered.map(m -> m.half(top)),
+				handle.map(at -> at.below(down)), function, maker, wholeTexture,
+				circuit.map(c -> c.withLooks(c.looks().stream().map(m -> m.half(top)).toList())));
+		}
+		return this;
+	}
 
 	/** Under the as-built look's cells, how many cells one copy of a texture spans, as Pandorical's cells renderer reads it. */
 	private static final String TEXTURE_SPAN = "texture_span";

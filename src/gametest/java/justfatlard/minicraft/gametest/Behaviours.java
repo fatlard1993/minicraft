@@ -728,20 +728,32 @@ public final class Behaviours implements FabricClientGameTest {
 	}
 
 	/**
-	 * Slab format: a box half as high, a miniature half a block high, on the half clicked; and
-	 * half a block of material per solid slab, rounded so the bench never gives back more than went in.
+	 * A slab, found on finishing: a build standing in one half of the box is a miniature half a block
+	 * high, on the half clicked; and half a block of material per solid slab, rounded so the bench
+	 * never gives back more than went in.
 	 */
 	private static void slab(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, BlockPos bench, int plot, BlockPos stand) {
 		server.runOnServer(s -> {
 			Ledger ledger = Ledger.get(s);
 			ledger.sweep(plot);
-			ledger.setSlab(plot, true);
 			ledger.setSize(plot, N);
 			connection.getServerPlayer().getInventory().clearContent();
 			connection.getServerPlayer().setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STONE, 1));
 			Bench.load(connection.getServerPlayer(), s.overworld(), bench, connection.getServerPlayer().getMainHandItem());
 		});
-		check(server.computeOnServer(s -> Ledger.get(s).project(plot).height()) == 1, "a slab cut 2 to a side is not 1 high");
+		// Either half alone is a slab, the top one moved down to be the slab's cells; both halves, or an odd size, a block.
+		BlockState stone = Blocks.STONE.defaultBlockState();
+		byte[] topOnly = new byte[N * N * N];
+		topOnly[N * N] = 1;
+		justfatlard.minicraft.Miniature fromTop = justfatlard.minicraft.Looks.plain(new justfatlard.minicraft.Miniature(N, List.of(stone), topOnly)).asFound().off();
+		check(fromTop.height() == N / 2 && fromTop.at(0, 0, 0) == stone, "a build in the top half alone is not that half as a slab");
+		byte[] both = new byte[N * N * N];
+		both[0] = 1;
+		both[N * N] = 1;
+		check(justfatlard.minicraft.Looks.plain(new justfatlard.minicraft.Miniature(N, List.of(stone), both)).asFound().off().height() == N, "a build in both halves is a slab");
+		byte[] odd = new byte[27];
+		odd[0] = 1;
+		check(justfatlard.minicraft.Looks.plain(new justfatlard.minicraft.Miniature(3, List.of(stone), odd)).asFound().off().height() == 3, "an odd size made a slab");
 		check(server.computeOnServer(s -> Ledger.get(s).project(plot).cells(Items.STONE)) == 8, "a block did not load as 8 cells");
 
 		check(server.computeOnServer(s -> Visits.enter(connection.getServerPlayer(), plot)), "could not step into the slab box");
@@ -749,8 +761,6 @@ public final class Behaviours implements FabricClientGameTest {
 		BlockPos box = server.computeOnServer(s -> Workshop.origin(plot));
 		for (int x = 0; x < N; x++) for (int z = 0; z < N; z++) placeIn(server, connection, box.offset(x, -1, z));
 		check(server.computeOnServer(s -> Ledger.get(s).project(plot).cells(Items.STONE)) == 4, "a solid slab did not cost half a block");
-		placeIn(server, connection, box);
-		check(server.computeOnServer(s -> Workshop.level(s).getBlockState(box.above()).isAir()), "a block went in above the slab's box");
 		server.runOnServer(s -> Visits.leave(connection.getServerPlayer()));
 		context.waitTicks(5);
 

@@ -340,7 +340,8 @@ before the slot, with storage counted as slots and its things in a container com
 back as a chest (or barrel) function holding them.
 
 **Slab format**, chosen with the size: an even N, a box N/2 high, a miniature half a block high on
-the half clicked. The cells are stored as before with an optional `height` beside `n` (absent for
+the half clicked. (Since then not chosen: a build standing wholly in the bottom half of the box, or
+wholly in the top, finishes as a slab of that half, and anything else as a block.) The cells are stored as before with an optional `height` beside `n` (absent for
 a block). **Majority material**: a placed miniature breaks, is quicker with the tool of, and sounds
 like the block filling most of its build as built; with the wrong tool it is as slow as that block
 is, and still drops whole, data, name and contents kept. The breaker's client is kept in step by
@@ -546,7 +547,7 @@ copy of her pack and never drawn, her places and breaks are the handler's calls 
 tick" is two calls in one server task (which is how two packets in one tick are handled, but no network race
 is staged), and a second client's screen, motes and handle hint are not seen.
 
-**Changing the size with material in** (`Ledger.resize`, `Bench.changeSize`, `Bench.changeFormat`): lossless. Each
+**Changing the size with material in** (`Ledger.resize`, `Bench.changeSize`; `Bench.changeFormat` until the format was read from the build): lossless. Each
 material keeps, beside its cells, a sliver: an exact fraction of a block (two `BigInteger`s, saved as "num/den" under
 `slivers`) that the current size could not cut. A change works from the exact amount held, cells over the old N³
 plus the sliver: the new cells are that times the new N³, rounded down, and the rest, less than one new cell,
@@ -554,8 +555,8 @@ is the new sliver. Whole blocks come through exactly; nothing is ever rounded up
 nothing is rounded away, so 4 to 5 and back to 4 gives back the very cells. A sliver is never spent or withdrawn,
 and goes with a broken bench as crumbs do. Choosing a size for a bench with none folds in slivers kept from
 before. The size and the format change only with nobody in the box, no try-out running and nothing built in it
-(cells placed at one size mean nothing at another); the refusal says which. The format never re-slices (a block's
-cells are the same either way) and is now unlocked by the same rule; a slab still needs an even size. A change
+(cells placed at one size mean nothing at another); the refusal says which. The format, once chosen
+here, is no longer chosen at all: it is read from the build at finish. A change
 clears the handle, as the box is empty. "Choose another size" is always on the bench's screen and opens the size
 screen with the current size greyed out and a Keep button; there is no confirmation, since nothing can be lost,
 and the overlay names any material with a sliver set aside. Material held as crumbs is cut again too, rather than

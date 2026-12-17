@@ -98,10 +98,6 @@ public final class BenchScreen {
 				else openSizes(player, level, bench);
 			}));
 		}
-		screens.onAction(SIZE, "format", (player, data) -> act(player, (level, bench) -> {
-			Bench.changeFormat(player, level, bench);
-			openSizes(player, level, bench);
-		}));
 		screens.onAction(SIZE, "back", (player, data) -> act(player, (level, bench) -> open(player, level, bench)));
 		// Typed into as it changes; the screen stays open.
 		screens.onAction(MAIN, "name", (player, data) -> {
@@ -261,7 +257,7 @@ public final class BenchScreen {
 		int rows = (Miniature.MAX_SIZE - Miniature.MIN_SIZE + COLUMNS) / COLUMNS;
 		int width = PAD * 2 + COLUMNS * BUTTON + (COLUMNS - 1) * GAP;
 		boolean again = project.n() != 0;
-		int sizesTop = 36 + 20 + GAP + (again ? 12 : 0);
+		int sizesTop = 36 + (again ? 12 : 0);
 		int height = sizesTop + rows * (BUTTON + GAP) + PAD + (again ? 20 + GAP : 0);
 		ScreenBuilder screen = new ScreenBuilder(SIZE).size(width, height).title("Miniature bench");
 		screen.panel("frame", 0, 0, width, height, Map.of());
@@ -280,12 +276,8 @@ public final class BenchScreen {
 			screen.button("back", PAD, sizesTop + rows * (BUTTON + GAP), width - PAD * 2, 20, Map.of(
 				ComponentType.PROP_LABEL, text("minicraft-justfatlard.size.back", "Keep %s", project.n())));
 		}
-		screen.button("format", PAD, 36 + (again ? 12 : 0), width - PAD * 2, 20, Map.of(ComponentType.PROP_LABEL, project.slab()
-			? text("minicraft-justfatlard.size.slab", "Makes: a slab, half a block (even sizes)")
-			: text("minicraft-justfatlard.size.block", "Makes: a block")));
 		int shown = 0;
 		for (int n = Miniature.MIN_SIZE; n <= Miniature.MAX_SIZE; n++) {
-			if (project.slab() && n % 2 != 0) continue;
 			int x = PAD + (shown % COLUMNS) * (BUTTON + GAP);
 			int y = sizesTop + (shown / COLUMNS) * (BUTTON + GAP);
 			screen.button("n" + n, x, y, BUTTON, BUTTON, n == project.n()
@@ -360,9 +352,7 @@ public final class BenchScreen {
 		screen.panel("frame", 0, 0, WIDTH, height, Map.of());
 		long n = project.n();
 		screen.text("heading", PAD, PAD, Map.of(
-			ComponentType.PROP_TEXT, project.slab()
-				? text("minicraft-justfatlard.bench.heading_slab", "Cut %s to a side, a slab %s high", n, project.height())
-				: text("minicraft-justfatlard.bench.heading", "Cut %s to a side", n),
+			ComponentType.PROP_TEXT, text("minicraft-justfatlard.bench.heading", "Cut %s to a side", n),
 			ComponentType.PROP_COLOR, DARK));
 		screen.text("note", PAD, PAD + 12, Map.of(
 			ComponentType.PROP_TEXT, text("minicraft-justfatlard.bench.note", "A block loaded is %s cells. Right-click with blocks to load.", n * n * n),

@@ -367,7 +367,7 @@ public final class BenchLoop implements FabricClientGameTest {
 			workshop.setBlock(min.offset(3, 1, 7), Blocks.POPPY.defaultBlockState(), 2);
 			return Miniature.capture(workshop, min, n).orElseThrow().toItem();
 		});
-		// A garden bed in slab format: half as high as it is wide, half a block when placed.
+		// A garden bed built in the bottom half of its box: a slab, half a block when placed.
 		ItemStack garden = server.computeOnServer(s -> {
 			ServerLevel workshop = Workshop.level(s);
 			BlockPos min = new BlockPos(0, 200, 32);
