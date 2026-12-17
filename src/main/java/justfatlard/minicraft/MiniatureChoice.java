@@ -12,7 +12,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -99,7 +98,7 @@ public final class MiniatureChoice {
 		int to = project.n() == 0 ? build.n() : project.n();
 		List<Line> lines = new ArrayList<>();
 		Copying.cells(build).forEach((item, cells) -> lines.add(new Line(item, convert(cells, build.n(), to))));
-		Optional<Block> function = looks.get().function();
+		Optional<net.minecraft.world.item.Item> function = looks.get().function();
 
 		int shownLines = Math.min(lines.size(), SHOWN);
 		int listTop = PAD + 12 + 24 + GAP + 12;
@@ -142,7 +141,9 @@ public final class MiniatureChoice {
 		}
 		if (function.isPresent()) {
 			screen.text("function", PAD, below, Map.of(
-				ComponentType.PROP_TEXT, text("minicraft-justfatlard.choice.function", "and the %s it works as, back to you.", function.get().getName().getString()),
+				ComponentType.PROP_TEXT, looks.get().worn()
+					? text("minicraft-justfatlard.choice.function_worn", "and the %s it is worn as, back to you.", function.get().getDefaultInstance().getHoverName().getString())
+					: text("minicraft-justfatlard.choice.function", "and the %s it works as, back to you.", function.get().getDefaultInstance().getHoverName().getString()),
 				ComponentType.PROP_COLOR, DARK));
 		}
 

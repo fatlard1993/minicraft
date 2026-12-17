@@ -108,8 +108,9 @@ public final class Bench {
 		if (project.handle() != null) return say(player, "minicraft-justfatlard.function.has_handle", HANDLE_FIRST);
 		ledger.setFunction(plot, stack.split(1));
 		level.playSound(null, pos, SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 1.0F, 1.0F);
-		player.sendOverlayMessage(Component.translatableWithFallback("minicraft-justfatlard.function.in",
-			"The miniature will work as %s.", project.function().getHoverName()));
+		player.sendOverlayMessage(Worn.fits(project.function())
+			? Component.translatableWithFallback("minicraft-justfatlard.function.in_worn", "Worn on the head, the miniature will be %s.", project.function().getHoverName())
+			: Component.translatableWithFallback("minicraft-justfatlard.function.in", "The miniature will work as %s.", project.function().getHoverName()));
 		return true;
 	}
 
@@ -170,7 +171,7 @@ public final class Bench {
 			say(player, "minicraft-justfatlard.edit.not_empty", "Empty it first.");
 			return false;
 		}
-		Optional<Block> function = held.get().function();
+		Optional<Item> function = held.get().function();
 		if (function.isPresent() && !project.function().isEmpty()) {
 			say(player, "minicraft-justfatlard.edit.function_full", "Take the block out of the functional slot first.");
 			return false;
@@ -206,8 +207,8 @@ public final class Bench {
 		// One made with both before that was settled comes back with its function only.
 		ledger.setHandle(plot, held.get().hasHandle() ? held.get().handle().orElse(null) : null);
 		ledger.setName(plot, nameOf(stack));
-		// What it worked as goes back in the functional slot, to keep or take out.
-		function.ifPresent(block -> ledger.setFunction(plot, new ItemStack(block)));
+		// What it worked as goes back in the functional slot, to keep or take out: something worn as wear has left it.
+		if (function.isPresent()) ledger.setFunction(plot, functionBack(stack, function.get(), level));
 		Workshop.prepare(workshop, plot, miniature.n());
 		miniature.build(workshop, Workshop.origin(plot));
 		stack.consume(1, player);
@@ -232,7 +233,7 @@ public final class Bench {
 		if (project.capturing()) return refuseBusy(player, project);
 		Miniature miniature = held.get().off();
 		Map<Item, Long> cells = Copying.cells(miniature);
-		Optional<Block> function = held.get().function();
+		Optional<Item> function = held.get().function();
 		if (cells.isEmpty() && function.isEmpty()) {
 			return say(player, "minicraft-justfatlard.salvage.nothing", "Nothing in it counts as material.");
 		}
@@ -241,8 +242,9 @@ public final class Bench {
 			ledger.setSlab(plot, miniature.isSlab());
 		}
 		cells.forEach((item, count) -> ledger.credit(plot, item, count, miniature.n()));
+		ItemStack back = function.map(item -> functionBack(stack, item, level)).orElse(ItemStack.EMPTY);
 		stack.consume(1, player);
-		function.ifPresent(block -> give(player, new ItemStack(block)));
+		if (!back.isEmpty()) give(player, back);
 		level.playSound(null, pos, SoundEvents.ITEM_FRAME_REMOVE_ITEM, SoundSource.BLOCKS, 1.0F, 0.8F);
 		say(player, "minicraft-justfatlard.salvage.done", "Broken down: what it was built from is in the bench.");
 		Visits.refreshBuilders(level.getServer(), plot);
@@ -308,22 +310,39 @@ public final class Bench {
 		Ledger.Project project = ledger.project(plot);
 		ServerPlayer player = level.getServer().getPlayerList().getPlayer(who);
 		String name = "";
+		ItemStack function = ItemStack.EMPTY;
 		if (project != null) {
 			looks = looks.withWholeTexture(project.wholeTexture());
-			if (project.function().getItem() instanceof BlockItem item && Functions.supported(item.getBlock())) {
-				looks = looks.withFunction(Optional.of(item.getBlock()));
-				ledger.setFunction(plot, ItemStack.EMPTY);
-			}
+			function = project.function();
+			if (Functions.supported(function.getItem())) ledger.setFunction(plot, ItemStack.EMPTY);
+			else function = ItemStack.EMPTY;
 			name = project.name();
 			ledger.setName(plot, "");
 		}
-		ItemStack made = looks.toItem();
+		ItemStack made = made(looks, function, level.registryAccess());
 		if (!name.isEmpty()) made.set(DataComponents.CUSTOM_NAME, Component.literal(name));
 		if (player != null) give(player, made);
 		else Block.popResource(level, pos.above(), made);
 		if (project != null && !project.hasMaterial()) ledger.setSize(plot, 0);
 		Capture.playDone(level, pos);
 		if (player != null) say(player, "minicraft-justfatlard.finish.done", "Finished.");
+	}
+
+	/**
+	 * A miniature of these looks, working as what was in the functional slot, which is spent on it:
+	 * placed as the block, or worn as the thing, carrying it ({@link Worn}).
+	 */
+	public static ItemStack made(Looks looks, ItemStack function, net.minecraft.core.HolderLookup.Provider registries) {
+		ItemStack made = looks.withFunction(function.isEmpty() ? Optional.empty() : Optional.of(function.getItem())).toItem();
+		if (Worn.fits(function)) Worn.wear(made, function, registries);
+		return made;
+	}
+
+	/** What a miniature worked as, back out of it: a block as new, a chipped anvil chipped, something worn as wear has left it. */
+	private static ItemStack functionBack(ItemStack miniature, Item function, ServerLevel level) {
+		if (!Worn.fits(function)) return new ItemStack(function);
+		ItemStack worn = Worn.worn(miniature, level.registryAccess());
+		return worn.isEmpty() ? new ItemStack(function) : worn;
 	}
 
 	/** Every whole block left, back to the player; the crumbs stay for the next build. */

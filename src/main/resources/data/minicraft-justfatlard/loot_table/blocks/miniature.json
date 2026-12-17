@@ -9,13 +9,7 @@
           "name": "minicraft-justfatlard:miniature",
           "modifier": {
             "type": "minecraft:copy_components",
-            "source": "block_entity",
-            "include": [
-              "minecraft:custom_data",
-              "minecraft:custom_name",
-              "minecraft:block_state",
-              "minecraft:container"
-            ]
+            "source": "block_entity"
           }
         }
       ]

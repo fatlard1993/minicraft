@@ -72,6 +72,8 @@ public class Main implements ModInitializer {
 	public void onInitialize() {
 		// A miniature built with gold in it is gold to a piglin, worn as a gold helmet would be
 		PandoricalApi.rules().wornAsGold(stack -> stack.is(MINIATURE_ITEM) && Miniature.of(stack).map(Miniature::hasGold).orElse(false));
+		// Worn as a carved pumpkin, a turtle shell, a golden helmet: that, wherever the game asks what is worn by what it is
+		PandoricalApi.rules().wornAs(Worn::countsAs);
 		PandoricalApi.content().registerBlock(BENCH_ID.toString(), new BlockRegistration()
 			.baseBlock("minecraft:oak_planks")
 			.interactive()

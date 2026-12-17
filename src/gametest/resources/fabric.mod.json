@@ -28,6 +28,7 @@
 			"justfatlard.minicraft.gametest.MarkerLore",
 			"justfatlard.minicraft.gametest.WornLight",
 			"justfatlard.minicraft.gametest.GoldMiniatureWorn",
+			"justfatlard.minicraft.gametest.WornAsFunction",
 			"justfatlard.minicraft.gametest.FullScaleHelm",
 			"justfatlard.minicraft.gametest.FullScaleAtSea"
 		]

@@ -38,8 +38,9 @@ import java.util.Optional;
  *
  * <p><b>What it works as</b>: an original that works as a block needs that block in the bench's
  * functional slot, spent on the copy. Any anvil serves for an anvil, and the copy works as the
- * anvil spent, chipped or not. What the original holds is never copied: a copy of a chest, a
- * furnace or a jukebox comes out empty.
+ * anvil spent, chipped or not. One worn as something needs another of that thing, and the copy is
+ * worn as the one spent, as worn and as enchanted as it is. What the original holds is never
+ * copied: a copy of a chest, a furnace or a jukebox comes out empty.
  *
  * <p><b>What is copied</b>: every look, the handle, the format, the maker and the name. A copy is
  * made fresh from those, so nothing else on the original's item comes with it.
@@ -53,8 +54,8 @@ public final class Copying {
 			return looks.off().n();
 		}
 
-		/** The block the copy must be given in the functional slot, if the original works as one. */
-		public Optional<Block> needs() {
+		/** What the copy must be given in the functional slot, if the original works as anything. */
+		public Optional<Item> needs() {
 			return looks.function().filter(Functions::supported);
 		}
 	}
@@ -71,9 +72,9 @@ public final class Copying {
 
 	/**
 	 * Whether the bench can make a copy right now, and the lines to show for it. {@code function}
-	 * is what the copy will work as, from the block in the functional slot.
+	 * is what the copy will work as: what is in the functional slot, to be spent on it.
 	 */
-	public record Offer(Why why, List<Line> lines, Optional<Block> needs, Optional<Block> function) {
+	public record Offer(Why why, List<Line> lines, Optional<Item> needs, Optional<ItemStack> function) {
 		public boolean ready() {
 			return why == Why.READY;
 		}
@@ -132,11 +133,15 @@ public final class Copying {
 		return Math.ceilDiv(cells * into, out);
 	}
 
-	/** Whether the block in the functional slot will do for one the original works as. */
-	public static boolean matches(Block needed, ItemStack slot) {
-		if (!(slot.getItem() instanceof BlockItem item) || Functions.refusal(slot) != null) return false;
-		if (isAnvil(needed)) return isAnvil(item.getBlock());
-		return item.getBlock() == needed;
+	/** Whether what is in the functional slot will do for what the original works as. */
+	public static boolean matches(Item needed, ItemStack slot) {
+		if (slot.isEmpty() || Functions.refusal(slot) != null) return false;
+		if (isAnvil(needed)) return isAnvil(slot.getItem());
+		return slot.is(needed);
+	}
+
+	private static boolean isAnvil(Item item) {
+		return item instanceof BlockItem block && isAnvil(block.getBlock());
 	}
 
 	private static boolean isAnvil(Block block) {
@@ -162,10 +167,9 @@ public final class Copying {
 			enough &= line.enough();
 		}
 		lines = Collections.unmodifiableList(lines);
-		Optional<Block> needs = original.needs();
+		Optional<Item> needs = original.needs();
 		ItemStack slot = project.function();
-		Optional<Block> function = needs.isPresent() && matches(needs.get(), slot)
-			? Optional.of(((BlockItem) slot.getItem()).getBlock()) : Optional.empty();
+		Optional<ItemStack> function = needs.isPresent() && matches(needs.get(), slot) ? Optional.of(slot.copy()) : Optional.empty();
 		Why why = project.busy() ? Why.BUSY
 			: lines.isEmpty() ? Why.UNCOUNTED
 			: !enough ? Why.SHORT
@@ -175,11 +179,11 @@ public final class Copying {
 	}
 
 	/**
-	 * Spend what a copy costs, if the bench can pay all of it right now: every material and the
-	 * block in the functional slot, together, or nothing at all. What the copy works as, if it
-	 * was paid for; empty if it was not.
+	 * Spend what a copy costs, if the bench can pay all of it right now: every material and what
+	 * is in the functional slot, together, or nothing at all. What the copy works as, if it was
+	 * paid for; empty if it was not.
 	 */
-	public static Optional<Optional<Block>> charge(Ledger ledger, int plot, Plan plan) {
+	public static Optional<Optional<ItemStack>> charge(Ledger ledger, int plot, Plan plan) {
 		Offer offer = offer(ledger.project(plot), Optional.of(plan));
 		if (!offer.ready()) return Optional.empty();
 		for (Line line : offer.lines()) ledger.change(plot, line.item(), -line.cost());
@@ -188,8 +192,8 @@ public final class Copying {
 	}
 
 	/** The copy: the original's looks, handle, format, maker and name, working as {@code function}, and holding nothing. */
-	public static ItemStack copyOf(ItemStack original, Plan plan, Optional<Block> function) {
-		ItemStack made = plan.looks().withFunction(function).toItem();
+	public static ItemStack copyOf(ItemStack original, Plan plan, Optional<ItemStack> function, net.minecraft.core.HolderLookup.Provider registries) {
+		ItemStack made = Bench.made(plan.looks(), function.orElse(ItemStack.EMPTY), registries);
 		Component name = original.get(DataComponents.CUSTOM_NAME);
 		if (name != null) made.set(DataComponents.CUSTOM_NAME, name.copy());
 		return made;
@@ -211,7 +215,7 @@ public final class Copying {
 	}
 
 	/** What to put in the functional slot: "an anvil" of any wear for an anvil. */
-	static Component needName(Block block) {
-		return isAnvil(block) ? Component.translatableWithFallback("minicraft-justfatlard.copy.any_anvil", "an anvil") : block.getName();
+	static Component needName(Item item) {
+		return isAnvil(item) ? Component.translatableWithFallback("minicraft-justfatlard.copy.any_anvil", "an anvil") : item.getDefaultInstance().getHoverName();
 	}
 }

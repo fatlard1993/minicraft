@@ -429,7 +429,7 @@ public final class Behaviours implements FabricClientGameTest {
 		check(putFunction(server, connection, bench, new ItemStack(Items.CRAFTING_TABLE)), "the crafting table was refused");
 		check(server.computeOnServer(s -> Bench.finish(connection.getServerPlayer(), s.overworld(), bench)), "could not finish the workbench");
 		Looks looks = taken(server, connection);
-		check(looks.function().equals(Optional.of(Blocks.CRAFTING_TABLE)), "the workbench does not work as a crafting table: " + looks.function());
+		check(looks.function().equals(Optional.of(Items.CRAFTING_TABLE)), "the workbench does not work as a crafting table: " + looks.function());
 		check(server.computeOnServer(s -> Ledger.get(s).project(plot).function().isEmpty()), "the crafting table was not spent");
 		BlockPos at = place(server, connection, looks.toItem(), stand);
 		use(server, connection, at);
@@ -449,7 +449,7 @@ public final class Behaviours implements FabricClientGameTest {
 	/** A miniature working as this block opens this menu, and it stays open. */
 	private static void menu(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, ItemStack plain,
 			net.minecraft.world.level.block.Block block, BlockPos stand, Class<?> menu) {
-		ItemStack item = Looks.of(plain).orElseThrow().withFunction(Optional.of(block)).toItem();
+		ItemStack item = Looks.of(plain).orElseThrow().withFunction(Optional.of(block.asItem())).toItem();
 		BlockPos at = place(server, connection, item, stand);
 		use(server, connection, at);
 		check(server.computeOnServer(s -> menu.isInstance(connection.getServerPlayer().containerMenu)), "working as " + block + ", it did not open its menu");
@@ -573,7 +573,7 @@ public final class Behaviours implements FabricClientGameTest {
 		});
 		check(made.has(DataComponents.CUSTOM_NAME) && made.getHoverName().getString().equals("The Cupboard"), "the cupboard is not named: " + made.getHoverName().getString());
 		Looks looks = Looks.of(made).orElseThrow();
-		check(looks.function().equals(Optional.of(Blocks.CHEST)), "the cupboard does not work as a chest");
+		check(looks.function().equals(Optional.of(Items.CHEST)), "the cupboard does not work as a chest");
 
 		BlockPos at = place(server, connection, made, stand);
 		check(server.computeOnServer(s -> ((MiniatureBlockEntity) s.overworld().getBlockEntity(at)).name().getString()).equals("The Cupboard"), "the placed cupboard lost its name");
@@ -675,7 +675,7 @@ public final class Behaviours implements FabricClientGameTest {
 			workshop.setBlock(min, Blocks.AIR.defaultBlockState(), 2);
 			workshop.setBlock(min.east(), Blocks.AIR.defaultBlockState(), 2);
 			workshop.setBlock(min.south(), Blocks.AIR.defaultBlockState(), 2);
-			ItemStack quarry = Looks.of(item).orElseThrow().withFunction(Optional.of(Blocks.CHEST)).toItem();
+			ItemStack quarry = Looks.of(item).orElseThrow().withFunction(Optional.of(Items.CHEST)).toItem();
 			quarry.set(DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("The Quarry"));
 			return quarry;
 		});
@@ -988,7 +988,7 @@ public final class Behaviours implements FabricClientGameTest {
 		takeOut(server, connection, again, 1);
 
 		// A chest of drawers holding diamonds: its copy needs a chest, and comes out empty.
-		ItemStack drawers = original.withFunction(Optional.of(Blocks.CHEST)).toItem();
+		ItemStack drawers = original.withFunction(Optional.of(Items.CHEST)).toItem();
 		drawers.set(DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Drawers"));
 		server.runOnServer(s -> connection.getServerPlayer().closeContainer());
 		BlockPos at = place(server, connection, drawers, stand);
@@ -1006,7 +1006,7 @@ public final class Behaviours implements FabricClientGameTest {
 		context.waitTick();
 		ItemStack drawersCopy = take(server, connection, third);
 		Looks drawn = Looks.of(drawersCopy).orElseThrow();
-		check(drawn.function().equals(Optional.of(Blocks.CHEST)), "the drawers' copy does not work as a chest: " + drawn.function());
+		check(drawn.function().equals(Optional.of(Items.CHEST)), "the drawers' copy does not work as a chest: " + drawn.function());
 		check(!Bench.holdsAnything(drawersCopy), "the drawers' copy came out holding something");
 		check(drawersCopy.getHoverName().getString().equals("Drawers"), "the drawers' copy lost its name");
 		check(server.computeOnServer(s -> Ledger.get(s).project(plot).function().isEmpty()), "the chest was not spent on the copy");
@@ -1017,8 +1017,8 @@ public final class Behaviours implements FabricClientGameTest {
 
 		// An anvil: any anvil does, and the copy wears the one spent.
 		server.runOnServer(s -> Ledger.get(s).setFunction(plot, new ItemStack(Items.CHIPPED_ANVIL)));
-		check(server.computeOnServer(s -> Copying.offer(Ledger.get(s).project(plot), Copying.plan(original.withFunction(Optional.of(Blocks.ANVIL)).toItem()))
-			.function()).equals(Optional.of(Blocks.CHIPPED_ANVIL)), "a chipped anvil does not serve for an anvil, or the copy is not chipped");
+		check(server.computeOnServer(s -> Copying.offer(Ledger.get(s).project(plot), Copying.plan(original.withFunction(Optional.of(Items.ANVIL)).toItem()))
+			.function().map(ItemStack::getItem)).equals(Optional.of(Items.CHIPPED_ANVIL)), "a chipped anvil does not serve for an anvil, or the copy is not chipped");
 		server.runOnServer(s -> Ledger.get(s).setFunction(plot, ItemStack.EMPTY));
 
 		// The bench broken with the drawers in the copy slot: the screen closes and they come back.
@@ -1057,7 +1057,7 @@ public final class Behaviours implements FabricClientGameTest {
 		Map<net.minecraft.world.item.Item, Long> cost = Map.of(Items.STONE, 1L, Items.GLASS, 1L, Items.OAK_DOOR, 1L, Items.OAK_STAIRS, 1L,
 			Items.OAK_SLAB, 1L, Items.SMOOTH_STONE_SLAB, 2L);
 		check(Copying.cells(hut).equals(cost), "the hut is reckoned at " + Copying.cells(hut) + ", not one block a cell with the door once");
-		ItemStack item = Looks.plain(hut).withFunction(Optional.of(Blocks.CHEST)).toItem();
+		ItemStack item = Looks.plain(hut).withFunction(Optional.of(Items.CHEST)).toItem();
 		item.set(DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Hut"));
 
 		server.runCommand("gamemode survival @a");
@@ -1264,7 +1264,7 @@ public final class Behaviours implements FabricClientGameTest {
 		check(!state(server, at).getValue(MiniatureBlock.HANDLED), "placing a block on it worked the handle");
 
 		// From before: a handle and a chest both. It works as the chest, and keeps what it holds.
-		Looks both = handled.withFunction(Optional.of(Blocks.CHEST));
+		Looks both = handled.withFunction(Optional.of(Items.CHEST));
 		check(!both.hasHandle(), "a miniature with a function still has a handle");
 		BlockPos old = site(server, connection, both.toItem(), origin.east(36).south(16));
 		server.runOnServer(s -> ((MiniatureBlockEntity) s.overworld().getBlockEntity(old)).function().container().setItem(0, new ItemStack(Items.DIAMOND, 2)));
@@ -1273,7 +1273,7 @@ public final class Behaviours implements FabricClientGameTest {
 		check(!state(server, old).getValue(MiniatureBlock.HANDLED), "an old handle-and-chest worked its handle");
 		server.runOnServer(s -> connection.getServerPlayer().closeContainer());
 		ItemStack kept = breakAndTake(context, server, connection, old);
-		check(Bench.holdsAnything(kept) && Looks.of(kept).orElseThrow().function().equals(Optional.of(Blocks.CHEST)), "the old handle-and-chest lost its diamonds or its chest");
+		check(Bench.holdsAnything(kept) && Looks.of(kept).orElseThrow().function().equals(Optional.of(Items.CHEST)), "the old handle-and-chest lost its diamonds or its chest");
 	}
 
 	/** The bench will not make a miniature with a handle and a function, whichever comes first. */

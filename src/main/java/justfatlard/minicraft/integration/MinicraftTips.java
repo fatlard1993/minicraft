@@ -44,7 +44,7 @@ public final class MinicraftTips {
 		if (miniature.name() != null) parts.add("\"" + miniature.name().getString() + "\"");
 		parts.add("Cut " + looks.off().n() + " to a side" + (looks.isSlab() ? ", a slab" : "") + looks.maker().map(name -> ", by " + name).orElse(""));
 		if (looks.respondsToRedstone()) parts.add("responds to redstone");
-		looks.function().ifPresent(block -> parts.add("works as " + block.getName().getString().toLowerCase(java.util.Locale.ROOT)));
+		looks.function().ifPresent(item -> parts.add((looks.worn() ? "worn as " : "works as ") + item.getDefaultInstance().getHoverName().getString().toLowerCase(java.util.Locale.ROOT)));
 		if (looks.hasHandle()) parts.add("right-click to work its handle");
 		return String.join(" · ", parts);
 	}
@@ -54,7 +54,7 @@ public final class MinicraftTips {
 		if (project.n() == 0) return "Choose a size to begin";
 		int materials = project.materials().size();
 		String held = materials == 0 ? "nothing loaded" : materials == 1 ? "1 material" : materials + " materials";
-		String function = project.function().isEmpty() ? "" : " · works as " + project.function().getHoverName().getString().toLowerCase(java.util.Locale.ROOT);
+		String function = project.function().isEmpty() ? "" : (justfatlard.minicraft.Worn.fits(project.function()) ? " · worn as " : " · works as ") + project.function().getHoverName().getString().toLowerCase(java.util.Locale.ROOT);
 		int inside = project.occupants().size();
 		String use = project.capturing() ? " · trying a build out" : inside == 1 ? " · 1 building" : inside > 1 ? " · " + inside + " building" : "";
 		return "Cut " + project.n() + " to a side" + (project.slab() ? ", a slab" : "") + " · " + held + function + use;

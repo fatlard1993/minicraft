@@ -66,6 +66,14 @@ Chosen on the bench before finishing, and tried out on the full-size build as it
   - **Jukebox**: right-click with a disc to play it, empty-handed to take it out. Under a chest of discs it plays them as a playlist, as a jukebox does: it pulls the first in by itself, swaps each for the next when it ends, and taking one out skips to the next. Breaking it keeps the disc in the miniature.
 
   Anything that keeps things will not take a shulker box or another miniature that keeps things.
+- **Be worn as something.** Put anything made to be worn on the head in the functional slot instead, a helmet, a turtle shell, a carved pumpkin, a mob's head, and the miniature, worn, is that thing, drawn as its build. Any size of miniature will do.
+  - **A helmet**: its armour, and its durability: the miniature wears as the helmet would, repairs at an anvil with what the helmet repairs with, and takes and keeps the helmet's enchantments, Protection, Respiration, Mending and the rest, from the helmet or from an anvil. Worn through, the helmet breaks and the miniature stays, worn as nothing.
+  - **A carved pumpkin**: an enderman does not mind being looked at, nor does a creaking, and you see through it as through a pumpkin.
+  - **A mob's head**: that mob sees you half as far.
+  - **A turtle shell**: its breath above water.
+  - **A golden helmet**: piglins take you for one of them, as they do with gold armour. So does gold built into the miniature itself: a single block of gold, raw gold or anything else piglins love is enough, whatever it is worn as.
+
+  Breaking the miniature down gives the thing back as it is now: its name, its trim and dye, its wear and its enchantments. Back on the bench to be worked on, it goes back in the functional slot the same way. A copy needs another of the same thing in the slot, and is worn as the one spent.
 - **Sound and break like what it is made of.** A placed miniature takes the block filling most of its build as built: as long to break as that block, quicker with the tool that block wants, and its sound and crumbs as it is mined and breaks, as it is placed, walked on and landed on. A miniature of mostly stone wants a pickaxe: by hand it takes as long as stone does by hand, but it always comes away whole, its build, its name and whatever it holds kept.
 
 **Placing one**: a miniature faces as its build did, the workshop's north the world's north, whichever way you stand. A slab goes on the bottom half, or on the top half when you click the underside of a block or the upper half of its side, as a slab does.

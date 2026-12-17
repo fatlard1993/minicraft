@@ -27,6 +27,7 @@ import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.EnchantmentMenu;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.Level;
@@ -132,21 +133,31 @@ public final class Functions {
 		return kindOf(block) != null;
 	}
 
-	public static boolean keepsThings(Block block) {
-		Kind kind = kindOf(block);
+	/** The block a placed miniature works as, for a function that names one; empty for one worn, or none. */
+	public static Optional<Block> placed(Item item) {
+		return item instanceof BlockItem block && supported(block.getBlock()) ? Optional.of(block.getBlock()) : Optional.empty();
+	}
+
+	/** Whether a miniature's function is anything it can be: a block it works as placed, or something worn. */
+	public static boolean supported(Item item) {
+		return placed(item).isPresent() || Worn.fits(item);
+	}
+
+	public static boolean keepsThings(Item item) {
+		Kind kind = placed(item).map(Functions::kindOf).orElse(null);
 		return kind != null && kind.keepsThings();
 	}
 
-	/** The function a miniature has as this block, or null if it cannot work as it. */
-	static Function create(Block block, MiniatureBlockEntity host) {
-		Kind kind = kindOf(block);
-		return kind == null ? null : kind.create(block, host);
+	/** The function a placed miniature has as this, or null if it works as nothing placed: something worn does nothing there. */
+	static Function create(Item item, MiniatureBlockEntity host) {
+		return placed(item).map(block -> kindOf(block).create(block, host)).orElse(null);
 	}
 
 	/** Why this cannot go in the functional slot, or null if it can. */
 	public static Component refusal(ItemStack stack) {
+		if (Worn.fits(stack)) return null;
 		if (!(stack.getItem() instanceof BlockItem item)) {
-			return Component.translatableWithFallback("minicraft-justfatlard.function.not_a_block", "Only a block goes in the functional slot.");
+			return Component.translatableWithFallback("minicraft-justfatlard.function.not_a_block", "Only a block a miniature can work as, or something worn on the head, goes in the functional slot.");
 		}
 		if (!supported(item.getBlock())) {
 			return Component.translatableWithFallback("minicraft-justfatlard.function.unsupported", "A miniature cannot work as %s.", item.getBlock().getName());
@@ -240,7 +251,7 @@ public final class Functions {
 			if (player.hasInfiniteMaterials() || player.getRandom().nextFloat() >= 0.12F || host.function() != this) return;
 			BlockState worn = AnvilBlock.damage(block.defaultBlockState());
 			if (worn == null && host.getLevel() != null) host.getLevel().levelEvent(1029, host.getBlockPos(), 0);
-			host.changeFunction(worn == null ? Optional.empty() : Optional.of(worn.getBlock()));
+			host.changeFunction(worn == null ? Optional.empty() : Optional.of(worn.getBlock().asItem()));
 		}
 
 		private static final class Worn extends AnvilMenu {

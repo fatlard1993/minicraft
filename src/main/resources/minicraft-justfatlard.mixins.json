@@ -13,7 +13,8 @@
     "RedstoneTorchMixin",
     "ServerLevelMixin",
     "ServerPlayerGameModeAccessor",
-    "SlotMixin"
+    "SlotMixin",
+    "WornThroughMixin"
   ],
   "injectors": {
     "defaultRequire": 1

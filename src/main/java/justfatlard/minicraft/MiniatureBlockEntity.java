@@ -20,6 +20,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.ItemContainerContents;
@@ -95,6 +96,11 @@ public class MiniatureBlockEntity extends BlockEntity {
 	private Transform transform = Transform.NONE;
 	/** What its function held, read from an item before it had a world to be loaded into. */
 	private CompoundTag pendingFunction;
+	/**
+	 * The thing it is worn as, kept as the item had it and given back to the item as it was ({@link Worn#KEY}).
+	 * What else the item carries of it, its armour and damage, the block entity keeps as any component it does not read.
+	 */
+	private CompoundTag worn;
 
 	public MiniatureBlockEntity(BlockPos pos, BlockState state) {
 		super(Main.MINIATURE_BLOCK_ENTITY, pos, state);
@@ -188,12 +194,12 @@ public class MiniatureBlockEntity extends BlockEntity {
 
 	/** Take on these looks: the function they name made afresh if it is not the one held, the majority worked out again. */
 	private void setLooks(Looks found) {
-		Block before = looks == null ? null : looks.function().orElse(null);
+		Item before = looks == null ? null : looks.function().orElse(null);
 		looks = found;
 		shapes.clear();
 		BlockState most = found.off().majority();
 		majority = most.isAir() ? Blocks.STONE.defaultBlockState() : most;
-		Block now = found.function().orElse(null);
+		Item now = found.function().orElse(null);
 		if (function == null || before != now) {
 			if (function != null) function.removed();
 			function = now == null ? null : Functions.create(now, this);
@@ -201,9 +207,9 @@ public class MiniatureBlockEntity extends BlockEntity {
 	}
 
 	/** It works as something else now, or as nothing: an anvil worn through. What it held is let go, since only an anvil wears. */
-	void changeFunction(Optional<Block> block) {
+	void changeFunction(Optional<Item> item) {
 		if (looks == null) return;
-		setLooks(looks.withFunction(block.filter(Functions::supported)));
+		setLooks(looks.withFunction(item.filter(Functions::supported)));
 		setChanged();
 	}
 
@@ -666,6 +672,7 @@ public class MiniatureBlockEntity extends BlockEntity {
 		Optional<Looks> found = Looks.of(data);
 		if (found.isEmpty()) return;
 		setLooks(found.get());
+		worn = data.copyTag().getCompound(Worn.KEY).orElse(null);
 		CompoundTag held = data.copyTag().getCompound(FUNCTION_KEY).orElse(null);
 		// A miniature from before the functional slot kept its chest's things as a container.
 		ItemContainerContents contents = components.get(DataComponents.CONTAINER);
@@ -688,6 +695,7 @@ public class MiniatureBlockEntity extends BlockEntity {
 		CompoundTag root = looks.toData().copyTag();
 		CompoundTag held = level == null ? pendingFunction : functionTag(level.registryAccess());
 		if (held != null && !held.isEmpty()) root.put(FUNCTION_KEY, held);
+		if (worn != null) root.put(Worn.KEY, worn.copy());
 		components.set(DataComponents.CUSTOM_DATA, CustomData.of(root));
 		looks.carriedLight().ifPresent(light -> components.set(DataComponents.BLOCK_STATE, light));
 		if (name != null) components.set(DataComponents.CUSTOM_NAME, name);
@@ -704,6 +712,7 @@ public class MiniatureBlockEntity extends BlockEntity {
 		super.saveAdditional(output);
 		if (looks != null) output.store("looks", CustomData.CODEC, looks.toData());
 		if (function != null) function.save(output.child("function"));
+		output.storeNullable(Worn.KEY, CompoundTag.CODEC, worn);
 		output.storeNullable("CustomName", ComponentSerialization.CODEC, name);
 		if (!transform.isNone()) output.putInt("construct_transform", transform.pack());
 		if (state != 0) output.putInt("chip_state", state);
@@ -714,6 +723,7 @@ public class MiniatureBlockEntity extends BlockEntity {
 		super.loadAdditional(input);
 		looks = null;
 		function = null;
+		worn = input.read(Worn.KEY, CompoundTag.CODEC).orElse(null);
 		name = parseCustomNameSafe(input, "CustomName");
 		transform = Transform.unpack(input.getIntOr("construct_transform", 0));
 		state = input.getIntOr("chip_state", 0);

@@ -442,6 +442,17 @@ placed on top; an old handle-and-chest opening as a chest and keeping its diamon
 together each way round and at finish. Not clicked through: the buttons' packets are not sent from the client (the handler is
 called with the packet the button would send), and the Construct button's disabled look is not checked on the client.
 
+**Worn as something** (`Worn`): what is made to be worn on the head goes in the functional slot
+too, and the miniature, worn, is that thing: what the game reads off it (armour, durability and
+repair, enchantments, a mob's head's halved sight, a netherite helmet's keeping out of fire) is
+copied onto the miniature as components, and the thing itself is kept whole beside the looks, given
+back as it is now when the miniature is broken down or edited again. Worn through, the thing goes and
+the miniature stays, worn as nothing. Not its drawing: worn, the build is what is drawn. What the
+game asks by item or tag (a carved pumpkin to an enderman, a golden helmet to a piglin, a turtle
+shell's breath, an anvil's enchantments) is answered by Pandorical's `wornAs`, and gold built into
+the miniature is gold to a piglin whatever it is worn as (`wornAsGold`). The build decides none of
+the numbers: a helmet's armour comes from the helmet.
+
 Known limits of the behaviours as built:
 
 - A miniature is powered from underneath while it is tried: the floor under the box becomes

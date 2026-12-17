@@ -579,8 +579,12 @@ public final class BenchScreen {
 			functionColor = GREY;
 		} else if (offer.needs().isPresent()) {
 			boolean has = offer.function().isPresent();
-			function = text("minicraft-justfatlard.copy.function_needed", "Works as %s: %s goes here, spent on the copy",
-				offer.needs().get().getName().getString(), Copying.needName(offer.needs().get()).getString());
+			Item needed = offer.needs().get();
+			function = Worn.fits(needed)
+				? text("minicraft-justfatlard.copy.function_needed_worn", "Worn as %s: %s goes here, spent on the copy",
+					needed.getDefaultInstance().getHoverName().getString(), Copying.needName(needed).getString())
+				: text("minicraft-justfatlard.copy.function_needed", "Works as %s: %s goes here, spent on the copy",
+					needed.getDefaultInstance().getHoverName().getString(), Copying.needName(needed).getString());
 			if (!has) functionColor = RED;
 		} else {
 			function = text("minicraft-justfatlard.copy.function_none", "Works as nothing: no block needed");
@@ -673,7 +677,13 @@ public final class BenchScreen {
 		private Optional<Copying.Plan> plan = Optional.empty();
 		/** The copy as shown in the slot, the same stack each time it is asked for until it is taken or changes. */
 		private ItemStack shown;
-		private Optional<net.minecraft.world.level.block.Block> shownFunction = Optional.empty();
+		private Optional<ItemStack> shownFunction = Optional.empty();
+
+		/** Whether the copy shown was made with this in the functional slot: a stack worn more since makes another. */
+		private static boolean sameFunction(Optional<ItemStack> shown, Optional<ItemStack> now) {
+			if (shown.isEmpty() || now.isEmpty()) return shown.isEmpty() == now.isEmpty();
+			return ItemStack.isSameItemSameComponents(shown.get(), now.get());
+		}
 		/** The tick a copy was last taken in: a shift-click takes one, not as many as the bench can pay for. */
 		private int takenAt = -1;
 
@@ -755,8 +765,8 @@ public final class BenchScreen {
 				shown = null;
 				return ItemStack.EMPTY;
 			}
-			if (shown == null || shown.isEmpty() || !shownFunction.equals(offer.function())) {
-				shown = Copying.copyOf(input, plan.get(), offer.function());
+			if (shown == null || shown.isEmpty() || !sameFunction(shownFunction, offer.function())) {
+				shown = Copying.copyOf(input, plan.get(), offer.function(), level.registryAccess());
 				shownFunction = offer.function();
 			}
 			return shown;
@@ -768,12 +778,12 @@ public final class BenchScreen {
 		 */
 		private ItemStack take() {
 			if (!copying || takenAt == level.getServer().getTickCount() || !stillHere() || plan().isEmpty()) return ItemStack.EMPTY;
-			Optional<Optional<net.minecraft.world.level.block.Block>> paid = Copying.charge(ledger, plot, plan.get());
+			Optional<Optional<ItemStack>> paid = Copying.charge(ledger, plot, plan.get());
 			if (paid.isEmpty()) {
 				shown = null;
 				return ItemStack.EMPTY;
 			}
-			ItemStack made = shown != null && !shown.isEmpty() && shownFunction.equals(paid.get()) ? shown : Copying.copyOf(input, plan.get(), paid.get());
+			ItemStack made = shown != null && !shown.isEmpty() && sameFunction(shownFunction, paid.get()) ? shown : Copying.copyOf(input, plan.get(), paid.get(), level.registryAccess());
 			shown = null;
 			takenAt = level.getServer().getTickCount();
 			level.playSound(null, bench, SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 1.0F, 1.4F);
@@ -827,7 +837,7 @@ public final class BenchScreen {
 				case COPY_OUT -> {
 					if (!stack.isEmpty() || shown == null) return;
 					ItemStack gone = shown;
-					ItemStack snapshot = Copying.copyOf(input, plan.get(), shownFunction);
+					ItemStack snapshot = Copying.copyOf(input, plan.get(), shownFunction, level.registryAccess());
 					if (take().isEmpty()) takeBack(gone, snapshot);
 				}
 				default -> {}

@@ -8,10 +8,11 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.BlockItemStateProperties;
 import net.minecraft.world.item.component.CustomData;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 
 import java.util.Optional;
@@ -24,8 +25,9 @@ import java.util.Optional;
  * powered look; one with a handle has a look with the handle worked, and with both, a look for
  * both at once. Four at most, which keeps a capture a fixed amount of work. The handle is the
  * cell that was worked, kept so the miniature can go back on a bench and keep it. The function is
- * the block from the bench's functional slot that a placed miniature works as (a furnace, a
- * crafting table); see {@link Functions}. A chip has a look for each state its circuit can be
+ * what was in the bench's functional slot: a block a placed miniature works as (a furnace, a
+ * crafting table; see {@link Functions}), or something worn on the head that the miniature is when
+ * worn (a helmet, a carved pumpkin; see {@link Worn}). Kept as an item, by the id the block shares. A chip has a look for each state its circuit can be
  * in, with the strength it gives out of each output; see {@link Circuit}. The maker is whoever
  * finished it, by name, for the card.
  * Whole texture draws it as one block carved to its shape, each material's texture cut once across
@@ -35,20 +37,20 @@ import java.util.Optional;
  * into it, kept as a slot count; read back, that is a chest or barrel function.
  */
 public record Looks(Miniature off, Optional<Miniature> powered, Optional<Miniature> handled,
-		Optional<Miniature> handledPowered, Optional<BlockPos> handle, Optional<Block> function, Optional<String> maker,
+		Optional<Miniature> handledPowered, Optional<BlockPos> handle, Optional<Item> function, Optional<String> maker,
 		boolean wholeTexture, Optional<Circuit> circuit) {
 
 	/** Under the as-built look's cells, how many cells one copy of a texture spans, as Pandorical's cells renderer reads it. */
 	private static final String TEXTURE_SPAN = "texture_span";
 
 	private record Extras(Optional<Miniature> powered, Optional<Miniature> handled, Optional<Miniature> handledPowered,
-			Optional<BlockPos> handle, Optional<Block> function, int storage, Optional<String> maker, Optional<Circuit> circuit) {
+			Optional<BlockPos> handle, Optional<Item> function, int storage, Optional<String> maker, Optional<Circuit> circuit) {
 		static final Codec<Extras> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 			Miniature.CODEC.optionalFieldOf("powered").forGetter(Extras::powered),
 			Miniature.CODEC.optionalFieldOf("handled").forGetter(Extras::handled),
 			Miniature.CODEC.optionalFieldOf("handled_powered").forGetter(Extras::handledPowered),
 			BlockPos.CODEC.optionalFieldOf("handle").forGetter(Extras::handle),
-			BuiltInRegistries.BLOCK.byNameCodec().optionalFieldOf("function").forGetter(Extras::function),
+			BuiltInRegistries.ITEM.byNameCodec().optionalFieldOf("function").forGetter(Extras::function),
 			// Only ever read: how a miniature from before the functional slot said it had storage.
 			Codec.INT.optionalFieldOf("storage", 0).forGetter(Extras::storage),
 			Codec.STRING.optionalFieldOf("maker").forGetter(Extras::maker),
@@ -60,9 +62,9 @@ public record Looks(Miniature off, Optional<Miniature> powered, Optional<Miniatu
 		return new Looks(off, Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), false, Optional.empty());
 	}
 
-	/** The same looks working as this block, or as nothing. */
-	public Looks withFunction(Optional<Block> block) {
-		return new Looks(off, powered, handled, handledPowered, handle, block, maker, wholeTexture, circuit);
+	/** The same looks working as this, or as nothing. */
+	public Looks withFunction(Optional<Item> item) {
+		return new Looks(off, powered, handled, handledPowered, handle, item, maker, wholeTexture, circuit);
 	}
 
 	/** The same looks, drawn as one block carved to its shape, or as tiny blocks. */
@@ -95,6 +97,11 @@ public record Looks(Miniature off, Optional<Miniature> powered, Optional<Miniatu
 
 	public boolean hasFunction() {
 		return function.isPresent();
+	}
+
+	/** Whether what it works as is worn on the head: the miniature, worn, is that. */
+	public boolean worn() {
+		return function.map(Worn::fits).orElse(false);
 	}
 
 	/** Whether what it works as keeps things in it: a chest, a furnace, a jukebox. */
@@ -134,10 +141,10 @@ public record Looks(Miniature off, Optional<Miniature> powered, Optional<Miniatu
 		boolean whole = root.getCompound(Miniature.KEY).flatMap(cells -> cells.getInt(TEXTURE_SPAN)).orElse(1) > 1;
 		if (read.isEmpty()) return Optional.of(plain(off.get()).withWholeTexture(whole));
 		Extras extras = read.get();
-		Optional<Block> function = extras.function();
+		Optional<Item> function = extras.function();
 		if (function.isEmpty() && extras.storage() > 0) {
 			function = Optional.of(off.get().palette().stream().anyMatch(state -> state.is(Blocks.BARREL))
-				&& off.get().palette().stream().noneMatch(state -> state.is(Blocks.CHEST)) ? Blocks.BARREL : Blocks.CHEST);
+				&& off.get().palette().stream().noneMatch(state -> state.is(Blocks.CHEST)) ? Items.BARREL : Items.CHEST);
 		}
 		return Optional.of(new Looks(off.get(), extras.powered(), extras.handled(), extras.handledPowered(), extras.handle(), function, extras.maker(), whole, extras.circuit()));
 	}
