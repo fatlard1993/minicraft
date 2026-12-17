@@ -77,6 +77,8 @@ Chosen on the bench before finishing, and tried out on the full-size build as it
   - **A golden helmet**: piglins take you for one of them, as they do with gold armour. So does gold built into the miniature itself: a single block of gold, raw gold or anything else piglins love is enough, whatever it is worn as.
 
   Breaking the miniature down gives the thing back as it is now: its name, its trim and dye, its wear and its enchantments. Back on the bench to be worked on, it goes back in the functional slot the same way. A copy needs another of the same thing in the slot, and is worn as the one spent.
+
+  With [Knick Knacks](https://github.com/fatlard1993/knick-knacks), a miniature finished to be worn is set down on a table or a shelf as a knick-knack, the way any helmet is, rather than placed as a block, and picked up again it is the same miniature.
 - **Sound and break like what it is made of.** A placed miniature takes the block filling most of its build as built: as long to break as that block, quicker with the tool that block wants, and its sound and crumbs as it is mined and breaks, as it is placed, walked on and landed on. A miniature of mostly stone wants a pickaxe: by hand it takes as long as stone does by hand, but it always comes away whole, its build, its name and whatever it holds kept.
 
 **Placing one**: a miniature faces as its build did, the workshop's north the world's north, whichever way you stand. A slab goes on the bottom half, or on the top half when you click the underside of a block or the upper half of its side, as a slab does.
