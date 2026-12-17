@@ -68,6 +68,10 @@ import java.util.Optional;
 public class MiniatureBlockEntity extends BlockEntity {
 	public static final String FIGURE_TAG = "minicraft_figure";
 	public static final String ANCHOR_TAG = "minicraft_anchor";
+	/** Beside the anchor and figure tags, on the drawing of another miniature sharing the block. */
+	static final String OTHER_TAG = "minicraft_other_half";
+	/** The display drawing a block sharing the block: a slab, a board, a topper. Drawn for every client. */
+	static final String OTHER_PIECE_TAG = "minicraft_other_piece";
 	/** Before a figure's cell, which it is tagged with too, so a change of look finds the figures that changed. */
 	private static final String CELL_TAG = "minicraft_cell:";
 	/** Past this many showing cells the displays stop; the structure has no such limit. */
@@ -101,6 +105,10 @@ public class MiniatureBlockEntity extends BlockEntity {
 	 * What else the item carries of it, its armour and damage, the block entity keeps as any component it does not read.
 	 */
 	private CompoundTag worn;
+	/** What shares its block, in the half its slab leaves; null for nothing. See {@link OtherHalf}. */
+	private OtherHalf other;
+	/** Which half it fills while something shares its block, whose state then says double. */
+	private SlabType ownHalf = SlabType.BOTTOM;
 
 	public MiniatureBlockEntity(BlockPos pos, BlockState state) {
 		super(Main.MINIATURE_BLOCK_ENTITY, pos, state);
@@ -222,7 +230,97 @@ public class MiniatureBlockEntity extends BlockEntity {
 	private double lift() {
 		Miniature look = miniature();
 		if (look == null || !look.isSlab()) return 0;
-		return getBlockState().getValue(MiniatureBlock.TYPE) == SlabType.TOP ? (double) (look.n() - look.height()) / look.n() : 0;
+		return half() == SlabType.TOP ? (double) (look.n() - look.height()) / look.n() : 0;
+	}
+
+	// --- Sharing the block ---
+
+	public Optional<OtherHalf> other() {
+		return Optional.ofNullable(other);
+	}
+
+	/** The half it fills: as its state says, or as kept while something shares the block. */
+	public SlabType half() {
+		SlabType type = getBlockState().getValue(MiniatureBlock.TYPE);
+		return type == SlabType.DOUBLE && other != null ? ownHalf : type;
+	}
+
+	/** Whether what shares the block is in the top half. */
+	private boolean otherInTop() {
+		return half() == SlabType.BOTTOM;
+	}
+
+	/** A block sharing it, as it stands now with its bit; null for none, or for another miniature. */
+	public BlockState carried() {
+		return other instanceof OtherHalf.Placed placed ? placed.state() : null;
+	}
+
+	/** Its state with what shares the block counted: the brighter light, and whether a carried topper is a signal source. */
+	BlockState withOther(BlockState state) {
+		Miniature look = looks == null ? null : looks.circuit().map(circuit -> circuit.look(this.state))
+			.orElseGet(() -> looks.look(state.getValue(MiniatureBlock.POWERED), state.getValue(MiniatureBlock.HANDLED)));
+		int light = Math.max(look == null ? 0 : look.light(), otherLight());
+		BlockState carried = carried();
+		return state.setValue(MiniatureBlock.LIGHT, light).setValue(MiniatureBlock.CARRIES_SIGNAL, carried != null && carried.isSignalSource());
+	}
+
+	private int otherLight() {
+		if (other instanceof OtherHalf.Mini mini) return mini.looks().off().light();
+		BlockState carried = carried();
+		return carried == null ? 0 : carried.getLightEmission();
+	}
+
+	/** Share the block with this, in the half its slab leaves: the state says double, and both are drawn. */
+	void join(ServerLevel level, OtherHalf joining) {
+		ownHalf = getBlockState().getValue(MiniatureBlock.TYPE);
+		other = joining;
+		shapes.clear();
+		setChanged();
+		level.setBlock(worldPosition, withOther(getBlockState().setValue(MiniatureBlock.TYPE, SlabType.DOUBLE)), Block.UPDATE_ALL);
+		show(level);
+	}
+
+	/** Alone again, in its own half: what shared the block taken off. */
+	void part(ServerLevel level) {
+		SlabType half = half();
+		other = null;
+		shapes.clear();
+		setChanged();
+		level.setBlock(worldPosition, withOther(getBlockState().setValue(MiniatureBlock.TYPE, half)), Block.UPDATE_ALL);
+		show(level);
+	}
+
+	/** A carried topper's bit written: its state kept, the block's light and source with it, and it drawn so. */
+	void setCarried(ServerLevel level, boolean on) {
+		BlockState was = carried();
+		if (was == null) return;
+		other = new OtherHalf.Placed(Toppers.carried(was.getBlock(), on));
+		shapes.clear();
+		setChanged();
+		BlockState next = withOther(getBlockState());
+		if (next != getBlockState()) level.setBlock(worldPosition, next, Block.UPDATE_ALL);
+		for (Display.BlockDisplay piece : piecesHere(level)) {
+			if (piece.entityTags().contains(OTHER_PIECE_TAG)) piece.setBlockState(carried());
+		}
+	}
+
+	/** The block the top of it is: what its surface sounds like underfoot. */
+	public BlockState surface() {
+		if (other != null && otherInTop()) {
+			if (other instanceof OtherHalf.Mini mini) {
+				BlockState most = mini.looks().off().majority();
+				return most.isAir() ? majority : most;
+			}
+			return carried();
+		}
+		return majority;
+	}
+
+	/** The block it shares with as its own item would be: the miniature placed, given back whole. */
+	ItemStack asItem() {
+		ItemStack stack = new ItemStack(Main.MINIATURE_ITEM);
+		stack.applyComponents(collectComponents());
+		return stack;
 	}
 
 	// --- Wearing a look ---
@@ -231,7 +329,7 @@ public class MiniatureBlockEntity extends BlockEntity {
 	void placed(ServerLevel level) {
 		if (looks != null && looks.isChip()) {
 			state = 0;
-			BlockState next = getBlockState().setValue(MiniatureBlock.CHIP, true).setValue(MiniatureBlock.LIGHT, miniature().light());
+			BlockState next = withOther(getBlockState().setValue(MiniatureBlock.CHIP, true));
 			if (next != getBlockState()) level.setBlock(worldPosition, next, Block.UPDATE_ALL);
 			show(level);
 			if (!circuit().atRest(state, readInputs(level))) level.scheduleTick(worldPosition, getBlockState().getBlock(), 1);
@@ -293,7 +391,7 @@ public class MiniatureBlockEntity extends BlockEntity {
 			state = next;
 			setChanged();
 			if (newLook) {
-				BlockState lit = getBlockState().setValue(MiniatureBlock.LIGHT, miniature().light());
+				BlockState lit = withOther(getBlockState());
 				if (lit != getBlockState()) level.setBlock(worldPosition, lit, Block.UPDATE_ALL);
 				redraw(level, before, liftBefore);
 			}
@@ -362,9 +460,7 @@ public class MiniatureBlockEntity extends BlockEntity {
 	private void setLook(ServerLevel level, boolean powered, boolean handled) {
 		if (looks == null) return;
 		boolean isHandled = handled && looks.hasHandle();
-		Miniature look = looks.look(powered, isHandled);
-		BlockState next = getBlockState().setValue(MiniatureBlock.POWERED, powered)
-			.setValue(MiniatureBlock.HANDLED, isHandled).setValue(MiniatureBlock.LIGHT, look.light());
+		BlockState next = withOther(getBlockState().setValue(MiniatureBlock.POWERED, powered).setValue(MiniatureBlock.HANDLED, isHandled));
 		if (next != getBlockState()) level.setBlock(worldPosition, next, Block.UPDATE_ALL);
 	}
 
@@ -382,6 +478,54 @@ public class MiniatureBlockEntity extends BlockEntity {
 		anchor.addTag(ANCHOR_TAG);
 		// Its structure is built as it loads, which adding it is the first time of.
 		level.addFreshEntity(anchor);
+		showOther(level);
+	}
+
+	/**
+	 * What shares the block, drawn beside it: a block as one display, for every client, standing
+	 * half a block up if it rests on the miniature; another miniature as a build of its own, a
+	 * structure on an anchor of its own and figures for whoever cannot draw that, never turned.
+	 */
+	private void showOther(ServerLevel level) {
+		if (other == null) return;
+		boolean inTop = otherInTop();
+		if (other instanceof OtherHalf.Placed placed) {
+			Display.BlockDisplay piece = new Display.BlockDisplay(EntityTypes.BLOCK_DISPLAY, level);
+			piece.setPos(Vec3.atLowerCornerOf(worldPosition));
+			piece.setBlockState(placed.state());
+			piece.setViewRange(VIEW_RANGE);
+			if (placed.resting(inTop)) piece.setTransformation(new Transformation(new Vector3f(0, 0.5F, 0), new Quaternionf(), new Vector3f(1), new Quaternionf()));
+			piece.addTag(OTHER_PIECE_TAG);
+			level.addFreshEntity(piece);
+			return;
+		}
+		Miniature look = ((OtherHalf.Mini) other).looks().off();
+		List<Miniature.Cell> showing = look.showing();
+		spawnFigures(level, showing.subList(0, Math.min(showing.size(), MAX_FIGURES)), look, 0, (float) otherLift(look), OTHER_TAG);
+		Display.BlockDisplay anchor = new Display.BlockDisplay(EntityTypes.BLOCK_DISPLAY, level);
+		anchor.setPos(Vec3.atLowerCornerOf(worldPosition));
+		anchor.setViewRange(VIEW_RANGE);
+		anchor.addTag(ANCHOR_TAG);
+		anchor.addTag(OTHER_TAG);
+		level.addFreshEntity(anchor);
+	}
+
+	/** How far up the block another miniature sharing it starts: on the upper half if it is there. */
+	private double otherLift(Miniature look) {
+		return otherInTop() ? (double) (look.n() - look.height()) / look.n() : 0;
+	}
+
+	/** The structure of another miniature sharing the block, on its own anchor. */
+	private void buildOther(Display.BlockDisplay anchor) {
+		if (!(other instanceof OtherHalf.Mini mini)) return;
+		Miniature look = mini.looks().off();
+		List<BlockEntry> blocks = new ArrayList<>();
+		for (Miniature.Cell at : look.showing()) blocks.add(new BlockEntry(new RelPos(at.x(), at.y(), at.z()), at.state()));
+		String id = structureId(anchor);
+		PandoricalApi.structures().spawn(anchor, id, blocks, new StructurePose(anchor.getX(), anchor.getY() + otherLift(look), anchor.getZ(), 0));
+		PandoricalApi.structures().setScale(id, 1.0F / look.n());
+		PandoricalApi.structures().setTextureSpan(id, mini.looks().textureSpan());
+		if (level instanceof ServerLevel server) PandoricalApi.blockShapes().setShape(server, worldPosition, shape().toAabbs());
 	}
 
 	/**
@@ -393,6 +537,7 @@ public class MiniatureBlockEntity extends BlockEntity {
 		Display.BlockDisplay anchor = null;
 		List<Display.BlockDisplay> standing = new ArrayList<>();
 		for (Display.BlockDisplay piece : piecesHere(level)) {
+			if (piece.entityTags().contains(OTHER_TAG) || piece.entityTags().contains(OTHER_PIECE_TAG)) continue;
 			if (piece.entityTags().contains(ANCHOR_TAG)) anchor = piece;
 			else standing.add(piece);
 		}
@@ -445,11 +590,12 @@ public class MiniatureBlockEntity extends BlockEntity {
 	}
 
 	private void spawnFigures(ServerLevel level, List<Miniature.Cell> cells) {
-		Miniature look = miniature();
-		Direction facing = getBlockState().getValue(MiniatureBlock.FACING);
-		Quaternionf turn = new Quaternionf().rotateY(-turns(facing) * (float) Math.PI / 2);
+		spawnFigures(level, cells, miniature(), turns(getBlockState().getValue(MiniatureBlock.FACING)), (float) lift(), null);
+	}
+
+	private void spawnFigures(ServerLevel level, List<Miniature.Cell> cells, Miniature look, int turns, float lift, String also) {
+		Quaternionf turn = new Quaternionf().rotateY(-turns * (float) Math.PI / 2);
 		float cell = 1.0F / look.n();
-		float lift = (float) lift();
 		Vector3f middle = new Vector3f(0.5F, 0, 0.5F);
 		for (Miniature.Cell at : cells) {
 			Vector3f offset = new Vector3f(at.x() * cell, at.y() * cell, at.z() * cell).sub(middle);
@@ -461,6 +607,7 @@ public class MiniatureBlockEntity extends BlockEntity {
 			piece.setTransformation(new Transformation(translation, new Quaternionf(turn), new Vector3f(cell), new Quaternionf()));
 			piece.addTag(FIGURE_TAG);
 			piece.addTag(cellTag(at));
+			if (also != null) piece.addTag(also);
 			level.addFreshEntity(piece);
 		}
 	}
@@ -471,6 +618,10 @@ public class MiniatureBlockEntity extends BlockEntity {
 	 * anchor loads.
 	 */
 	void build(Display.BlockDisplay anchor) {
+		if (anchor.entityTags().contains(OTHER_TAG)) {
+			buildOther(anchor);
+			return;
+		}
 		Miniature look = miniature();
 		if (look == null) return;
 		List<BlockEntry> blocks = new ArrayList<>();
@@ -539,7 +690,7 @@ public class MiniatureBlockEntity extends BlockEntity {
 	private List<Display.BlockDisplay> piecesHere(ServerLevel level) {
 		Vec3 corner = Vec3.atLowerCornerOf(worldPosition);
 		return level.getEntitiesOfClass(Display.BlockDisplay.class, new AABB(worldPosition).inflate(0.01),
-			piece -> (piece.entityTags().contains(FIGURE_TAG) || piece.entityTags().contains(ANCHOR_TAG))
+			piece -> (piece.entityTags().contains(FIGURE_TAG) || piece.entityTags().contains(ANCHOR_TAG) || piece.entityTags().contains(OTHER_PIECE_TAG))
 				&& piece.position().distanceToSqr(corner) < 1.0E-6);
 	}
 
@@ -563,16 +714,27 @@ public class MiniatureBlockEntity extends BlockEntity {
 	public VoxelShape shape() {
 		Miniature look = miniature();
 		if (look == null) return Shapes.block();
-		return shapes.computeIfAbsent(lookIndex(), index -> buildShape(look));
+		return shapes.computeIfAbsent(lookIndex(), index -> {
+			VoxelShape out = Shapes.or(cellsShape(look, lift(), true), otherShape());
+			return out.isEmpty() ? MiniatureBlock.fallbackShape(getBlockState().setValue(MiniatureBlock.TYPE, half())) : out;
+		});
+	}
+
+	/** What shares the block, solid as it is drawn: a block's own outline, half a block up if it rests on the miniature; another miniature's cells. */
+	private VoxelShape otherShape() {
+		if (other == null) return Shapes.empty();
+		if (other instanceof OtherHalf.Mini mini) return cellsShape(mini.looks().off(), otherLift(mini.looks().off()), false);
+		OtherHalf.Placed placed = (OtherHalf.Placed) other;
+		VoxelShape own = placed.state().getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
+		return placed.resting(otherInTop()) ? own.move(0, 0.5, 0) : own;
 	}
 
 	private static final int EXACT_BOX_LIMIT = 64;
 
-	private VoxelShape buildShape(Miniature look) {
+	private VoxelShape cellsShape(Miniature look, double lift, boolean turnedWithBlock) {
 		int n = look.n();
 		int height = look.height();
 		double cell = 1.0 / n;
-		double lift = lift();
 		boolean[] whole = new boolean[n * height * n];
 		VoxelShape out = Shapes.empty();
 		List<Miniature.Cell> all = new ArrayList<>();
@@ -583,7 +745,7 @@ public class MiniatureBlockEntity extends BlockEntity {
 		List<Miniature.Cell> partial = new ArrayList<>();
 		List<List<AABB>> partialBoxes = new ArrayList<>();
 		int boxes = 0;
-		for (Miniature.Cell at : turned(look, all)) {
+		for (Miniature.Cell at : turnedWithBlock ? turned(look, all) : all) {
 			VoxelShape own = at.state().getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
 			if (own.isEmpty()) own = at.state().getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
 			if (own.isEmpty()) continue;
@@ -621,8 +783,7 @@ public class MiniatureBlockEntity extends BlockEntity {
 				out = Shapes.joinUnoptimized(out, Shapes.box(from * cell, y * cell + lift, z * cell, x * cell, (y + 1) * cell + lift, (z + 1) * cell), BooleanOp.OR);
 			}
 		}
-		out = out.optimize();
-		return out.isEmpty() ? MiniatureBlock.fallbackShape(getBlockState()) : out;
+		return out.optimize();
 	}
 
 	// --- Kept ---
@@ -716,6 +877,10 @@ public class MiniatureBlockEntity extends BlockEntity {
 		output.storeNullable("CustomName", ComponentSerialization.CODEC, name);
 		if (!transform.isNone()) output.putInt("construct_transform", transform.pack());
 		if (state != 0) output.putInt("chip_state", state);
+		if (other != null) {
+			output.store("other_half", OtherHalf.CODEC, other);
+			output.putBoolean("own_top", ownHalf == SlabType.TOP);
+		}
 	}
 
 	@Override
@@ -727,6 +892,8 @@ public class MiniatureBlockEntity extends BlockEntity {
 		name = parseCustomNameSafe(input, "CustomName");
 		transform = Transform.unpack(input.getIntOr("construct_transform", 0));
 		state = input.getIntOr("chip_state", 0);
+		other = input.read("other_half", OtherHalf.CODEC).orElse(null);
+		ownHalf = input.getBooleanOr("own_top", false) ? SlabType.TOP : SlabType.BOTTOM;
 		input.read("looks", CustomData.CODEC).flatMap(Looks::of).ifPresent(this::setLooks);
 		version = VERSIONS.incrementAndGet();
 		if (looks == null || looks.circuit().map(circuit -> state >= circuit.states()).orElse(true)) state = 0;

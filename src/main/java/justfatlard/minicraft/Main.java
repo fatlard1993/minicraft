@@ -135,6 +135,11 @@ public class Main implements ModInitializer {
 			player instanceof ServerPlayer user && MiniatureBlockEntity.justWorkedWithItem(user) ? InteractionResult.FAIL : InteractionResult.PASS);
 		// A sneaking click with something that is not a block works a miniature's handle; vanilla would hand it to the item.
 		UseBlockCallback.EVENT.register(MiniatureBlock::sneakWithItem);
+		// A slab, a topper or another miniature slab into a miniature slab's empty half, or a miniature slab into a slab's.
+		UseBlockCallback.EVENT.register(Sharing::onUse);
+		// Hitting what stands on a miniature knocks just that off.
+		PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, blockEntity) ->
+			!(level instanceof ServerLevel server && state.is(MINIATURE) && Sharing.knockOff(server, player, pos)));
 
 		// In the workshop the console and the chests beside the box open, a click after asking the
 		// console marks the handle, and no other block opens a screen: a box is for building, and a

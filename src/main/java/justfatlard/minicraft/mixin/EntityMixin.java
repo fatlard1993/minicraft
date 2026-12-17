@@ -33,7 +33,7 @@ public abstract class EntityMixin {
 		Entity self = (Entity) (Object) this;
 		if (!state.is(justfatlard.minicraft.Main.MINIATURE) || self.level().isClientSide()) return;
 		if (!(self.level().getBlockEntity(pos) instanceof MiniatureBlockEntity miniature) || miniature.looks().isEmpty()) return;
-		BlockSoundSet sound = miniature.majority().getSounds(self.level());
+		BlockSoundSet sound = miniature.surface().getSounds(self.level());
 		sound.stepSound().ifPresent(step -> self.playSound(step, sound.volume() * 0.15F, sound.pitch()));
 		ci.cancel();
 	}

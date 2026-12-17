@@ -83,6 +83,14 @@ Chosen on the bench before finishing, and tried out on the full-size build as it
 
 **Clicking one**: a right-click works its handle if it has one, or opens what it works as. Sneak and right-click with an empty hand, on any miniature, to build it full size (below). Sneaking with a block in hand places the block against it, as with any block; sneaking with anything else in hand works its handle too.
 
+**Sharing a block**: a miniature slab shares its block with another half, the way [Mixed Slabs](https://github.com/fatlard1993/mixed-slabs) puts two slabs in one. Place the other half onto the slab's empty half, as you would put a slab onto a slab: the top face fills the top of a bottom slab, the underside the bottom of a top one, a side by whether you click above or below the middle. Sneak to place in the next space instead.
+
+- **A slab**, any slab, onto a miniature slab, or a miniature slab onto a slab: the miniature takes the block and keeps the slab in the other half.
+- **Another miniature slab**, of any size: both are drawn, each as its own build. Only one of the two may work as something (a function, a handle, a redstone look, a chip): that one keeps the block and takes the clicks, whichever was placed first. Two that both work will not share.
+- **With Mixed Slabs**, what stands on a slab there stands on a bottom miniature slab: a torch, a soul torch, a carpet, a floor board, a pressure plate, a button, a lever, a redstone torch, a lever torch, a player detector, a candle. Each works as it does on a mixed slab: click the top half to flip the lever, press the button or put the candle out, flint and steel lights the candle, a plate notices what stands on it, a redstone torch goes out when the block is powered, and a torch lights the block as a torch. A floor board can also lie under a top miniature slab, and a miniature slab can be placed onto a board. Hitting the top half knocks what stands there off and leaves the miniature.
+- **Broken**, the whole block gives both halves back: the miniature whole, and the other half as it would come on its own (a stone slab needs a pickaxe, as ever). It is as hard to break as the harder half, and sounds underfoot like the top one.
+- Building a shared block full size builds the miniature's half only, and carried at sea on a ship only the miniature is drawn.
+
 ## Building One Full Size
 
 Sneak and right-click a placed miniature with an empty hand. A dialog lists what it takes to build at full size, one block for every block in it (a door is one door, a double slab two slabs, the same as building it in the box), against what you carry, in red where you are short.
@@ -129,7 +137,6 @@ Where an op has turned it on, the world's own structures hold miniatures too, st
 - **Looks, not a living circuit.** A miniature has up to four looks (as built, powered, handle worked, and both), captured as it finishes. Clocks, counters and anything that keeps time stay full size.
 - **A handle and redstone together**: while its handle is on, a miniature powers what is beside it, and that can power it back, so it shows its powered look.
 - **Not every block can be worked as.** A beacon (its beam is drawn by a beacon block), a lectern (its pages pulse redstone from the block), a campfire (its cooking is drawn on the block), a crafter, dispenser, dropper or hopper (each works by redstone through the block's own state), a bell, note block, composter, cauldron, bed, respawn anchor, decorated pot, chiseled bookshelf or shelf: all refused in the functional slot.
-- **A slab is a slab alone.** Two slab miniatures do not join into one block.
 - **Full size, claims are not asked.** Building full size checks the game's own rules (spawn protection, the world border, game mode, build height) and Pandorical's trust, not a land-claim mod's.
 - **Sneaking with an item at a handle miniature** works the handle and does not use the item (no pouring a bucket against it while sneaking).
 - **A working miniature does not show it.** A furnace miniature does not light up while it burns, and a chest miniature's lid does not open: the look is the build's.

@@ -51,7 +51,8 @@ import java.util.Optional;
  *
  * <p>Which look it wears is in its state: powered by a neighbour, its handle worked, and how
  * bright its look is, so the world's light and redstone treat it like any block that changes. So
- * is which half a slab miniature fills: double for a block, bottom or top for a slab.
+ * is which half a slab miniature fills: double for a block, bottom or top for a slab, and double
+ * again for a slab sharing its block with another half, which its block entity keeps.
  *
  * <p>It sounds and breaks like whatever fills most of its build, through its block entity: the
  * time to break it, quicker with the tool that block wants, and the particles and sound as it goes.
@@ -64,6 +65,8 @@ public class MiniatureBlock extends Block implements EntityBlock, WorldlyContain
 	/** A chip, which redstone dust turns to as it does to a lever: whether a block is a source is asked of its state alone. */
 	public static final BooleanProperty CHIP = BooleanProperty.create("chip");
 	public static final IntegerProperty LIGHT = IntegerProperty.create("light", 0, 15);
+	/** A lever, a button, a plate or a redstone torch standing on it ({@link OtherHalf}): a source, which dust asks of the state alone. */
+	public static final BooleanProperty CARRIES_SIGNAL = BooleanProperty.create("carries_signal");
 	public static final EnumProperty<SlabType> TYPE = BlockStateProperties.SLAB_TYPE;
 
 	private static final VoxelShape BOTTOM = Block.box(0, 0, 0, 16, 8, 16);
@@ -72,12 +75,12 @@ public class MiniatureBlock extends Block implements EntityBlock, WorldlyContain
 	public MiniatureBlock(Properties properties) {
 		super(properties.noOcclusion().dynamicShape().pushReaction(PushReaction.POPPED).lightLevel(state -> state.getValue(LIGHT)));
 		registerDefaultState(stateDefinition.any().setValue(FACING, Direction.SOUTH)
-			.setValue(POWERED, false).setValue(HANDLED, false).setValue(CHIP, false).setValue(LIGHT, 0).setValue(TYPE, SlabType.DOUBLE));
+			.setValue(POWERED, false).setValue(HANDLED, false).setValue(CHIP, false).setValue(LIGHT, 0).setValue(TYPE, SlabType.DOUBLE).setValue(CARRIES_SIGNAL, false));
 	}
 
 	@Override
 	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-		builder.add(FACING, POWERED, HANDLED, CHIP, LIGHT, TYPE);
+		builder.add(FACING, POWERED, HANDLED, CHIP, LIGHT, TYPE, CARRIES_SIGNAL);
 	}
 
 	/**
@@ -153,6 +156,10 @@ public class MiniatureBlock extends Block implements EntityBlock, WorldlyContain
 	@Override
 	protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighbor, Orientation orientation, boolean movedByPiston) {
 		if (!(level instanceof ServerLevel server) || !(level.getBlockEntity(pos) instanceof MiniatureBlockEntity miniature)) return;
+		// A redstone torch standing on it decides in a tick of its own whether to burn, as on a mixed
+		// slab. Only a torch: one tick is kept per block, and a pressed button's is its letting go.
+		if (state.getValue(CARRIES_SIGNAL) && miniature.carried() instanceof BlockState carried && carried.getBlock() instanceof net.minecraft.world.level.block.RedstoneTorchBlock
+				&& !server.getBlockTicks().hasScheduledTick(pos, this)) server.scheduleTick(pos, this, 2);
 		// A chip moves on in its own ticks, never inside the update: one wired back into itself
 		// would otherwise answer itself forever within it.
 		if (miniature.looks().map(Looks::isChip).orElse(false)) {
@@ -167,24 +174,48 @@ public class MiniatureBlock extends Block implements EntityBlock, WorldlyContain
 	/** The tick a chip asked for: one step of its circuit. */
 	@Override
 	protected void tick(BlockState state, ServerLevel level, BlockPos pos, net.minecraft.util.RandomSource random) {
-		if (level.getBlockEntity(pos) instanceof MiniatureBlockEntity miniature) miniature.stepChip(level);
+		if (!(level.getBlockEntity(pos) instanceof MiniatureBlockEntity miniature)) return;
+		miniature.stepChip(level);
+		BlockState carried = miniature.carried();
+		if (carried != null) Toppers.tick(carried, level, pos, on -> miniature.setCarried(level, on));
+	}
+
+	/** Something in its space: a plate standing on it pressed, or let go. */
+	@Override
+	protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity, net.minecraft.world.entity.InsideBlockEffectApplier applier, boolean flag) {
+		if (!state.getValue(CARRIES_SIGNAL) || !(level instanceof ServerLevel server) || !(level.getBlockEntity(pos) instanceof MiniatureBlockEntity miniature)) return;
+		BlockState carried = miniature.carried();
+		if (carried != null) Toppers.pressure(carried, server, pos, on -> miniature.setCarried(server, on));
 	}
 
 	/** A worked handle is a lever thrown: a signal on every side while it is on. A trapped chest gives one while it is open. */
 	@Override
 	protected boolean isSignalSource(BlockState state) {
-		return state.getValue(HANDLED) || state.getValue(CHIP);
+		return state.getValue(HANDLED) || state.getValue(CHIP) || state.getValue(CARRIES_SIGNAL);
 	}
 
 	/** A chip powers what is against an output as a repeater does what it faces: through a block, too. */
 	@Override
 	protected int getDirectSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
-		if (!state.getValue(CHIP)) return 0;
-		return level.getBlockEntity(pos) instanceof MiniatureBlockEntity miniature ? miniature.chipSignal(direction.getOpposite()) : 0;
+		int carried = carriedSignal(state, level, pos, direction, true);
+		if (!state.getValue(CHIP)) return carried;
+		return Math.max(carried, level.getBlockEntity(pos) instanceof MiniatureBlockEntity miniature ? miniature.chipSignal(direction.getOpposite()) : 0);
 	}
 
 	@Override
 	protected int getSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
+		return Math.max(carriedSignal(state, level, pos, direction, false), ownSignal(state, level, pos, direction));
+	}
+
+	/** What a lever, a plate or a redstone torch standing on it gives, asked of the very component, as Mixed Slabs asks it. */
+	private static int carriedSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction, boolean direct) {
+		if (!state.getValue(CARRIES_SIGNAL) || !(level.getBlockEntity(pos) instanceof MiniatureBlockEntity miniature)) return 0;
+		BlockState carried = miniature.carried();
+		if (carried == null) return 0;
+		return direct ? carried.getDirectSignal(level, pos, direction) : carried.getSignal(level, pos, direction);
+	}
+
+	private static int ownSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
 		if (state.getValue(HANDLED)) return 15;
 		if (state.getValue(CHIP)) return level.getBlockEntity(pos) instanceof MiniatureBlockEntity miniature ? miniature.chipSignal(direction.getOpposite()) : 0;
 		return level.getBlockEntity(pos) instanceof MiniatureBlockEntity miniature && miniature.function() != null ? miniature.function().signal() : 0;
@@ -222,6 +253,7 @@ public class MiniatureBlock extends Block implements EntityBlock, WorldlyContain
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
 		if (!(level.getBlockEntity(pos) instanceof MiniatureBlockEntity miniature)) return InteractionResult.PASS;
+		if (usesTopper(miniature, level, pos, player, hit, ItemStack.EMPTY, InteractionHand.MAIN_HAND)) return InteractionResult.SUCCESS;
 		Looks looks = miniature.looks().orElse(null);
 		if (looks == null) return InteractionResult.PASS;
 		if (player.isSecondaryUseActive() && player.getMainHandItem().isEmpty() && player.getOffhandItem().isEmpty()) {
@@ -241,6 +273,11 @@ public class MiniatureBlock extends Block implements EntityBlock, WorldlyContain
 	 */
 	@Override
 	protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+		// A candle standing on it is lit by what lights candles, as on a mixed slab.
+		boolean lights = stack.getItem() instanceof net.minecraft.world.item.FlintAndSteelItem || stack.getItem() instanceof net.minecraft.world.item.FireChargeItem;
+		if (lights && level.getBlockEntity(pos) instanceof MiniatureBlockEntity carrier && usesTopper(carrier, level, pos, player, hit, stack, hand)) {
+			return InteractionResult.SUCCESS;
+		}
 		// Empty-handed, it comes here too: on to useWithoutItem, which opens the dialog for a sneak.
 		if (!stack.isEmpty() && level instanceof ServerLevel server && player instanceof ServerPlayer user && level.getBlockEntity(pos) instanceof MiniatureBlockEntity miniature) {
 			if (miniature.looks().map(Looks::hasHandle).orElse(false)) {
@@ -273,6 +310,14 @@ public class MiniatureBlock extends Block implements EntityBlock, WorldlyContain
 		return InteractionResult.SUCCESS;
 	}
 
+	/** A click on the top half, where a topper stands: it is worked as Mixed Slabs works one, a lever flipped, a candle lit or put out. */
+	private static boolean usesTopper(MiniatureBlockEntity miniature, Level level, BlockPos pos, Player player, BlockHitResult hit, ItemStack held, InteractionHand hand) {
+		BlockState carried = miniature.carried();
+		if (carried == null || player.isSecondaryUseActive() || hit.getLocation().y - pos.getY() <= 0.5 || miniature.half() != SlabType.BOTTOM) return false;
+		if (!(level instanceof ServerLevel server)) return true;
+		return Toppers.use(carried, level, pos, player, held, hand, on -> miniature.setCarried(server, on));
+	}
+
 	@Override
 	public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
 		if (level.isClientSide() || type != Main.MINIATURE_BLOCK_ENTITY) return null;
@@ -289,8 +334,20 @@ public class MiniatureBlock extends Block implements EntityBlock, WorldlyContain
 	@Override
 	protected float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
 		if (level.getBlockEntity(pos) instanceof MiniatureBlockEntity miniature && miniature.looks().isPresent()) {
+			// A torch or a lever standing on it comes off at its own speed when it is what is hit: see Sharing#knockOff.
+			BlockState carried = miniature.carried();
+			if (carried != null && miniature.half() == SlabType.BOTTOM && !carried.hasProperty(net.minecraft.world.level.block.SlabBlock.TYPE)
+					&& Sharing.aimsAtTop(player, pos)) {
+				return carried.getBlock().defaultBlockState().getDestroyProgress(player, level, pos) / Breaking.pace(player);
+			}
 			BlockState most = miniature.majority();
-			if (most.getDestroySpeed(level, pos) >= 0) return most.getDestroyProgress(player, level, pos) / Breaking.pace(player);
+			if (most.getDestroySpeed(level, pos) >= 0) {
+				float progress = most.getDestroyProgress(player, level, pos);
+				// Sharing its block, as hard as the harder half, as a mixed slab is: pairing it with something soft is no quicker way to break it.
+				BlockState other = miniature.other().map(half -> half instanceof OtherHalf.Placed placed ? placed.state() : ((OtherHalf.Mini) half).looks().off().majority()).orElse(null);
+				if (other != null && !other.isAir() && other.getDestroySpeed(level, pos) >= 0) progress = Math.min(progress, other.getDestroyProgress(player, level, pos));
+				return progress / Breaking.pace(player);
+			}
 		}
 		return super.getDestroyProgress(state, player, level, pos) / Breaking.pace(player);
 	}
@@ -312,6 +369,31 @@ public class MiniatureBlock extends Block implements EntityBlock, WorldlyContain
 			return;
 		}
 		super.spawnDestroyByEntityParticles(level, entity, pos, state);
+	}
+
+	/**
+	 * The miniature, whole, by its loot table; and what shared its block: another miniature as its
+	 * item, a block as its own loot table gives it, if the tool could have got it on its own.
+	 */
+	@Override
+	protected java.util.List<ItemStack> getDrops(BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder params) {
+		java.util.List<ItemStack> drops = new java.util.ArrayList<>(super.getDrops(state, params));
+		if (!(params.getOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY) instanceof MiniatureBlockEntity miniature)) return drops;
+		miniature.other().ifPresent(other -> {
+			if (other instanceof OtherHalf.Mini mini) {
+				drops.add(mini.item().copy());
+				return;
+			}
+			BlockState placed = ((OtherHalf.Placed) other).state();
+			// A slab as it lay; anything else as it stands by default, a lit candle a candle.
+			BlockState half = placed.hasProperty(net.minecraft.world.level.block.SlabBlock.TYPE) ? placed : placed.getBlock().defaultBlockState();
+			// The tool is asked only of a player, as vanilla asks it only in a player's breaking: an explosion takes a stone slab with it.
+			boolean byPlayer = params.getOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.THIS_ENTITY) instanceof Player;
+			ItemStack tool = params.getOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.TOOL) instanceof ItemStack held ? held : ItemStack.EMPTY;
+			if (byPlayer && half.requiresCorrectToolForDrops() && !tool.isCorrectToolForDrops(half)) return;
+			drops.addAll(half.getDrops(params));
+		});
+		return drops;
 	}
 
 	@Override

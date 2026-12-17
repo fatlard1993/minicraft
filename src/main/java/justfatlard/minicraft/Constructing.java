@@ -263,9 +263,10 @@ public final class Constructing {
 		Miniature build = survey.build();
 		if (!survey.free() && !take(player.getInventory(), survey.lines())) return Why.SHORT;
 
-		// The miniature comes away whole, through its own loot table, as breaking it gives it.
+		// The miniature comes away whole, through its own loot table, as breaking it gives it, and
+		// what shares its block with it: taken up, not broken by hand, so a stone slab needs no pickaxe.
 		BlockState held = level.getBlockState(at);
-		List<ItemStack> drops = Block.getDrops(held, level, at, miniature, player, ItemStack.EMPTY);
+		List<ItemStack> drops = Block.getDrops(held, level, at, miniature, null, ItemStack.EMPTY);
 		level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
 		for (ItemStack drop : drops) player.getInventory().placeItemBackInInventory(drop, Prediction.SERVER_ONLY);
 

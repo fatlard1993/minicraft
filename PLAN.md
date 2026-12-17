@@ -465,6 +465,16 @@ so builders share one stock and no pack size limits the palette. While the build
 skin of whoever stepped in first wears it beside the stand; figures and models a stopped server left
 standing are swept as builders come back.
 
+**Sharing a block** (`Sharing`, `OtherHalf`, `Toppers`): a miniature slab shares its block as two
+slabs do in Mixed Slabs, with another miniature slab, any plain slab, or, with Mixed Slabs loaded,
+any of its toppers (a torch, a carpet, a lever, a pressure plate, a button, a candle), worked through
+Mixed Slabs' `MixedSlabsApi`, reached by reflection so Minicraft runs without it. The other half is
+kept on the miniature's block entity and drawn by display entities; a placed slab's tool and drops
+are its own, a topper's signal, light and press are Mixed Slabs' own, and hitting the top knocks a
+topper off and leaves the miniature. Placing refuses where an entity stands in the half, as vanilla
+does. `SharingHalves` covers each pairing, every topper and signal in Mixed Slabs' palette, the
+drawing, the drops and the knock-off.
+
 Known limits of the behaviours as built:
 
 - A miniature is powered from underneath while it is tried: the floor under the box becomes
@@ -477,7 +487,8 @@ Known limits of the behaviours as built:
   pot, chiseled bookshelf, shelf. Each either draws its work on the block itself or works through
   its own block state, which a miniature does not have.
 - A working miniature does not show it: no lit furnace face, no opening lid.
-- Slab miniatures do not join into a double.
+- Two miniature slabs share a block, but are not one double miniature: each keeps its own
+  build, and each drops as itself.
 
 Pandorical 15.27.0 carries the two extensions, each a new channel behind a capability, each with
 its frozen byte sample, and its full suite passes: `scaled_structures` (`StructureApi.setScale`)

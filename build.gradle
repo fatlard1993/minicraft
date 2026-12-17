@@ -102,3 +102,13 @@ dependencies {
 	gametestCompileOnly files(pvpDimensionsJar)
 	gametestRuntimeOnly files(pvpDimensionsJar)
 }
+
+// Mixed Slabs, when it is built beside this one, for the tests of a torch or a lever standing on a
+// miniature slab: reached by reflection, so never compiled against.
+def mixedSlabsProperties = file("../mixed-slabs/gradle.properties")
+if (mixedSlabsProperties.exists()) {
+	def mixedSlabsProps = new Properties()
+	mixedSlabsProperties.withInputStream { mixedSlabsProps.load(it) }
+	def mixedSlabsJar = file("../mixed-slabs/build/libs/${mixedSlabsProps.getProperty("mod_id")}-${mixedSlabsProps.getProperty("mod_version")}.jar")
+	if (mixedSlabsJar.exists()) dependencies { gametestRuntimeOnly files(mixedSlabsJar) }
+}

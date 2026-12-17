@@ -38,7 +38,10 @@ public final class MiniatureDrawing {
 		// Turned, mirrored and flipped as it was set to be built, as it is drawn ashore.
 		Transform transform = Transform.unpack(saved.getIntOr("construct_transform", 0));
 		if (!transform.isNone()) look = transform.apply(look).build();
-		float lift = look.isSlab() && state.getValue(MiniatureBlock.TYPE) == SlabType.TOP ? (float) (look.n() - look.height()) / look.n() : 0;
+		// Sharing its block, the state says double and the half it fills is kept beside it.
+		boolean top = state.getValue(MiniatureBlock.TYPE) == SlabType.TOP
+			|| state.getValue(MiniatureBlock.TYPE) == SlabType.DOUBLE && saved.getBooleanOr("own_top", false);
+		float lift = look.isSlab() && top ? (float) (look.n() - look.height()) / look.n() : 0;
 		int turns = turns(state.getValue(MiniatureBlock.FACING));
 		// Full scale as it is ashore: one copy of each texture across the whole miniature.
 		int span = looks.get().wholeTexture() ? look.n() : 1;
