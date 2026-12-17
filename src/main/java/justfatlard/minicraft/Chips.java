@@ -264,6 +264,34 @@ public final class Chips {
 			int x = tick.cell() % job.n, z = tick.cell() / job.n % job.n, y = tick.cell() / (job.n * job.n);
 			level.scheduleTick(min.offset(x, y, z), tick.block(), tick.delay(), tick.priority());
 		}
+		forgetCopper(level);
+	}
+
+	/**
+	 * Conductive Copper's caches, dropped: it answers a read from what it worked out earlier in the
+	 * same game time, which a state put back at the start of a tick shares with the one read at
+	 * the end of the last, and a quiet write never reaches what would clear them.
+	 */
+	private static void forgetCopper(ServerLevel level) {
+		if (COPPER_INVALIDATE == null) return;
+		try {
+			COPPER_INVALIDATE.invoke(null, level);
+		} catch (ReflectiveOperationException | RuntimeException e) {
+			LOGGER.warn("Conductive Copper's invalidate failed; a chip with copper in it may be read wrong", e);
+		}
+	}
+
+	private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger(Main.MOD_ID);
+	private static final java.lang.reflect.Method COPPER_INVALIDATE = copperInvalidate();
+
+	private static java.lang.reflect.Method copperInvalidate() {
+		if (!net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("conductive_copper")) return null;
+		try {
+			return Class.forName("justfatlard.conductive_copper.api.ConductiveCopperApi").getMethod("invalidate", ServerLevel.class);
+		} catch (ReflectiveOperationException e) {
+			LOGGER.warn("Conductive Copper is here without ConductiveCopperApi.invalidate; a chip with copper in it may be read wrong");
+			return null;
+		}
 	}
 
 	/**

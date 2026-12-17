@@ -239,8 +239,8 @@ What a state is, and how it is put back, is where this goes wrong quietly:
   come, keep charge in its own saved data; it will publish a snapshot and restore for a bounding
   box, to be called around each step behind `isModLoaded`. Its per-tick cache is keyed by game
   time, which a step crosses with two states (read at the end of one tick, the next put back at
-  the start of the following tick, the same game time); whether that cache drops on a quiet
-  restore is asked of it.
+  the start of the following tick, the same game time), and a quiet restore never reaches
+  what clears it, so `ConductiveCopperApi.invalidate` is called by reflection after each one.
 - **Too many states.** A compile costs a tick per state per combination of inputs. Past 256
   states, or 2400 steps (two minutes), the bench says the circuit is too complicated to shrink,
   and it stays full size. Spare plots running copies of the box would divide the time.
