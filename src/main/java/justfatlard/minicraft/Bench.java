@@ -1,6 +1,7 @@
 package justfatlard.minicraft;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.core.registries.Registries;
@@ -196,6 +197,11 @@ public final class Bench {
 			ledger.setSlab(plot, miniature.isSlab());
 		}
 		ledger.setRedstone(plot, held.get().respondsToRedstone());
+		// A chip comes back with its faces, to be tried again as it was.
+		held.get().gate().ifPresent(gate -> {
+			for (Direction face : gate.inputs()) ledger.setPin(plot, face, Ledger.Pin.IN);
+			for (Direction face : gate.outputs()) ledger.setPin(plot, face, Ledger.Pin.OUT);
+		});
 		ledger.setWholeTexture(plot, held.get().wholeTexture());
 		// One made with both before that was settled comes back with its function only.
 		ledger.setHandle(plot, held.get().hasHandle() ? held.get().handle().orElse(null) : null);
@@ -260,11 +266,21 @@ public final class Bench {
 		// The floor laid as it should be first: a capture cut short by a stopped server could have
 		// left it as redstone blocks, and the look as built would be captured powered.
 		Workshop.prepare(workshop, plot, project.n());
+		Chips.unpower(workshop, plot, project.n(), project.height());
 		Optional<Miniature> captured = Miniature.capture(workshop, Workshop.origin(plot), project.n(), project.height());
 		if (captured.isEmpty()) return say(player, "minicraft-justfatlard.finish.too_many", "Too many different blocks to fit in one miniature.");
 		if (captured.get().isEmpty()) return say(player, "minicraft-justfatlard.finish.empty", "Nothing has been built yet.");
 
 		BlockPos handle = project.handle();
+		if (project.chip()) {
+			if (handle != null || !project.function().isEmpty()) {
+				return say(player, "minicraft-justfatlard.finish.chip_alone", "A chip has no handle and works as nothing else: clear them first.");
+			}
+			if (project.outputFaces().isEmpty()) return say(player, "minicraft-justfatlard.finish.chip_no_output", "A chip needs a face to give its signal out of.");
+			Chips.start(player, level, pos, plot, project);
+			say(player, "minicraft-justfatlard.finish.chip", "Trying every way it can be powered...");
+			return true;
+		}
 		if (handle != null && !project.function().isEmpty()) return say(player, "minicraft-justfatlard.finish.both", FUNCTION_FIRST);
 		if (handle != null && captured.get().at(handle.getX(), handle.getY(), handle.getZ()).isAir()) {
 			say(player, "minicraft-justfatlard.finish.no_handle", "The handle is gone; finishing without it.");
@@ -278,7 +294,7 @@ public final class Bench {
 
 		Workshop.clear(workshop, plot, project.n());
 		handOver(level, pos, plot, player.getUUID(), new Looks(captured.get(), Optional.empty(), Optional.empty(), Optional.empty(),
-			Optional.empty(), Optional.empty(), Optional.of(player.getName().getString()), false));
+			Optional.empty(), Optional.empty(), Optional.of(player.getName().getString()), false, Optional.empty()));
 		return true;
 	}
 

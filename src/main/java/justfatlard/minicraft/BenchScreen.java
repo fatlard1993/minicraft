@@ -10,6 +10,7 @@ import justfatlard.pandorical.api.PandoricalApi;
 import justfatlard.pandorical.api.ScreenApi;
 import justfatlard.pandorical.api.ScreenBuilder;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -74,6 +75,8 @@ public final class BenchScreen {
 	private static final int TAB = 44;
 	/** Where a grid not on the tab shown is put, slots and all, so they can be neither seen nor clicked. */
 	private static final int AWAY = -10000;
+	/** A chip's faces, in the order their buttons stand. */
+	private static final Direction[] FACES = {Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST, Direction.UP, Direction.DOWN};
 
 	private static final String DARK = "#404040";
 	private static final String GREY = "#707070";
@@ -123,6 +126,19 @@ public final class BenchScreen {
 			if (project != null && !project.capturing()) ledger.setRedstone(plot, !project.redstone());
 			open(player, level, bench);
 		}));
+		for (Direction face : FACES) {
+			screens.onAction(MAIN, "face_" + face.getSerializedName(), (player, data) -> act(player, (level, bench) -> {
+				Ledger ledger = Ledger.get(level.getServer());
+				int plot = Bench.plotOf(level, bench);
+				Ledger.Project project = ledger.project(plot);
+				if (project != null && !project.capturing()) {
+					Ledger.Pin next = project.pin(face).next();
+					// Past the most inputs a chip can try, a face goes from nothing straight to out.
+					if (!ledger.setPin(plot, face, next)) ledger.setPin(plot, face, next.next());
+				}
+				open(player, level, bench);
+			}));
+		}
 		screens.onAction(MAIN, "texture", (player, data) -> act(player, (level, bench) -> {
 			Ledger ledger = Ledger.get(level.getServer());
 			int plot = Bench.plotOf(level, bench);
@@ -163,6 +179,26 @@ public final class BenchScreen {
 		screens.onClose(SIZE, player -> pending.remove(player.getUUID()));
 		screens.onClose(MAIN, player -> pending.remove(player.getUUID()));
 		screens.onContainerRemoved(MAIN, player -> pending.remove(player.getUUID()));
+	}
+
+	private static String faceLabel(Direction face, Ledger.Pin pin) {
+		String letter = face.getSerializedName().substring(0, 1).toUpperCase(java.util.Locale.ROOT);
+		return switch (pin) {
+			case NONE -> letter + " -";
+			case IN -> text("minicraft-justfatlard.bench.face_in", "%s in", letter);
+			case OUT -> text("minicraft-justfatlard.bench.face_out", "%s out", letter);
+		};
+	}
+
+	private static String faceTooltip(Direction face, Ledger.Pin pin) {
+		String side = text("minicraft-justfatlard.face." + face.getSerializedName(), switch (face) {
+			case NORTH -> "North"; case SOUTH -> "South (front)"; case EAST -> "East"; case WEST -> "West"; case UP -> "Top"; case DOWN -> "Bottom";
+		});
+		return switch (pin) {
+			case NONE -> text("minicraft-justfatlard.bench.face_none_tip", "%s side: not part of a chip. Click to make it an input.", side);
+			case IN -> text("minicraft-justfatlard.bench.face_in_tip", "%s side: an input. Power against it turns the circuit on that side.", side);
+			case OUT -> text("minicraft-justfatlard.bench.face_out_tip", "%s side: an output. The circuit's signal comes out here.", side);
+		};
 	}
 
 	public static void forget(UUID player) {
@@ -308,7 +344,8 @@ public final class BenchScreen {
 		int rightX = PAD + LEFT + COLUMN_GAP;
 		int rightWidth = WIDTH - PAD - rightX;
 		int optionsTop = top + SHOWN_MATERIALS * ROW + GAP;
-		int textureTop = optionsTop + 14;
+		int facesTop = optionsTop + 14;
+		int textureTop = facesTop + 14;
 		int functionTop = textureTop + 16;
 		int handleTop = functionTop + 22;
 		int buttonsTop = top + 18 + GAP;
@@ -385,6 +422,16 @@ public final class BenchScreen {
 		screen.button("redstone", PAD, optionsTop, LEFT, 12, props(Map.of(ComponentType.PROP_LABEL, project.redstone()
 			? text("minicraft-justfatlard.bench.redstone_on", "Responds to redstone: yes")
 			: text("minicraft-justfatlard.bench.redstone_off", "Responds to redstone: no")), build, "redstone", true));
+		// A chip's faces, one button each, cycled: nothing, power in, signal out.
+		int faceWidth = (LEFT - GAP * (FACES.length - 1)) / FACES.length;
+		for (int i = 0; i < FACES.length; i++) {
+			Direction face = FACES[i];
+			Ledger.Pin pin = project.pin(face);
+			String id = "face_" + face.getSerializedName();
+			screen.button(id, PAD + i * (faceWidth + GAP), facesTop, faceWidth, 12, props(Map.of(
+				ComponentType.PROP_LABEL, faceLabel(face, pin),
+				ComponentType.PROP_TOOLTIP, faceTooltip(face, pin)), build, id, true));
+		}
 		screen.button("texture", PAD, textureTop, LEFT, 12, props(Map.of(ComponentType.PROP_LABEL, project.wholeTexture()
 			? text("minicraft-justfatlard.bench.texture_whole", "Texture: full scale")
 			: text("minicraft-justfatlard.bench.texture_tiny", "Texture: tiny blocks")), build, "texture", true));

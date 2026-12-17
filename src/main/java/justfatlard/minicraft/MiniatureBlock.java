@@ -61,6 +61,8 @@ public class MiniatureBlock extends Block implements EntityBlock, WorldlyContain
 	public static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
 	public static final BooleanProperty POWERED = BooleanProperty.create("powered");
 	public static final BooleanProperty HANDLED = BooleanProperty.create("handled");
+	/** A chip, which redstone dust turns to as it does to a lever: whether a block is a source is asked of its state alone. */
+	public static final BooleanProperty CHIP = BooleanProperty.create("chip");
 	public static final IntegerProperty LIGHT = IntegerProperty.create("light", 0, 15);
 	public static final EnumProperty<SlabType> TYPE = BlockStateProperties.SLAB_TYPE;
 
@@ -70,12 +72,12 @@ public class MiniatureBlock extends Block implements EntityBlock, WorldlyContain
 	public MiniatureBlock(Properties properties) {
 		super(properties.noOcclusion().dynamicShape().pushReaction(PushReaction.POPPED).lightLevel(state -> state.getValue(LIGHT)));
 		registerDefaultState(stateDefinition.any().setValue(FACING, Direction.SOUTH)
-			.setValue(POWERED, false).setValue(HANDLED, false).setValue(LIGHT, 0).setValue(TYPE, SlabType.DOUBLE));
+			.setValue(POWERED, false).setValue(HANDLED, false).setValue(CHIP, false).setValue(LIGHT, 0).setValue(TYPE, SlabType.DOUBLE));
 	}
 
 	@Override
 	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-		builder.add(FACING, POWERED, HANDLED, LIGHT, TYPE);
+		builder.add(FACING, POWERED, HANDLED, CHIP, LIGHT, TYPE);
 	}
 
 	/**
@@ -151,20 +153,45 @@ public class MiniatureBlock extends Block implements EntityBlock, WorldlyContain
 	@Override
 	protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighbor, Orientation orientation, boolean movedByPiston) {
 		if (!(level instanceof ServerLevel server) || !(level.getBlockEntity(pos) instanceof MiniatureBlockEntity miniature)) return;
+		// A chip answers a tick later, as a torch or a repeater does: answering at once, one wired
+		// back into itself would answer itself forever within the one update.
+		if (miniature.looks().map(Looks::isChip).orElse(false)) {
+			if (miniature.readRow(server) != miniature.row() && !server.getBlockTicks().hasScheduledTick(pos, this)) {
+				server.scheduleTick(pos, this, CHIP_DELAY);
+			}
+			return;
+		}
 		if (!miniature.looks().map(Looks::respondsToRedstone).orElse(false)) return;
 		boolean powered = level.hasNeighborSignal(pos);
 		if (powered != state.getValue(POWERED)) miniature.wear(server, powered, state.getValue(HANDLED));
 	}
 
+	/** A chip's delay, in game ticks: one redstone tick, a torch's. */
+	static final int CHIP_DELAY = 2;
+
+	/** The tick a chip asked for: it reads its inputs again and wears the row they make. */
+	@Override
+	protected void tick(BlockState state, ServerLevel level, BlockPos pos, net.minecraft.util.RandomSource random) {
+		if (level.getBlockEntity(pos) instanceof MiniatureBlockEntity miniature) miniature.updateChip(level);
+	}
+
 	/** A worked handle is a lever thrown: a signal on every side while it is on. A trapped chest gives one while it is open. */
 	@Override
 	protected boolean isSignalSource(BlockState state) {
-		return state.getValue(HANDLED);
+		return state.getValue(HANDLED) || state.getValue(CHIP);
+	}
+
+	/** A chip powers what is against an output as a repeater does what it faces: through a block, too. */
+	@Override
+	protected int getDirectSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
+		if (!state.getValue(CHIP)) return 0;
+		return level.getBlockEntity(pos) instanceof MiniatureBlockEntity miniature ? miniature.chipSignal(direction.getOpposite()) : 0;
 	}
 
 	@Override
 	protected int getSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
 		if (state.getValue(HANDLED)) return 15;
+		if (state.getValue(CHIP)) return level.getBlockEntity(pos) instanceof MiniatureBlockEntity miniature ? miniature.chipSignal(direction.getOpposite()) : 0;
 		return level.getBlockEntity(pos) instanceof MiniatureBlockEntity miniature && miniature.function() != null ? miniature.function().signal() : 0;
 	}
 

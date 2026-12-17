@@ -25,7 +25,8 @@ import java.util.Optional;
  * both at once. Four at most, which keeps a capture a fixed amount of work. The handle is the
  * cell that was worked, kept so the miniature can go back on a bench and keep it. The function is
  * the block from the bench's functional slot that a placed miniature works as (a furnace, a
- * crafting table); see {@link Functions}. The maker is whoever finished it, by name, for the card.
+ * crafting table); see {@link Functions}. A chip has a table of looks instead, one per
+ * combination of its inputs, with the strength it gives out of each output; see {@link Gate}. The maker is whoever finished it, by name, for the card.
  * Whole texture draws it as one block carved to its shape, each material's texture cut once across
  * the whole block, rather than as many tiny blocks each with a texture of its own.
  *
@@ -34,13 +35,13 @@ import java.util.Optional;
  */
 public record Looks(Miniature off, Optional<Miniature> powered, Optional<Miniature> handled,
 		Optional<Miniature> handledPowered, Optional<BlockPos> handle, Optional<Block> function, Optional<String> maker,
-		boolean wholeTexture) {
+		boolean wholeTexture, Optional<Gate> gate) {
 
 	/** Under the as-built look's cells, how many cells one copy of a texture spans, as Pandorical's cells renderer reads it. */
 	private static final String TEXTURE_SPAN = "texture_span";
 
 	private record Extras(Optional<Miniature> powered, Optional<Miniature> handled, Optional<Miniature> handledPowered,
-			Optional<BlockPos> handle, Optional<Block> function, int storage, Optional<String> maker) {
+			Optional<BlockPos> handle, Optional<Block> function, int storage, Optional<String> maker, Optional<Gate> gate) {
 		static final Codec<Extras> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 			Miniature.CODEC.optionalFieldOf("powered").forGetter(Extras::powered),
 			Miniature.CODEC.optionalFieldOf("handled").forGetter(Extras::handled),
@@ -49,27 +50,33 @@ public record Looks(Miniature off, Optional<Miniature> powered, Optional<Miniatu
 			BuiltInRegistries.BLOCK.byNameCodec().optionalFieldOf("function").forGetter(Extras::function),
 			// Only ever read: how a miniature from before the functional slot said it had storage.
 			Codec.INT.optionalFieldOf("storage", 0).forGetter(Extras::storage),
-			Codec.STRING.optionalFieldOf("maker").forGetter(Extras::maker)
+			Codec.STRING.optionalFieldOf("maker").forGetter(Extras::maker),
+			Gate.CODEC.optionalFieldOf("gate").forGetter(Extras::gate)
 		).apply(instance, Extras::new));
 	}
 
 	public static Looks plain(Miniature off) {
-		return new Looks(off, Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), false);
+		return new Looks(off, Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), false, Optional.empty());
 	}
 
 	/** The same looks working as this block, or as nothing. */
 	public Looks withFunction(Optional<Block> block) {
-		return new Looks(off, powered, handled, handledPowered, handle, block, maker, wholeTexture);
+		return new Looks(off, powered, handled, handledPowered, handle, block, maker, wholeTexture, gate);
 	}
 
 	/** The same looks, drawn as one block carved to its shape, or as tiny blocks. */
 	public Looks withWholeTexture(boolean whole) {
-		return new Looks(off, powered, handled, handledPowered, handle, function, maker, whole);
+		return new Looks(off, powered, handled, handledPowered, handle, function, maker, whole, gate);
 	}
 
 	/** How many cells one copy of a texture spans when it is drawn: the whole block, or each cell. */
 	public int textureSpan() {
 		return wholeTexture ? off.n() : 1;
+	}
+
+	/** A chip: a circuit whose every combination of inputs was tried at the bench; see {@link Gate}. */
+	public boolean isChip() {
+		return gate.isPresent();
 	}
 
 	public boolean respondsToRedstone() {
@@ -131,12 +138,12 @@ public record Looks(Miniature off, Optional<Miniature> powered, Optional<Miniatu
 			function = Optional.of(off.get().palette().stream().anyMatch(state -> state.is(Blocks.BARREL))
 				&& off.get().palette().stream().noneMatch(state -> state.is(Blocks.CHEST)) ? Blocks.BARREL : Blocks.CHEST);
 		}
-		return Optional.of(new Looks(off.get(), extras.powered(), extras.handled(), extras.handledPowered(), extras.handle(), function, extras.maker(), whole));
+		return Optional.of(new Looks(off.get(), extras.powered(), extras.handled(), extras.handledPowered(), extras.handle(), function, extras.maker(), whole, extras.gate()));
 	}
 
 	public CustomData toData() {
 		CompoundTag root = off.toData().copyTag();
-		Tag extras = Extras.CODEC.encodeStart(NbtOps.INSTANCE, new Extras(powered, handled, handledPowered, handle, function, 0, maker)).getOrThrow();
+		Tag extras = Extras.CODEC.encodeStart(NbtOps.INSTANCE, new Extras(powered, handled, handledPowered, handle, function, 0, maker, gate)).getOrThrow();
 		if (extras instanceof CompoundTag more) root.merge(more);
 		if (wholeTexture) root.getCompound(Miniature.KEY).ifPresent(cells -> cells.putInt(TEXTURE_SPAN, textureSpan()));
 		return CustomData.of(root);

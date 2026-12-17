@@ -201,8 +201,12 @@ signal is on): sixteen strengths on k inputs is 16^k cases. Outputs keep their s
 has to reach the walls it names, as it has to reach the floor today.
 
 **Gates, with no memory of their own.** Every combination of the inputs is tried, settled and
-captured: the output strengths and a look. Five inputs is 32 tries, ten seconds or so. The placed
-chip reads its neighbours' signals and shows and gives what its build did for that combination.
+captured: the output strengths and a look. Settled is the box unchanged for ten ticks running; one
+still changing after two hundred is a clock, not a gate, and the bench says it never settles. The
+placed chip reads its neighbours' signals and shows and gives what its build did for that
+combination, a redstone tick after they change, as a torch does: answering at once, a chip wired
+back into itself would answer itself forever inside one update. Its outputs power through a
+block, as a repeater's does.
 
 **Circuits that remember** (a latch, a counter, a sequencer, a clock) are stepped one game tick at
 a time instead of settled. Each step restores a state of the box, sets the inputs, lets the world

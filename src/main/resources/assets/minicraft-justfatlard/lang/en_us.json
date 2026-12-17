@@ -36,5 +36,20 @@
   "structure.minicraft-justfatlard.dream_village_plains": "Dream Plains Village",
   "structure.minicraft-justfatlard.dream_village_savanna": "Dream Savanna Village",
   "structure.minicraft-justfatlard.dream_village_snowy": "Dream Snowy Village",
-  "structure.minicraft-justfatlard.dream_village_taiga": "Dream Taiga Village"
+  "structure.minicraft-justfatlard.dream_village_taiga": "Dream Taiga Village",
+  "minicraft-justfatlard.chip.never_settles": "It never settles: a chip has to come to rest however it is powered.",
+  "minicraft-justfatlard.finish.chip": "Trying every way it can be powered...",
+  "minicraft-justfatlard.finish.chip_alone": "A chip has no handle and works as nothing else: clear them first.",
+  "minicraft-justfatlard.finish.chip_no_output": "A chip needs a face to give its signal out of.",
+  "minicraft-justfatlard.bench.face_in": "%s in",
+  "minicraft-justfatlard.bench.face_out": "%s out",
+  "minicraft-justfatlard.bench.face_none_tip": "%s side: not part of a chip. Click to make it an input.",
+  "minicraft-justfatlard.bench.face_in_tip": "%s side: an input. Power against it turns the circuit on that side.",
+  "minicraft-justfatlard.bench.face_out_tip": "%s side: an output. The circuit's signal comes out here.",
+  "minicraft-justfatlard.face.north": "North",
+  "minicraft-justfatlard.face.south": "South (front)",
+  "minicraft-justfatlard.face.east": "East",
+  "minicraft-justfatlard.face.west": "West",
+  "minicraft-justfatlard.face.up": "Top",
+  "minicraft-justfatlard.face.down": "Bottom"
 }

@@ -73,6 +73,25 @@ public record Transform(int turns, boolean mirrorLeftRight, boolean mirrorFrontB
 	}
 
 	/** Packed for the block entity: two bits of turn, then a bit each. */
+	/**
+	 * Where a face of the box ends up once the build is turned, mirrored and flipped as
+	 * {@link #apply} moves its cells: a chip's faces go where its cells go.
+	 */
+	public Direction face(Direction boxFace) {
+		Direction face = boxFace;
+		if (upsideDown && face.getAxis() == Direction.Axis.Y) face = face.getOpposite();
+		if (mirrorLeftRight && face.getAxis() == Direction.Axis.X) face = face.getOpposite();
+		if (mirrorFrontBack && face.getAxis() == Direction.Axis.Z) face = face.getOpposite();
+		for (int i = 0; i < turns; i++) if (face.getAxis().isHorizontal()) face = face.getClockWise();
+		return face;
+	}
+
+	/** The face of the box that ends up facing this way. */
+	public Direction boxFace(Direction worldFace) {
+		for (Direction face : Direction.values()) if (face(face) == worldFace) return face;
+		return worldFace;
+	}
+
 	public int pack() {
 		return turns | (mirrorLeftRight ? 4 : 0) | (mirrorFrontBack ? 8 : 0) | (upsideDown ? 16 : 0);
 	}
