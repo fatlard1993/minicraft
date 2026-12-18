@@ -6,7 +6,7 @@ Build at full size, keep it as one block.
 
 A Miniature Bench cuts a block into 2 to 16 pieces a side. Load it with blocks, step into a box of your own in the workshop, and build there at full size with exactly what you loaded. Finish, and the build comes out as one block: a miniature, the whole build at a fraction of the size, solid where it is solid, ready to place.
 
-![A Miniature Bench, a short worktable with a spyglass on an iron arm over its cutting mat, beside two miniature cottages, one block each and facing the way they were built, with a fenced flower garden between them made as a slab, half a block high](screenshot.png)
+![A Miniature Bench, a short worktable with a spyglass on an iron arm over its cutting mat, beside two miniature cottages, one block each and facing the way they were built, with a fenced flower garden between them made as a slab, half a block high](screenshots/bench-and-miniatures.jpg)
 
 ## The bench
 
