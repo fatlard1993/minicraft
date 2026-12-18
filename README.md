@@ -1,6 +1,6 @@
 # Minicraft
 
-<a href="https://fatlard1993.github.io/ender-index/mod/github/fatlard1993/minicraft"><img src="https://fatlard1993.github.io/ender-index/badge.svg" alt="Listed on ender index" height="20"></a>
+<a href="https://fatlard1993.github.io/ender-index/mod/github/fatlard1993/minicraft"><img src="https://fatlard1993.github.io/ender-index/badge.svg" alt="Get it on ender index"></a>
 
 Build at full size, keep it as one block.
 
