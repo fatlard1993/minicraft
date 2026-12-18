@@ -6,11 +6,9 @@ Build at full size, keep it as one block.
 
 A Miniature Bench cuts a block into 2 to 16 pieces a side. Load it with blocks, step into a box of your own in the workshop, and build there at full size with exactly what you loaded. Finish, and the build comes out as one block: a miniature, the whole build at a fraction of the size, solid where it is solid, ready to place.
 
-## Screenshots
-
 ![A Miniature Bench, a short worktable with a spyglass on an iron arm over its cutting mat, beside two miniature cottages, one block each and facing the way they were built, with a fenced flower garden between them made as a slab, half a block high](screenshot.png)
 
-## The Bench
+## The bench
 
 Crafted from four planks, two by two, with an iron nugget and a spyglass side by side on top.
 
@@ -56,7 +54,7 @@ Crafted from four planks, two by two, with an iron nugget and a spyglass side by
 
 **Breaking the bench** gives back every whole block it holds and the block in its functional slot, and whatever stands in the box comes out as a miniature, finished or not, to carry on with at another bench. A bench somebody is building at cannot be broken.
 
-## What A Miniature Can Do
+## What a miniature can do
 
 Chosen on the bench before finishing, and tried out on the full-size build as it finishes:
 
@@ -99,7 +97,7 @@ Chosen on the bench before finishing, and tried out on the full-size build as it
 - **Broken**, the whole block gives both halves back: the miniature whole, and the other half as it would come on its own (a stone slab needs a pickaxe, as ever). It is as hard to break as the harder half, and sounds underfoot like the top one.
 - Building a shared block full size builds the miniature's half only, and carried at sea on a ship only the miniature is drawn.
 
-## Building One Full Size
+## Building one full size
 
 Sneak and right-click a placed miniature with an empty hand. A dialog lists what it takes to build at full size, one block for every block in it (a door is one door, a double slab two slabs, the same as building it in the box), against what you carry, in red where you are short.
 
@@ -110,7 +108,7 @@ Sneak and right-click a placed miniature with an empty hand. A dialog lists what
 - **What stops it**, and the dialog says which: anything in the way that a placed block would not replace (grass, flowers, water and the like do not count), anyone standing there, the world's build height, the world border, spawn protection, a game mode that cannot build, a part not loaded, or not being trusted with fire if it holds fire or lava. Never in the workshop.
 - **Settling in.** The blocks are set as they were, then the build is settled into the world once, the way a placed structure is: fences join what is beside them, redstone answers its neighbours, and anything left with nothing to hold it (a torch that stood on the box's floor, now over a drop) falls off as an item.
 
-## What Stays Out
+## What stays out
 
 - **Blocks that hold things** cannot be loaded as material. A chest, a furnace and the like go in the functional slot instead, empty.
 - **In the functional slot**, a block a miniature cannot work as is refused, and so is one with things in it. Of weapons, only swords and spears: a bow, crossbow, trident or mace works by what it is rather than what it carries, and is refused.
@@ -121,7 +119,7 @@ Sneak and right-click a placed miniature with an empty hand. A dialog lists what
 
 ## Dreams
 
-Sometimes a night's sleep goes somewhere, on a server that has dreams turned on. Once you are well asleep you may wake in the dream: floating islands of blossom, meadow, flowers, mushrooms and birch under a lavender sky, crowded with the world's structures and hiding miniatures nobody built.
+Sometimes a night's sleep goes somewhere, once dreams are turned on (Dreams, in `/pandorical settings pandorical`). Once you are well asleep you may wake in the dream: floating islands of blossom, meadow, flowers, mushrooms and birch under a lavender sky, crowded with the world's structures and hiding miniatures nobody built.
 
 - **You arrive with nothing.** Your pack is put aside, all of it, the pointer, crafting grid and the slots other mods add to your inventory included, and you can see in the dark there. Everyone lands on one of a handful of the same islands, night after night, so the dream fills in around them and you may find another dreamer's trail.
 - **The dream is crowded.** Villages of every kind, pillager outposts, shipwrecks run aground in the sky, end cities, igloos, pyramids, temples, witch huts, ruined portals, trail ruins, camps and the odd mansion, packed close enough to grow through one another. Their traps still work.
@@ -134,11 +132,11 @@ Sometimes a night's sleep goes somewhere, on a server that has dreams turned on.
 
 If it is still dark when you wake, you are laid back in your bed. While you dream you count as asleep in the world you lay down in: alone on the server, your night passes as a sleeper's would, and with others on you count toward the sleepers the night needs.
 
-## Miniatures In Structures
+## Miniatures in structures
 
-Where an op has turned it on, the world's own structures hold miniatures too, standing on a floor somewhere inside them rather than in a chest. Mostly something that fits the place: furniture, dishes and the village's own houses in a village (where a loot chest is sometimes a miniature instead), ships in a wreck, hoards and skulls in a temple, bones and fossils in an ancient city or a stronghold, furniture and instruments in a mansion, spoils in an outpost, potion shelves in a witch's hut. Sometimes anything at all, and now and then something stranger. A structure from another mod draws from everything.
+Where an op has turned it on (`structureMiniatures`, in `/pandorical settings minicraft-justfatlard`), the world's own structures hold miniatures too, standing on a floor somewhere inside them rather than in a chest. Mostly something that fits the place: furniture, dishes and the village's own houses in a village (where a loot chest is sometimes a miniature instead), ships in a wreck, hoards and skulls in a temple, bones and fossils in an ancient city or a stronghold, furniture and instruments in a mansion, spoils in an outpost, potion shelves in a witch's hut. Sometimes anything at all, and now and then something stranger. A structure from another mod draws from everything.
 
-## Known Limits
+## Known limits
 
 - **On a Big Boats ship** a miniature sails with the hull and is drawn as its build on deck while she sails, as it is wherever she docks. At sea it is solid as a whole block (or the half a slab fills) rather than exactly where its build is, and a player whose Pandorical is older than the server's sees nothing there.
 - **Redstone reaches a miniature from underneath** while it is tried out, so a circuit has to reach the floor of the box to respond.
@@ -164,7 +162,7 @@ With [PvP Dimensions](https://github.com/fatlard1993/pvp-dimensions) on the serv
 
 ### Players without Pandorical
 
-**Pandorical is required on the server, and wanted on every player's client**, at least the version this mod's `fabric.mod.json` names. A player without it cannot use a bench, which tells them so. A Pandorical client draws a miniature as one object at its true scale and stands on its exact shape, and a slab miniature at its half; carried, its item shows its own build. A Pandorical client too old to draw an item from its cells shows every miniature item as the same little cottage. A client without Pandorical sees a placed miniature drawn with block displays and collides with a full block. Whatever texture was chosen on the bench, it sees tiny blocks.
+[Fabric API](https://modrinth.com/mod/fabric-api) goes on the server with it. **[Pandorical](https://github.com/fatlard1993/pandorical) is required on the server, and wanted on every player's client**, at least the version this mod's `fabric.mod.json` names. A player without it cannot use a bench, which tells them so. A Pandorical client draws a miniature as one object at its true scale and stands on its exact shape, and a slab miniature at its half; carried, its item shows its own build. A Pandorical client too old to draw an item from its cells shows every miniature item as the same little cottage. A client without Pandorical sees a placed miniature drawn with block displays and collides with a full block. Whatever texture was chosen on the bench, it sees tiny blocks.
 
 ### Dream settings
 
