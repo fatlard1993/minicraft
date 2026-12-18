@@ -1,5 +1,7 @@
 # Minicraft
 
+<a href="https://fatlard1993.github.io/ender-index/mod/github/fatlard1993/minicraft"><img src="https://fatlard1993.github.io/ender-index/badge.svg" alt="Listed on ender index" height="20"></a>
+
 Build at full size, keep it as one block.
 
 A Miniature Bench cuts a block into 2 to 16 pieces a side. Load it with blocks, step into a box of your own in the workshop, and build there at full size with exactly what you loaded. Finish, and the build comes out as one block: a miniature, the whole build at a fraction of the size, solid where it is solid, ready to place.
