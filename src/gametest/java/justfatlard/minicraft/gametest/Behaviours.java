@@ -898,8 +898,7 @@ public final class Behaviours implements FabricClientGameTest {
 		long planks1 = cells(server, plot, Items.OAK_PLANKS);
 		long doors1 = cells(server, plot, Items.OAK_DOOR);
 		context.waitTicks(10);
-		// Pandorical's shootScreen crops even when no picture was taken, so it is only asked for one with -Ppictures.
-		if (justfatlard.pandorical.gametest.Pictures.wanted()) justfatlard.pandorical.gametest.Pictures.shootScreen(context, connection, "bench_copy");
+		if (justfatlard.pandorical.gametest.Pictures.wanted()) take(context, connection, "bench_copy");
 
 		// Taken with a click: charged exactly what building it took, the shed left in.
 		ItemStack copy = server.computeOnServer(s -> {
@@ -1313,7 +1312,7 @@ public final class Behaviours implements FabricClientGameTest {
 		});
 	}
 
-	/** With -Ppictures: the dialog, and the preview in the world with a spot in the way. */
+	/** With -Ppictures, into the run folder only: the dialog, and the preview in the world with a spot in the way. */
 	private static void pictures(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, BlockPos origin, Miniature hut) {
 		if (!justfatlard.pandorical.gametest.Pictures.wanted()) return;
 		server.runCommand("gamemode survival @a");
@@ -1325,7 +1324,7 @@ public final class Behaviours implements FabricClientGameTest {
 		server.runOnServer(s -> s.overworld().setBlockAndUpdate(at.offset(2, 1, -2), Blocks.DIRT.defaultBlockState()));
 		openDialog(server, connection, at);
 		context.waitTicks(10);
-		justfatlard.pandorical.gametest.Pictures.shootScreen(context, connection, "construct_dialog");
+		take(context, connection, "construct_dialog");
 		press(server, connection, "preview");
 		check(server.computeOnServer(s -> Preview.showing(connection.getServerPlayer(), at)), "the preview did not come on");
 		server.runOnServer(s -> PandoricalApi.screens().close(connection.getServerPlayer(), ConstructScreen.openId(connection.getServerPlayer())));
@@ -1333,9 +1332,21 @@ public final class Behaviours implements FabricClientGameTest {
 		justfatlard.pandorical.gametest.Pictures.look(server, Vec3.atCenterOf(at).add(-3.5, 2.5, 5.5), Vec3.atCenterOf(at).add(2, 1, -2));
 		context.waitTicks(20);
 		check(server.computeOnServer(s -> Preview.showing(connection.getServerPlayer(), at)), "the preview stopped by itself");
-		justfatlard.pandorical.gametest.Pictures.frame(context, connection, "construct_preview");
+		take(context, connection, "construct_preview");
 		// The dialog was closed for the shot, so the preview is stopped directly, not by its button.
 		server.runOnServer(s -> Preview.stop(connection.getServerPlayer(), false));
+	}
+
+	/**
+	 * Settled and taken, but left in the run folder: for looking over a change, not for the readme. A
+	 * screen is taken whole, not cropped to its panel as Pictures.shootScreen does.
+	 */
+	private static void take(ClientGameTestContext context, TestServerConnection connection, String name) {
+		justfatlard.pandorical.gametest.Pictures.settle(context, connection);
+		context.runOnClient(client -> client.gui.hud.getChat().clearMessages(false));
+		context.waitTick();
+		context.takeScreenshot(net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions.of(name)
+			.withSize(justfatlard.pandorical.gametest.Pictures.WIDTH, justfatlard.pandorical.gametest.Pictures.HEIGHT).disableCounterPrefix());
 	}
 
 	/** A build cut {@code n} to a side and this high, from its filled cells. */

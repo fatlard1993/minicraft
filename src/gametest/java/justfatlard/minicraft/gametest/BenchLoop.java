@@ -411,7 +411,7 @@ public final class BenchLoop implements FabricClientGameTest {
 		int seen = context.computeOnClient(client -> client.level.getEntitiesOfClass(Display.BlockDisplay.class,
 			new AABB(at).expandTowards(5, 1, 0).inflate(0.5)).size());
 		check(seen == 3, "the client was sent figures, or no anchors: " + seen + " displays for three miniatures");
-		justfatlard.pandorical.gametest.Pictures.frame(context, connection, "miniatures");
+		justfatlard.pandorical.gametest.Pictures.frame(context, connection, "bench-and-miniatures");
 		// The staging hid the HUD for the picture; the tests after this one draw the hand and hotbar.
 		context.runOnClient(client -> { if (client.gui.hud.isHidden()) client.gui.hud.toggle(); });
 	}
