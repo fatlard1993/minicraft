@@ -28,7 +28,9 @@ import java.util.concurrent.ConcurrentHashMap;
  * {@link Worn} keeps a helmet, given back as it is and gone when worn through.
  *
  * <p>Its box shows the weapon's own art as an outline in its middle slice ({@link #outline}): built
- * over it, the miniature is held where and as the weapon's sprite is.
+ * over it, the miniature is held where and as the weapon's sprite is. A sword is turned over along its
+ * blade from vanilla's angle ({@code miniature_cells_sword.json}), so the box's floor is toward the
+ * ground in the hand, as a spear's already is: what hangs under the blade, such as vines, hangs down.
  */
 public final class Wielded {
 	private Wielded() {}
