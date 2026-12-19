@@ -101,14 +101,14 @@ public final class Bench {
 		if (project.capturing()) return refuseBusy(player, project);
 		Component refused = Functions.refusal(stack);
 		if (refused != null) {
-			player.sendOverlayMessage(refused);
+			tell(player, refused);
 			return false;
 		}
 		if (!project.function().isEmpty()) return say(player, "minicraft-justfatlard.function.full", "Something is in the functional slot already.");
 		if (project.handle() != null) return say(player, "minicraft-justfatlard.function.has_handle", HANDLE_FIRST);
 		ledger.setFunction(plot, stack.split(1));
 		level.playSound(null, pos, SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 1.0F, 1.0F);
-		player.sendOverlayMessage(Worn.fits(project.function())
+		tell(player, Worn.fits(project.function())
 			? Component.translatableWithFallback("minicraft-justfatlard.function.in_worn", "Worn on the head, the miniature will be %s.", project.function().getHoverName())
 			: Wielded.fits(project.function().getItem())
 			? Component.translatableWithFallback("minicraft-justfatlard.function.in_wielded", "Held, the miniature will be %s. Build over the outline in the box.", project.function().getHoverName())
@@ -154,7 +154,7 @@ public final class Bench {
 		ledger.load(plot, item, 1);
 		stack.consume(1, player);
 		level.playSound(null, pos, SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 1.0F, 0.8F);
-		player.sendOverlayMessage(Component.translatableWithFallback("minicraft-justfatlard.load.done",
+		tell(player, Component.translatableWithFallback("minicraft-justfatlard.load.done",
 			"%s in: %s cells", item.getName(new ItemStack(item)), project.cells(item)));
 		Visits.refreshBuilders(level.getServer(), plot);
 		return true;
@@ -182,7 +182,7 @@ public final class Bench {
 			return refuseBusy(player, project);
 		}
 		if (project.n() != 0 && project.n() != miniature.n()) {
-			player.sendOverlayMessage(Component.translatableWithFallback("minicraft-justfatlard.edit.size",
+			tell(player, Component.translatableWithFallback("minicraft-justfatlard.edit.size",
 				"That miniature is cut %s to a side; this bench cuts %s.", miniature.n(), project.n()));
 			return false;
 		}
@@ -270,8 +270,15 @@ public final class Bench {
 
 		BlockPos handle = project.handle();
 		if (project.chip()) {
-			if (handle != null || !project.function().isEmpty()) {
-				return say(player, "minicraft-justfatlard.finish.chip_alone", "A chip has no handle and works as nothing else: clear them first.");
+			if (!project.function().isEmpty()) {
+				return tell(player, Component.translatableWithFallback("minicraft-justfatlard.finish.chip_function",
+					"Sides set to in or out (%s) make this a chip, and a chip cannot also work as %s. Set those sides back to -, or take it out of the functional slot.",
+					chipSides(project), project.function().getHoverName()));
+			}
+			if (handle != null) {
+				return tell(player, Component.translatableWithFallback("minicraft-justfatlard.finish.chip_handle",
+					"Sides set to in or out (%s) make this a chip, and a chip has no handle. Set those sides back to -, or clear the handle beside the box.",
+					chipSides(project)));
 			}
 			if (project.outputFaces().isEmpty()) return say(player, "minicraft-justfatlard.finish.chip_no_output", "A chip needs a face to give its signal out of.");
 			Chips.start(player, level, pos, plot, project);
@@ -408,10 +415,10 @@ public final class Bench {
 		if (workshop != null) Stations.clear(workshop, plot);
 		level.playSound(null, pos, SoundEvents.ITEM_FRAME_ROTATE_ITEM, SoundSource.BLOCKS, 1.0F, 1.0F);
 		if (slivered.isEmpty()) {
-			player.sendOverlayMessage(Component.translatableWithFallback("minicraft-justfatlard.resize.done",
+			tell(player, Component.translatableWithFallback("minicraft-justfatlard.resize.done",
 				"Cut again from %s to %s a side: everything loaded came through.", was, size));
 		} else {
-			player.sendOverlayMessage(Component.translatableWithFallback("minicraft-justfatlard.resize.sliver",
+			tell(player, Component.translatableWithFallback("minicraft-justfatlard.resize.sliver",
 				"Cut again to %s: a sliver of %s too fine to cut at %s is kept aside, and comes back at a size that cuts it.",
 				size, names(slivered), size));
 		}
@@ -505,8 +512,7 @@ public final class Bench {
 	}
 
 	static boolean refuseBusy(ServerPlayer player, Ledger.Project project) {
-		player.sendOverlayMessage(busyMessage(project));
-		return false;
+		return tell(player, busyMessage(project));
 	}
 
 	/** The message for a bench that cannot be broken now, for the break event: who is in its box. */
@@ -520,7 +526,22 @@ public final class Bench {
 	}
 
 	static boolean say(ServerPlayer player, String key, String fallback) {
-		player.sendOverlayMessage(Component.translatableWithFallback(key, fallback));
+		return tell(player, Component.translatableWithFallback(key, fallback));
+	}
+
+	/** Told over the hotbar, and on the bench's screen when it answers what was just pressed there ({@link BenchScreen#heard}). */
+	static boolean tell(ServerPlayer player, Component message) {
+		player.sendOverlayMessage(message);
+		BenchScreen.heard(player, message);
 		return false;
+	}
+
+	/** The sides that make a build a chip, lettered as the bench's buttons letter them. */
+	private static String chipSides(Ledger.Project project) {
+		List<String> sides = new ArrayList<>();
+		for (Direction face : Direction.values()) {
+			if (project.pin(face) != Ledger.Pin.NONE) sides.add(face.getSerializedName().substring(0, 1).toUpperCase(java.util.Locale.ROOT));
+		}
+		return String.join(", ", sides);
 	}
 }

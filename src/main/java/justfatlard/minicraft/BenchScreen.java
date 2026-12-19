@@ -82,12 +82,23 @@ public final class BenchScreen {
 	private static final String GREY = "#707070";
 	private static final String RED = "#A02020";
 	private static final String GREEN = "#2E7D32";
+	/** The most lines a notice runs to: the longest the bench says, at the narrowest it is shown. */
+	private static final int NOTICE_LINES = 6;
+	private static final int NOTICE_HEIGHT = NOTICE_LINES * 10;
 
 	private record Pending(ServerLevel level, BlockPos bench, String screenId) {}
 
 	private static final Map<UUID, Pending> pending = new HashMap<>();
 	/** The slots each viewer of a bench has open, for the tabs and for keeping the copy's lines current. */
 	private static final Map<UUID, BenchSlots> viewing = new HashMap<>();
+	/**
+	 * What the bench said to someone while acting on what they pressed, shown on the screen it
+	 * reopens: said over the hotbar alone, it would be hidden under that screen.
+	 */
+	private static final Map<UUID, Notice> notices = new HashMap<>();
+	private static final Set<UUID> acting = new java.util.HashSet<>();
+
+	private record Notice(String text, boolean refused) {}
 
 	public static void register() {
 		ScreenApi screens = PandoricalApi.screens();
@@ -95,7 +106,10 @@ public final class BenchScreen {
 			int size = n;
 			screens.onAction(SIZE, "n" + n, (player, data) -> act(player, (level, bench) -> {
 				if (Bench.changeSize(player, level, bench, size)) open(player, level, bench);
-				else openSizes(player, level, bench);
+				else {
+					refused(player);
+					openSizes(player, level, bench);
+				}
 			}));
 		}
 		screens.onAction(SIZE, "back", (player, data) -> act(player, (level, bench) -> open(player, level, bench)));
@@ -107,7 +121,7 @@ public final class BenchScreen {
 		});
 		screens.onAction(MAIN, "enter", (player, data) -> act(player, (level, bench) -> Visits.enter(player, Bench.plotOf(level, bench))));
 		screens.onAction(MAIN, "finish", (player, data) -> act(player, (level, bench) -> {
-			Bench.finish(player, level, bench);
+			if (!Bench.finish(player, level, bench)) refused(player);
 			open(player, level, bench);
 		}));
 		screens.onAction(MAIN, "withdraw", (player, data) -> act(player, (level, bench) -> {
@@ -144,7 +158,10 @@ public final class BenchScreen {
 		}));
 		screens.onAction(MAIN, "resize", (player, data) -> act(player, (level, bench) -> {
 			if (Bench.resize(player, level, bench)) openSizes(player, level, bench);
-			else open(player, level, bench);
+			else {
+				refused(player);
+				open(player, level, bench);
+			}
 		}));
 		// The materials list scrolled by its own wheel or bar, and by the buttons beside it, which a
 		// pad's pointer can land on where rows of icons and words give it nothing.
@@ -199,6 +216,7 @@ public final class BenchScreen {
 
 	public static void forget(UUID player) {
 		pending.remove(player);
+		notices.remove(player);
 		viewing.remove(player);
 	}
 
@@ -212,7 +230,23 @@ public final class BenchScreen {
 		PandoricalApi.screens().close(player, asked.screenId());
 		if (player.level() != asked.level() || player.distanceToSqr(Vec3.atCenterOf(asked.bench())) > REACH * REACH) return;
 		if (!(asked.level().getBlockEntity(asked.bench()) instanceof BenchBlockEntity)) return;
-		act.at(asked.level(), asked.bench());
+		acting.add(player.getUUID());
+		try {
+			act.at(asked.level(), asked.bench());
+		} finally {
+			acting.remove(player.getUUID());
+			notices.remove(player.getUUID());
+		}
+	}
+
+	/** Something the bench told this player: kept for the screen only while it answers a press on it. */
+	static void heard(ServerPlayer player, Component message) {
+		if (acting.contains(player.getUUID())) notices.put(player.getUUID(), new Notice(message.getString(), false));
+	}
+
+	/** What was last said answers a press that was turned down. */
+	private static void refused(ServerPlayer player) {
+		notices.computeIfPresent(player.getUUID(), (id, notice) -> new Notice(notice.text(), true));
 	}
 
 	public static void open(ServerPlayer player, ServerLevel level, BlockPos bench) {
@@ -228,7 +262,7 @@ public final class BenchScreen {
 			return;
 		}
 		Layout layout = new Layout();
-		ScreenBuilder screen = mainScreen(level, plot, project, layout);
+		ScreenBuilder screen = mainScreen(level, plot, project, layout, notices.remove(player.getUUID()));
 		layout.screenId = screen.screenId();
 		pending.put(player.getUUID(), new Pending(level, bench.immutable(), screen.screenId()));
 		BenchSlots slots = new BenchSlots(player, level, bench.immutable(), plot, layout);
@@ -248,17 +282,18 @@ public final class BenchScreen {
 		}
 		Ledger.Project project = Ledger.get(level.getServer()).project(Bench.plotOf(level, bench));
 		if (project == null) return;
-		ScreenBuilder screen = sizeScreen(project);
+		ScreenBuilder screen = sizeScreen(project, notices.remove(player.getUUID()));
 		pending.put(player.getUUID(), new Pending(level, bench.immutable(), screen.screenId()));
 		PandoricalApi.screens().open(player, screen.build());
 	}
 
-	private static ScreenBuilder sizeScreen(Ledger.Project project) {
+	private static ScreenBuilder sizeScreen(Ledger.Project project, Notice notice) {
 		int rows = (Miniature.MAX_SIZE - Miniature.MIN_SIZE + COLUMNS) / COLUMNS;
 		int width = PAD * 2 + COLUMNS * BUTTON + (COLUMNS - 1) * GAP;
 		boolean again = project.n() != 0;
 		int sizesTop = 36 + (again ? 12 : 0);
-		int height = sizesTop + rows * (BUTTON + GAP) + PAD + (again ? 20 + GAP : 0);
+		int noticeTop = sizesTop + rows * (BUTTON + GAP) + (again ? 20 + GAP : 0);
+		int height = noticeTop + (notice == null ? 0 : NOTICE_HEIGHT) + PAD;
 		ScreenBuilder screen = new ScreenBuilder(SIZE).size(width, height).title("Miniature bench");
 		screen.panel("frame", 0, 0, width, height, Map.of());
 		screen.text("heading", PAD, PAD, Map.of(
@@ -276,6 +311,7 @@ public final class BenchScreen {
 			screen.button("back", PAD, sizesTop + rows * (BUTTON + GAP), width - PAD * 2, 20, Map.of(
 				ComponentType.PROP_LABEL, text("minicraft-justfatlard.size.back", "Keep %s", project.n())));
 		}
+		if (notice != null) notice(screen, notice, PAD, noticeTop, width - PAD * 2);
 		int shown = 0;
 		for (int n = Miniature.MIN_SIZE; n <= Miniature.MAX_SIZE; n++) {
 			int x = PAD + (shown % COLUMNS) * (BUTTON + GAP);
@@ -296,6 +332,8 @@ public final class BenchScreen {
 		int functionX, functionBuildY, functionCopyY, copyInX, copyOutX, copyY;
 		/** The materials list: the first row showing, and the most it can be scrolled. */
 		int materialsOffset, materialsMax;
+		/** What the screen says the last press came to, if anything. */
+		String notice = "";
 	}
 
 	/**
@@ -316,6 +354,12 @@ public final class BenchScreen {
 		PandoricalApi.screens().update(open.viewer, layout.screenId, updates);
 	}
 
+	/** What the bench screen this player has open says their last press came to, blank for nothing: for tests. */
+	public static String noticeShown(ServerPlayer player) {
+		BenchSlots open = viewing.get(player.getUUID());
+		return open == null ? "" : open.layout.notice;
+	}
+
 	/** Which row the materials list this player has open starts at: for tests. */
 	public static int materialsScrolledTo(ServerPlayer player) {
 		BenchSlots open = viewing.get(player.getUUID());
@@ -330,7 +374,7 @@ public final class BenchScreen {
 		return hidden;
 	}
 
-	private static ScreenBuilder mainScreen(ServerLevel level, int plot, Ledger.Project project, Layout layout) {
+	private static ScreenBuilder mainScreen(ServerLevel level, int plot, Ledger.Project project, Layout layout, Notice notice) {
 		List<Item> materials = project.materials();
 		int top = 30;
 		int rightX = PAD + LEFT + COLUMN_GAP;
@@ -344,7 +388,9 @@ public final class BenchScreen {
 		int insideTop = buttonsTop + 3 * (20 + GAP);
 		int copyCostTop = top + 66;
 		int costRows = (SHOWN_COST + 2) / 2;
-		int packTop = Math.max(handleTop + 20, Math.max(insideTop + 20, copyCostTop + costRows * 10)) + GAP;
+		int noticeTop = insideTop + 20;
+		int rightBottom = notice == null ? noticeTop : noticeTop + NOTICE_HEIGHT;
+		int packTop = Math.max(handleTop + 20, Math.max(rightBottom, copyCostTop + costRows * 10)) + GAP;
 		int height = packTop + 3 * 18 + 4 + 18 + PAD;
 		List<String> build = layout.build;
 		List<String> copy = layout.copy;
@@ -466,6 +512,12 @@ public final class BenchScreen {
 			ComponentType.PROP_COLOR, GREY,
 			ComponentType.PROP_WRAP_WIDTH, String.valueOf(rightWidth),
 			ComponentType.PROP_MAX_LINES, "2"), build, "inside", true));
+
+		if (notice != null) {
+			layout.notice = notice.text();
+			notice(screen, notice, rightX, noticeTop, rightWidth);
+			build.add("notice");
+		}
 
 		// --- Copy: built hidden, its two grids away from the screen until the tab is shown ---
 		layout.copyY = top;
@@ -899,6 +951,14 @@ public final class BenchScreen {
 
 		@Override
 		public void clearContent() {}
+	}
+
+	private static void notice(ScreenBuilder screen, Notice notice, int x, int y, int width) {
+		screen.text("notice", x, y, Map.of(
+			ComponentType.PROP_TEXT, notice.text(),
+			ComponentType.PROP_COLOR, notice.refused() ? RED : DARK,
+			ComponentType.PROP_WRAP_WIDTH, String.valueOf(width),
+			ComponentType.PROP_MAX_LINES, String.valueOf(NOTICE_LINES)));
 	}
 
 	private static String text(String key, String fallback, Object... args) {

@@ -15,6 +15,7 @@
 			"justfatlard.minicraft.gametest.CellsRemoved",
 			"justfatlard.minicraft.gametest.BenchLoop",
 			"justfatlard.minicraft.gametest.BenchListScrolls",
+			"justfatlard.minicraft.gametest.FinishSaysWhy",
 			"justfatlard.minicraft.gametest.Behaviours",
 			"justfatlard.minicraft.gametest.NotFromAnArena",
 			"justfatlard.minicraft.gametest.SharedBox",
