@@ -5,20 +5,23 @@
 	],
 	"group": "Building",
 	"versions": {
-    "0.4.14": [
-      "A miniature can be worn as what goes in the bench's functional slot: a helmet's armour, durability and enchantments, a carved pumpkin's hidden gaze, a mob's head, a turtle shell's breath, a golden helmet's gold to piglins.",
-      "Beside the box in the workshop stands a bench of its own, to step out, mark the handle, name the miniature and choose the rest; your pack keeps no slots for any of it.",
-      "Chests beside the box show everything the bench holds, so builders take from the same place and the materials are not limited by an inventory.",
-      "The model of the build stands on a stand of its own, and a figure beside it wears the build when it is to be worn.",
-      "A miniature is a slab when everything built stands in one half of the box, the bottom or the top, and a block otherwise: no longer chosen on the bench.",
-      "A miniature slab shares its block as two slabs do in Mixed Slabs: with any slab, with another miniature slab, and with Mixed Slabs 1.1.0 with a torch, carpet, lever, plate or candle standing on it, each working as it does on a mixed slab.",
-      "A miniature meant to be worn has a view through it, chosen on the bench beside the box: as worn, clear, a carved pumpkin's, frost, or a tint in any dye's colour. Worn as a carved pumpkin, it keeps endermen calm whatever it is seen through.",
-      "With Knick Knacks 1.2.5, a miniature finished to be worn, or to be held as a sword or a spear, is set down as a knick-knack, as a helmet or a sword is.",
-      "Put a sword or a spear in the functional slot and the miniature, held, is that weapon, built over the weapon's own outline shown in the box: its damage, sweep, a spear's charge and reach, durability and enchantments are the weapon's, and the build only decides how it looks. Sneak to set one down.",
-      "A chip: choose faces of the box as inputs and outputs on the bench, and the placed miniature gives out what its build did for every combination of inputs, so gates, latches and clocks shrink into one block.",
-      "Other mods can read a placed miniature's cells, clear cells from it, and say what a comparator reads from it.",
-      "Minicraft asks for Pandorical 15.50.0 or newer, which knows what a worn or held miniature counts as."
-    ],
+		"0.4.15": [
+			"The readme shows the mod at work in pictures that each earn their place, cropped to their subject and no heavier than a readme needs."
+		],
+		"0.4.14": [
+			"A miniature can be worn as what goes in the bench's functional slot: a helmet's armour, durability and enchantments, a carved pumpkin's hidden gaze, a mob's head, a turtle shell's breath, a golden helmet's gold to piglins.",
+			"Beside the box in the workshop stands a bench of its own, to step out, mark the handle, name the miniature and choose the rest; your pack keeps no slots for any of it.",
+			"Chests beside the box show everything the bench holds, so builders take from the same place and the materials are not limited by an inventory.",
+			"The model of the build stands on a stand of its own, and a figure beside it wears the build when it is to be worn.",
+			"A miniature is a slab when everything built stands in one half of the box, the bottom or the top, and a block otherwise: no longer chosen on the bench.",
+			"A miniature slab shares its block as two slabs do in Mixed Slabs: with any slab, with another miniature slab, and with Mixed Slabs 1.1.0 with a torch, carpet, lever, plate or candle standing on it, each working as it does on a mixed slab.",
+			"A miniature meant to be worn has a view through it, chosen on the bench beside the box: as worn, clear, a carved pumpkin's, frost, or a tint in any dye's colour. Worn as a carved pumpkin, it keeps endermen calm whatever it is seen through.",
+			"With Knick Knacks 1.2.5, a miniature finished to be worn, or to be held as a sword or a spear, is set down as a knick-knack, as a helmet or a sword is.",
+			"Put a sword or a spear in the functional slot and the miniature, held, is that weapon, built over the weapon's own outline shown in the box: its damage, sweep, a spear's charge and reach, durability and enchantments are the weapon's, and the build only decides how it looks. Sneak to set one down.",
+			"A chip: choose faces of the box as inputs and outputs on the bench, and the placed miniature gives out what its build did for every combination of inputs, so gates, latches and clocks shrink into one block.",
+			"Other mods can read a placed miniature's cells, clear cells from it, and say what a comparator reads from it.",
+			"Minicraft asks for Pandorical 15.50.0 or newer, which knows what a worn or held miniature counts as."
+		],
 		"0.4.13": [
 			"Names its worlds, biomes and dream structures, so the dream and the workshop are said by name and a dream village is found as Dream Plains Village.",
 			"The bench's list of what it holds has up and down buttons beside it when it is longer than it shows, so a controller can scroll it."
