@@ -249,8 +249,12 @@ public class Main implements ModInitializer {
 				PandoricalApi.blockMaterials().clearMaterial(level, anchor.blockPosition());
 			}
 		});
-		// A builder who died in the workshop wakes up outside it: put their pack back there.
-		ServerPlayerEvents.AFTER_RESPAWN.register((before, after, alive) -> {
+		// A builder who died in the workshop wakes up outside it: put their pack back there. Heard after the
+		// default phase, where Fabric copies the session onto the new body; in it, the session was there or
+		// not by which mod happened to load first.
+		Identifier respawned = Identifier.fromNamespaceAndPath(MOD_ID, "respawn");
+		ServerPlayerEvents.AFTER_RESPAWN.addPhaseOrdering(net.fabricmc.fabric.api.event.Event.DEFAULT_PHASE, respawned);
+		ServerPlayerEvents.AFTER_RESPAWN.register(respawned, (before, after, alive) -> {
 			Session session = Session.of(after);
 			if (session != null && !Workshop.isWorkshop(after.level())) Visits.finish(after, session);
 		});
