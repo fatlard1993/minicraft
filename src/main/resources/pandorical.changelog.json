@@ -5,6 +5,11 @@
 	],
 	"group": "Building",
 	"versions": {
+		"0.4.16": [
+			"A miniature sword is held turned over along its blade, so the box's floor is toward the ground and vines hung under the blade hang down rather than at the sky.",
+			"A full test run with Better Glass built beside it pictures a glass miniature, placed, held and shown as an item, its texture on each cell and across the whole block, for looking over its glass joining by eye.",
+			"A press on the bench that is turned down says why on the screen it reopens, and a chip that cannot also be a sword or have a handle names the sides that make it one."
+		],
 		"0.4.15": [
 			"The readme shows the mod at work in pictures that each earn their place, cropped to their subject and no heavier than a readme needs."
 		],
