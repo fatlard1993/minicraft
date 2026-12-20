@@ -36,7 +36,13 @@
     "block-tip": "*",
     "knick-knacks-justfatlard": ">=1.2.5",
     "mixed-slabs-justfatlard": ">=1.1.0",
-    "pvp-dimensions-justfatlard": ">=1.13.0"
+    "pvp-dimensions-justfatlard": ">=1.13.0",
+    "conductive_copper": "*",
+    "better-glass-justfatlard": "*",
+    "cloud-kingdoms-justfatlard": "*",
+    "village-castles": "*",
+    "pillager-pirates-justfatlard": "*",
+    "village-mail": "*"
   },
   "custom": {
     "modmenu": {
