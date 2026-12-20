@@ -264,10 +264,10 @@ public final class BenchScreen {
 		Layout layout = new Layout();
 		ScreenBuilder screen = mainScreen(level, plot, project, layout, notices.remove(player.getUUID()));
 		layout.screenId = screen.screenId();
-		pending.put(player.getUUID(), new Pending(level, bench.immutable(), screen.screenId()));
 		BenchSlots slots = new BenchSlots(player, level, bench.immutable(), plot, layout);
 		slots.sent.put("inside", inside(project));
 		PandoricalApi.screens().openContainer(player, screen.build(), slots, Set.of());
+		pending.put(player.getUUID(), new Pending(level, bench.immutable(), screen.screenId()));
 		if (player.containerMenu instanceof PandoricalMenu menu && menu.getModContainer() == slots) viewing.put(player.getUUID(), slots);
 	}
 
@@ -283,8 +283,8 @@ public final class BenchScreen {
 		Ledger.Project project = Ledger.get(level.getServer()).project(Bench.plotOf(level, bench));
 		if (project == null) return;
 		ScreenBuilder screen = sizeScreen(project, notices.remove(player.getUUID()));
-		pending.put(player.getUUID(), new Pending(level, bench.immutable(), screen.screenId()));
 		PandoricalApi.screens().open(player, screen.build());
+		pending.put(player.getUUID(), new Pending(level, bench.immutable(), screen.screenId()));
 	}
 
 	private static ScreenBuilder sizeScreen(Ledger.Project project, Notice notice) {
