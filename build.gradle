@@ -120,3 +120,19 @@ for (String sibling : ["mixed-slabs", "knick-knacks", "better-glass"]) {
 	def siblingJar = file("../${sibling}/build/libs/${siblingProps.getProperty("mod_id")}-${siblingProps.getProperty("mod_version")}.jar")
 	if (siblingJar.exists()) dependencies { gametestRuntimeOnly files(siblingJar) }
 }
+
+// Mods that make miniatures through Minicraft, loaded only in a pictures run, for the picture of
+// their miniatures together (OtherModsShowcase): Cloud Kingdoms, Village Castles, Pillager Pirates
+// and Village Mail. Never compiled against, and kept out of every other run, so their worldgen
+// does not reach the tests. Without all four built beside it, the picture is not taken.
+if (project.hasProperty("pictures")) {
+	for (String sibling : ["cloud-kingdoms", "village-castles", "pillager-pirates", "village-mail"]) {
+		def siblingProperties = file("../${sibling}/gradle.properties")
+		if (!siblingProperties.exists()) continue
+		def siblingProps = new Properties()
+		siblingProperties.withInputStream { siblingProps.load(it) }
+		def jarName = siblingProps.getProperty("mod_id") ?: siblingProps.getProperty("archives_base_name")
+		def siblingJar = file("../${sibling}/build/libs/${jarName?.trim()}-${siblingProps.getProperty("mod_version")?.trim()}.jar")
+		if (siblingJar.exists()) dependencies { gametestRuntimeOnly files(siblingJar) }
+	}
+}

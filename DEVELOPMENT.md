@@ -22,3 +22,20 @@ A mod that generates structures of its own can stand a miniature at a chosen spo
 - `standAt(level, pos, what)`: one of the mod's templates (`"template:a-mod:structure/dream/a_piece.nbt"`), a kind of Minicraft's own pieces (`"FURNITURE"`, `"CREATURE"`, `"HOARD"`, `"BONES"`, ...), or a theme a structure's finds lean to (`"VILLAGE"`, `"WRECK"`, `"TEMPLE"`, `"SKY"`, ...).
 
 Both take only vanilla types, so they can be found and called by reflection with no build dependency on Minicraft: [Pillager Pirates](https://github.com/fatlard1993/pillager-pirates) puts a ship in a bottle in a captain's cabin this way, [Village Castles](https://github.com/fatlard1993/village-castles) a model of the castle in its great hall, [Cloud Kingdoms](https://github.com/fatlard1993/cloud-kingdoms) keepsakes in its ruins, and [Village Mail](https://github.com/fatlard1993/village-mail) a mailbox in its post offices.
+
+## Reading and changing a placed miniature
+
+`justfatlard.minicraft.api.MinicraftApi` is what another mod may do with a miniature standing in the world, server side only. [Conductive Copper](https://github.com/fatlard1993/conductive-copper) uses all of it to carry signals through the copper built inside one; its `integration/MinicraftCells` is the worked example, compiled against Minicraft and only loaded behind `isModLoaded("minicraft-justfatlard")`.
+
+- `cells(level, pos)`: the build as it stands, a `Cells` record of `size`, `height`, `lift` (where a top slab's rows start), `slab`, `chip`, `version` and the block states, every turn already applied, read with `at(x, y, z)`. A chip's cells are only its look. Read again only when `version` changes.
+- `removeCells(level, pos, which)` and `removeCell(level, pos, x, y, z, which)`: clear the cells a predicate picks out, in every look the miniature has, and draw it again (a fuse's chain blown, a chain eaten by a galvanic cell). A chip is left alone.
+- `readComparator(reader)`: a comparator against a miniature with no function of its own reads the strongest of the registered readers (0 to 15, or -1 for nothing here), as a capacitor part gives its charge; call `comparatorChanged(level, pos)` when a reading moves.
+
+Going the other way, a chip whose circuit has copper in it calls Conductive Copper's `ConductiveCopperApi.invalidate` (by reflection, behind `isModLoaded("conductive_copper")`) after it writes its box without neighbour updates.
+
+## Pictures
+
+`-Ppictures` copies into `screenshots/` only what the readme and docs show; every other frame stays in `build/run/clientGameTest/screenshots/`.
+
+- `bench-and-miniatures.jpg` (README): `BenchLoop`.
+- `other-mods-miniatures.jpg` (docs/other-mods.md): `OtherModsShowcase`, which runs only with `-Ppictures` and with Cloud Kingdoms, Village Castles, Pillager Pirates and Village Mail built beside Minicraft (build.gradle loads them only in a pictures run). A pictures run rewrites `screenshots/bench-and-miniatures.png` too; delete it unless that picture is being retaken. Cropped with `mc-shots screenshots/other-mods-miniatures.png --crop 620,320,1320,730`.

@@ -28,7 +28,7 @@ A build you would otherwise leave standing somewhere becomes a block you carry: 
 - [Building one full size](docs/full-size.md): where it goes, turning it first, the preview, and what stops it.
 - [What stays out, and known limits](docs/limits.md): what cannot be loaded or worked as, and where a miniature falls short.
 - [Dreams, and miniatures in structures](docs/dreams.md): what the dream is, what you might find there, waking, and miniatures in the world's own structures.
-- [With other mods](docs/other-mods.md): a miniature's card in Block Tip, and the demo with PvP Dimensions.
+- [With other mods](docs/other-mods.md): the miniatures Cloud Kingdoms, Village Castles, Pillager Pirates and Village Mail make, circuits in Conductive Copper, Mixed Slabs, Knick Knacks, Better Glass, a miniature's card in Block Tip, and the demo with PvP Dimensions.
 
 ## For server owners
 
