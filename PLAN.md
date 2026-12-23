@@ -339,6 +339,12 @@ to "no box in a box". Hoppers and comparators reach what a miniature keeps. A mi
 before the slot, with storage counted as slots and its things in a container component, is read
 back as a chest (or barrel) function holding them.
 
+**A seat**: a cushion in the functional slot. A cushion is an item that puts down an entity, not a
+block, so the kinds are asked of the item. Sitting makes a `Seat`, an empty block display gone
+as its rider gets up, rather than a vanilla cushion, which would be drawn over the build and could be
+hit for a free cushion. Leaving while seated saves it with the player, as any vehicle is; it is
+cleared as they come back, once they have been stood up.
+
 **Slab format**, chosen with the size: an even N, a box N/2 high, a miniature half a block high on
 the half clicked. (Since then not chosen: a build standing wholly in the bottom half of the box, or
 wholly in the top, finishes as a slab of that half, and anything else as a block.) The cells are stored as before with an optional `height` beside `n` (absent for

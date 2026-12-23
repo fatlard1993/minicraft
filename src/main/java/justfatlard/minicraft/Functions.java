@@ -27,6 +27,7 @@ import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.EnchantmentMenu;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CushionItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
@@ -66,6 +67,7 @@ import java.util.function.Predicate;
  * chest gives off a signal while it is open.</li>
  * <li><b>Working</b>: the furnace, smoker, blast furnace and brewing stand, each a real vanilla
  * block entity held by the miniature and ticked by it, with vanilla's own menu; and the jukebox.</li>
+ * <li><b>A seat</b>: a cushion, sat on as one is ({@link Seat}).</li>
  * </ul>
  *
  * <p>Everything else is refused in the bench's functional slot. Whatever keeps things will not
@@ -79,7 +81,7 @@ public final class Functions {
 
 	/** How one kind of block is worked; makes the function a placed miniature holds. */
 	private interface Kind {
-		Function create(Block block, MiniatureBlockEntity host);
+		Function create(Item item, MiniatureBlockEntity host);
 
 		/** Whether it keeps things in it, which the item carries. */
 		boolean keepsThings();
@@ -101,12 +103,13 @@ public final class Functions {
 	private static final Kind COOKING = kind(true, (block, host) -> new Held(block, host, Held.Ticker.COOKING));
 	private static final Kind BREWING = kind(true, (block, host) -> new Held(block, host, Held.Ticker.BREWING));
 	private static final Kind JUKEBOX = kind(true, (block, host) -> new Held(block, host, Held.Ticker.JUKEBOX));
+	private static final Kind SEAT = kind(false, (block, host) -> new Seat.Sitting(host));
 
 	private static Kind kind(boolean keepsThings, java.util.function.BiFunction<Block, MiniatureBlockEntity, Function> make) {
 		return new Kind() {
 			@Override
-			public Function create(Block block, MiniatureBlockEntity host) {
-				return make.apply(block, host);
+			public Function create(Item item, MiniatureBlockEntity host) {
+				return make.apply(Block.byItem(item), host);
 			}
 
 			@Override
@@ -114,6 +117,11 @@ public final class Functions {
 				return keepsThings;
 			}
 		};
+	}
+
+	private static Kind kindOf(Item item) {
+		if (isSeat(item)) return SEAT;
+		return item instanceof BlockItem block ? kindOf(block.getBlock()) : null;
 	}
 
 	private static Kind kindOf(Block block) {
@@ -128,38 +136,39 @@ public final class Functions {
 		return null;
 	}
 
-	/** Whether a miniature can work as this block. */
-	public static boolean supported(Block block) {
-		return kindOf(block) != null;
+	/** Whether a placed miniature does something as this: a block it works as, or a cushion to sit on. */
+	public static boolean worksPlaced(Item item) {
+		return kindOf(item) != null;
 	}
 
-	/** The block a placed miniature works as, for a function that names one; empty for one worn, or none. */
-	public static Optional<Block> placed(Item item) {
-		return item instanceof BlockItem block && supported(block.getBlock()) ? Optional.of(block.getBlock()) : Optional.empty();
+	/** Whether this makes a miniature a seat: a cushion of any colour, which is an item that puts down an entity, not a block. */
+	public static boolean isSeat(Item item) {
+		return item instanceof CushionItem;
 	}
 
-	/** Whether a miniature's function is anything it can be: a block it works as placed, or something worn. */
+	/** Whether a miniature's function is anything it can be: something it works as placed, or something worn. */
 	public static boolean supported(Item item) {
-		return placed(item).isPresent() || Worn.carries(item);
+		return worksPlaced(item) || Worn.carries(item);
 	}
 
 	public static boolean keepsThings(Item item) {
-		Kind kind = placed(item).map(Functions::kindOf).orElse(null);
+		Kind kind = kindOf(item);
 		return kind != null && kind.keepsThings();
 	}
 
 	/** The function a placed miniature has as this, or null if it works as nothing placed: something worn does nothing there. */
 	static Function create(Item item, MiniatureBlockEntity host) {
-		return placed(item).map(block -> kindOf(block).create(block, host)).orElse(null);
+		Kind kind = kindOf(item);
+		return kind == null ? null : kind.create(item, host);
 	}
 
 	/** Why this cannot go in the functional slot, or null if it can. */
 	public static Component refusal(ItemStack stack) {
-		if (Worn.carries(stack.getItem())) return null;
+		if (Worn.carries(stack.getItem()) || isSeat(stack.getItem())) return null;
 		if (!(stack.getItem() instanceof BlockItem item)) {
-			return Component.translatableWithFallback("minicraft-justfatlard.function.not_a_block", "Only a block a miniature can work as, something worn on the head, or a sword or spear goes in the functional slot.");
+			return Component.translatableWithFallback("minicraft-justfatlard.function.not_a_block", "Only a block a miniature can work as, a cushion, something worn on the head, or a sword or spear goes in the functional slot.");
 		}
-		if (!supported(item.getBlock())) {
+		if (!worksPlaced(item)) {
 			return Component.translatableWithFallback("minicraft-justfatlard.function.unsupported", "A miniature cannot work as %s.", item.getBlock().getName());
 		}
 		ItemContainerContents contents = stack.get(DataComponents.CONTAINER);

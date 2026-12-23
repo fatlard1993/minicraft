@@ -6,7 +6,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -22,7 +21,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 /**
  * The miniature bench. Right-click it with blocks to load them, with a miniature to choose
  * between working on it again and breaking it down, or with an empty hand to open it. A block that cannot be a material but can be worked
- * as (a furnace, a chest) goes straight into the functional slot.
+ * as (a furnace, a chest), or a cushion, goes straight into the functional slot.
  */
 public class BenchBlock extends Block implements EntityBlock {
 	/**
@@ -61,7 +60,7 @@ public class BenchBlock extends Block implements EntityBlock {
 		if (Workshop.isWorkshop(level)) return InteractionResult.TRY_WITH_EMPTY_HAND;
 		boolean miniature = stack.is(Main.MINIATURE_ITEM);
 		boolean loadable = !miniature && Bench.loadable(stack);
-		boolean function = !miniature && !loadable && stack.getItem() instanceof BlockItem item && Functions.supported(item.getBlock());
+		boolean function = !miniature && !loadable && Functions.worksPlaced(stack.getItem());
 		if (!miniature && !loadable && !function) return InteractionResult.TRY_WITH_EMPTY_HAND;
 		if (level instanceof ServerLevel server && player instanceof ServerPlayer user) {
 			if (miniature) MiniatureChoice.open(user, server, pos, hand);

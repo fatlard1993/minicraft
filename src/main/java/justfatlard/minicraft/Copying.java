@@ -37,7 +37,7 @@ import java.util.Optional;
  * never cheaper than building it.
  *
  * <p><b>What it works as</b>: an original that works as a block needs that block in the bench's
- * functional slot, spent on the copy. Any anvil serves for an anvil, and the copy works as the
+ * functional slot, spent on the copy. Any cushion serves for a seat and any anvil for an anvil, and the copy works as the
  * anvil spent, chipped or not. One worn as something needs another of that thing, and the copy is
  * worn as the one spent, as worn and as enchanted as it is. What the original holds is never
  * copied: a copy of a chest, a furnace or a jukebox comes out empty.
@@ -137,6 +137,7 @@ public final class Copying {
 	public static boolean matches(Item needed, ItemStack slot) {
 		if (slot.isEmpty() || Functions.refusal(slot) != null) return false;
 		if (isAnvil(needed)) return isAnvil(slot.getItem());
+		if (Functions.isSeat(needed)) return Functions.isSeat(slot.getItem());
 		return slot.is(needed);
 	}
 

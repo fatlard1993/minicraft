@@ -13,6 +13,7 @@ Chosen on the bench before finishing, and tried out on the full-size build as it
   - **Chest, trapped chest, copper chest, barrel, shulker box**: 27 slots, kept when it is broken, the way a shulker box keeps them. A trapped one gives off a signal while it is open. Hoppers and comparators reach it.
   - **Furnace, smoker, blast furnace, brewing stand**: the real thing, working while it is placed, with its own menu. What is in it, and how far along it is, are kept when it is broken and carry on when it is placed again.
   - **Jukebox**: right-click with a disc to play it, empty-handed to take it out. Under a chest of discs it plays them as a playlist, as a jukebox does: it pulls the first in by itself, swaps each for the next when it ends, and taking one out skips to the next. Breaking it keeps the disc in the miniature.
+  - **Cushion**, of any colour: a seat. Right-click to sit on it, sneak to get up, one at a time. You sit on the top of whatever is in the middle of the build, so a chair is sat on by its seat, and one with a back turns you to face away from it. The cushion itself is not drawn.
 
   Anything that keeps things will not take a shulker box or another miniature that keeps things.
 - **Be worn as something.** Put anything made to be worn on the head in the functional slot instead, a helmet, a turtle shell, a carved pumpkin, a mob's head, and the miniature, worn, is that thing, drawn as its build. Any size of miniature will do.

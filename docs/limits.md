@@ -18,6 +18,7 @@
 - **Not every block can be worked as.** A beacon (its beam is drawn by a beacon block), a lectern (its pages pulse redstone from the block), a campfire (its cooking is drawn on the block), a crafter, dispenser, dropper or hopper (each works by redstone through the block's own state), a bell, note block, composter, cauldron, bed, respawn anchor, decorated pot, chiseled bookshelf or shelf: all refused in the functional slot.
 - **Full size, claims are not asked.** Building full size checks the game's own rules (spawn protection, the world border, game mode, build height) and Pandorical's trust, not a land-claim mod's.
 - **Sneaking with an item at a handle miniature** works the handle and does not use the item (no pouring a bucket against it while sneaking).
+- **A seat is sat on at its middle.** With something over the middle, a canopy or a roof, you sit on top of that.
 - **A working miniature does not show it.** A furnace miniature does not light up while it burns, and a chest miniature's lid does not open: the look is the build's.
 - **A build holds at most 255 different block states.** Finishing says so if a build has more.
 - **Up to 34 materials** show in your pack at once in the workshop.

@@ -112,6 +112,8 @@ public final class Bench {
 			? Component.translatableWithFallback("minicraft-justfatlard.function.in_worn", "Worn on the head, the miniature will be %s.", project.function().getHoverName())
 			: Wielded.fits(project.function().getItem())
 			? Component.translatableWithFallback("minicraft-justfatlard.function.in_wielded", "Held, the miniature will be %s. Build over the outline in the box.", project.function().getHoverName())
+			: Functions.isSeat(project.function().getItem())
+			? Component.translatableWithFallback("minicraft-justfatlard.function.in_seat", "The miniature will be a seat.")
 			: Component.translatableWithFallback("minicraft-justfatlard.function.in", "The miniature will work as %s.", project.function().getHoverName()));
 		return true;
 	}

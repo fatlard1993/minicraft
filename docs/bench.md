@@ -24,7 +24,7 @@ Crafted from four planks, two by two, with an iron nugget and a spyglass side by
 - **Waits until everyone is out**: finishing, trying a build out, working on a miniature again, copying and choosing another size (which also waits for the box to be empty). Nobody is pulled out for it: the bench says who is still in the box.
 - **Who is in**: the bench's screen names who is building there, and a bench with anybody in its box cannot be broken. Any builder can mark or unmark the handle on the bench beside the box, and each has the box's edges drawn for them.
 
-**The functional slot**: the bench has one slot apart from its materials. Put a crafting table, a furnace, a chest, or another block a miniature can work as in it (a chest or furnace held in your hand also goes straight in with a right-click), and the miniature finished next works as that block. The block is spent on the miniature; until you finish, take it back out whenever you like.
+**The functional slot**: the bench has one slot apart from its materials. Put a crafting table, a furnace, a chest, or another block a miniature can work as in it, or a cushion to make it a seat (a chest, a furnace or a cushion held in your hand also goes straight in with a right-click), and the miniature finished next works as that block. The block is spent on the miniature; until you finish, take it back out whenever you like.
 
 **A handle or a block to work as, not both.** With a block in the functional slot the bench beside the box will not mark a handle, and with a handle marked the slot will not take a block; either way the bench says which is in the way and how to clear it (take the block out, or clear the handle on the bench beside the box).
 
@@ -38,7 +38,7 @@ Crafted from four planks, two by two, with an iron nugget and a spyglass side by
 
 - **It costs what building it did**: every block in it, as the material it was built from, the same as building it again in the box (a door is one door for both its halves, a bed one bed). Its other looks, powered or with the handle worked, cost nothing more.
 - **Cut to another size** than the bench cuts, it is reckoned at the bench's size, a material at a time and rounded up: cells times the bench's size cubed, over the miniature's size cubed. A copy never costs less than building it. It keeps its own size, and a slab stays a slab whatever the bench makes.
-- **One that works as a block** needs that block in the functional slot, spent on the copy. Any anvil does for an anvil, and the copy wears the one spent.
+- **One that works as a block** needs that block in the functional slot, spent on the copy. Any anvil does for an anvil, any cushion for a seat, and the copy wears the one spent.
 - **What comes with it**: the build and every look, the handle, what it responds to, its shape, its name and who made it. **Never what it holds**: a copy of a chest, a furnace or a jukebox comes out empty, with nothing cooking and no disc.
 - A bench somebody is building at, or trying a build out at, makes no copies. The miniature in the Copy slot comes back to you when the screen closes, or drops at your feet if you cannot carry it.
 

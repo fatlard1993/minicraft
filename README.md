@@ -17,7 +17,7 @@ A build you would otherwise leave standing somewhere becomes a block you carry: 
 - **The bench** is crafted from four planks, two by two, with an iron nugget and a spyglass side by side on top.
 - **Load it a block at a click.** A solid miniature of one material costs exactly one block, and nothing built ever costs more than went in.
 - **In the box** you fly, blocks come away at a touch, and your pack is put aside and given back exactly. Any number of people can step in at the same bench and build in its one box at once.
-- **A miniature can do more than stand there.** It can respond to redstone, have a handle, work as a crafting table, a furnace or a chest, be worn as a helmet or held as a sword or a spear.
+- **A miniature can do more than stand there.** It can respond to redstone, have a handle, work as a crafting table, a furnace or a chest, be a seat, be worn as a helmet or held as a sword or a spear.
 - **Sneak and right-click a placed miniature with an empty hand** to build it full size, from blocks you carry.
 - **Sometimes a night's sleep goes somewhere**, once dreams are turned on, to floating islands hiding miniatures nobody built.
 

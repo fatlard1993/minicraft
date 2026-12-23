@@ -485,7 +485,7 @@ public final class BenchScreen {
 		screen.inventoryGrid("function", PAD, functionTop, 1, 1, BenchSlots.FUNCTION, Map.of(ComponentType.PROP_INTERP_TICKS, "1"));
 		screen.text("function_note", PAD + 22, functionTop + (function.isEmpty() ? 0 : 5), props(Map.of(
 			ComponentType.PROP_TEXT, function.isEmpty()
-				? text("minicraft-justfatlard.bench.function_off", "Works as: nothing (put a crafting table, furnace or chest here)")
+				? text("minicraft-justfatlard.bench.function_off", "Works as: nothing (put a crafting table, chest or cushion here)")
 				: text("minicraft-justfatlard.bench.function_on", "Works as: %s", function.getHoverName().getString()),
 			ComponentType.PROP_COLOR, DARK,
 			ComponentType.PROP_WRAP_WIDTH, String.valueOf(LEFT - 22),
