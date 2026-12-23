@@ -5,6 +5,9 @@
 	],
 	"group": "Building",
 	"versions": {
+		"0.5.0": [
+			"Structures in newly explored land hold miniatures now and then, unless the server has them turned off, and a few village chests are one instead."
+		],
 		"0.4.18": [
 			"A cushion in the bench's functional slot makes the miniature a seat: right-click to sit, facing away from its back if it has one.",
 			"A miniature turns its front, the side the yellow row marks in the box, to whoever places it, and is built full size facing the same way."

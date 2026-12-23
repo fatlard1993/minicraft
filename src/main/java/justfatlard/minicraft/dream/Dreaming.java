@@ -59,12 +59,12 @@ public final class Dreaming {
 		prizeChance = group.number("dreamChestPrizeChance", "Dream loot chests that hold a miniature", 0, 100, 1, DEFAULT_PRIZE_CHANCE)
 			.describe("Per cent; the rest are simply gone. Holds for land dreamt after the change");
 
-		structureMiniatures = group.toggle("structureMiniatures", "Miniatures in structures", false)
+		structureMiniatures = group.toggle("structureMiniatures", "Miniatures in structures", true)
 			.describe("Now and then a miniature stands inside a village house, a temple, a wreck or a ruin, fitting the place. Holds for land generated after the change");
 		structureMiniatureChance = group.number("structureMiniatureChance", "Structure pieces holding one", 1, 100, 1, 6)
 			.describe("Per cent of the rooms and pieces of a structure with a miniature standing somewhere in them")
 			.shownWhen(structureMiniatures, true);
-		villageChestMiniatureChance = group.number("villageChestMiniatureChance", "Village chests that are a miniature", 0, 100, 1, 15)
+		villageChestMiniatureChance = group.number("villageChestMiniatureChance", "Village chests that are a miniature", 0, 100, 1, 7)
 			.describe("Per cent of a village's loot chests that are a miniature instead")
 			.shownWhen(structureMiniatures, true);
 

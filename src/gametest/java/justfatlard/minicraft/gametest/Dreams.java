@@ -101,8 +101,7 @@ public final class Dreams implements FabricClientGameTest {
 			System.out.println("[minicraft dreams] the game's pieces dreamt: " + fromTheGame);
 			check(fromTheGame.size() >= 10, "too few of the game's own pieces were dreamt: " + fromTheGame);
 
-			// With structure miniatures on, a village generated now has miniatures standing in it.
-			server.runCommand("execute as @p run pandorical settings minicraft-justfatlard structureMiniatures true");
+			// On a server nobody has set up, a village generated now has miniatures standing in it.
 			server.runCommand("execute as @p run pandorical settings minicraft-justfatlard structureMiniatureChance 100");
 			BlockPos village = server.computeOnServer(s -> {
 				var overworld = s.overworld();

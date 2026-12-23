@@ -47,13 +47,13 @@ Both apply to the dream as it is first explored; what is already there stays. A 
 
 ### Miniatures in structures
 
-Off until an op turns it on, under Minicraft in Pandorical's server settings:
+On unless an op turns it off, under Minicraft in Pandorical's server settings:
 
-- `structureMiniatures` (off): whether structures hold miniatures.
+- `structureMiniatures` (on): whether structures hold miniatures.
 - `structureMiniatureChance` (6): per cent of a structure's rooms and pieces with a miniature standing somewhere in them.
-- `villageChestMiniatureChance` (15): per cent of a village's loot chests that are a miniature instead.
+- `villageChestMiniatureChance` (7): per cent of a village's loot chests that are a miniature instead.
 
-These apply to land generated after the change; structures already explored keep what they have.
+These apply to land as it is first generated; structures already explored keep what they have.
 
 ### Demo
 
