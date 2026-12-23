@@ -40,7 +40,8 @@
 			"justfatlard.minicraft.gametest.FullScaleHelm",
 			"justfatlard.minicraft.gametest.FullScaleAtSea",
 			"justfatlard.minicraft.gametest.OtherModsShowcase",
-			"justfatlard.minicraft.gametest.TraderCurio"
+			"justfatlard.minicraft.gametest.TraderCurio",
+			"justfatlard.minicraft.gametest.CatBringsMiniature"
 		]
 	},
 	"depends": {
