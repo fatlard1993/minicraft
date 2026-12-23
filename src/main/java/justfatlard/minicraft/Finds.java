@@ -12,14 +12,14 @@ import net.minecraft.world.level.storage.loot.entries.NestedLootTable;
 import java.util.Set;
 
 /**
- * A miniature nobody built, from a cat. Each of the game's tables here rolls this mod's table of the same path besides its own, so the
+ * A miniature nobody built, from a cat or a grateful librarian. Each of the game's tables here rolls this mod's table of the same path besides its own, so the
  * odds are data, and the game's own gift comes as often as it did. A table a data pack has rewritten is
  * left as its author wrote it.
  */
 final class Finds {
 	private Finds() {}
 
-	private static final Set<ResourceKey<LootTable>> TABLES = Set.of(BuiltInLootTables.CAT_MORNING_GIFT);
+	private static final Set<ResourceKey<LootTable>> TABLES = Set.of(BuiltInLootTables.CAT_MORNING_GIFT, BuiltInLootTables.LIBRARIAN_GIFT);
 
 	static void register() {
 		LootTableEvents.MODIFY.register((key, table, source, registries) -> {

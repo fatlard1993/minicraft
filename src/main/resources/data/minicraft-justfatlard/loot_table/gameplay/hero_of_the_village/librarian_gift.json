@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:gift",
+  "pools": [
+    {
+      "rolls": 1,
+      "condition": {
+        "type": "minecraft:random_chance",
+        "chance": 0.05
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minicraft-justfatlard:miniature",
+          "modifier": {
+            "type": "minicraft-justfatlard:found_miniature"
+          }
+        }
+      ]
+    }
+  ]
+}

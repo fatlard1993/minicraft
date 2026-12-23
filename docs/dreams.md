@@ -23,6 +23,6 @@ Unless an op has turned it off (`structureMiniatures`, in `/pandorical settings 
 
 A miniature nobody built is among the curios a wandering trader may bring, first in his list, for 6 emeralds: any of the kinds the dream hides, made for him, so no two traders bring the same one.
 
-## From a cat
+## From a cat, or a librarian
 
-About one of a cat's morning gifts in fifty comes with a miniature. Drawn as the trader's is, and never the same one twice.
+About one of a cat's morning gifts in fifty comes with a miniature, and so does about one in twenty of the gifts a librarian throws a hero of the village. Drawn as the trader's is, and never the same one twice.
