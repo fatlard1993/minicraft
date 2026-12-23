@@ -356,8 +356,9 @@ block as the position's material (`PandoricalApi.blockMaterials()`), so its own 
 hits, cracks and break sound and crumble as the build; the server plays the build's sounds and
 dust to everyone else. **Names**: typed on the bench, carried
 as the item's custom name, kept through placing and re-editing, used for menu titles. **Facing**:
-a new miniature is placed as built, never turned to its placer; facing stays in the state so
-miniatures placed before keep their turn.
+a miniature is placed with its front, the box's south side, to its placer; the block state keeps
+the facing, and another miniature sharing the block keeps its own. Built full size, it stands as
+the miniature does: its facing is one more turn after the dialog's (`MiniatureBlockEntity.standing`).
 
 `Behaviours` covers these too: the slot's refusals (a beacon, a lectern, stone, a chest with
 something in it) and giving a block back; a crafting-table miniature opening a crafting menu that

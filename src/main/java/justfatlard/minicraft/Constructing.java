@@ -33,10 +33,9 @@ import org.slf4j.LoggerFactory;
  * Building a placed miniature at full size, where it stands: what it costs, whether it can go
  * there, and building it.
  *
- * <p><b>Where it goes.</b> A build never turns: the workshop's north is the world's north, as it
- * is for the miniature itself. The miniature's own block is the build's front left corner, seen
- * from in front of it (its south side) facing north: cell (0, 0, N-1), the bottom south-west one.
- * So the build runs east (+x), north (-z) and up from there, N across, N deep, and as high as it
+ * <p><b>Where it goes.</b> A build stands as its miniature does, its front facing the same way. The
+ * miniature's own block is the south-west corner of the box it fills, whichever way it faces:
+ * cell (0, 0, N-1) of the build as turned. So the build runs east (+x), north (-z) and up from there, N across, N deep, and as high as it
  * is (N for a block, N/2 for a slab). A top-slab miniature is anchored at its block the same way,
  * the bottom of the build at that block's bottom.
  *
@@ -95,10 +94,10 @@ public final class Constructing {
 		return target(at, n, 0, 0, 0);
 	}
 
-	/** The survey of the placed miniature at this spot, with the transform it keeps; null if there is none. */
+	/** The survey of the placed miniature at this spot, built as it stands: with the transform it keeps, and turned as it was placed; null if there is none. */
 	public static Survey survey(ServerPlayer player, ServerLevel level, BlockPos at) {
 		if (!(level.getBlockEntity(at) instanceof MiniatureBlockEntity miniature) || miniature.looks().isEmpty()) return null;
-		return survey(player, level, at, miniature.looks().get().off(), miniature.transform());
+		return survey(player, level, at, miniature.looks().get().off(), miniature.standing());
 	}
 
 	/**
@@ -258,7 +257,7 @@ public final class Constructing {
 	 */
 	public static Why construct(ServerPlayer player, ServerLevel level, BlockPos at) {
 		if (!(level.getBlockEntity(at) instanceof MiniatureBlockEntity miniature) || miniature.looks().isEmpty()) return Why.EMPTY;
-		Survey survey = survey(player, level, at, miniature.looks().get().off(), miniature.transform());
+		Survey survey = survey(player, level, at, miniature.looks().get().off(), miniature.standing());
 		if (!survey.ready()) return survey.why();
 		Miniature build = survey.build();
 		if (!survey.free() && !take(player.getInventory(), survey.lines())) return Why.SHORT;

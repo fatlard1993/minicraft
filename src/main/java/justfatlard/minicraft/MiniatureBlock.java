@@ -84,23 +84,25 @@ public class MiniatureBlock extends Block implements EntityBlock, WorldlyContain
 	}
 
 	/**
-	 * As it was built: the workshop's north is the world's north, whichever way the placer faces.
-	 * A slab goes on the half clicked, as a vanilla slab goes.
-	 *
-	 * <p>Facing stays in the state for miniatures placed before, which were turned to face their
-	 * placer and keep that turn, and for a structure turning one; a new one is always placed facing
-	 * south, which is no turn at all.
+	 * Its front, the side the yellow row marks in the box, to whoever places it, as a furnace goes.
+	 * A slab goes on the half clicked, as a vanilla slab goes. South is no turn at all: the front is
+	 * the box's south side.
 	 */
 	@Override
 	public BlockState getStateForPlacement(BlockPlaceContext context) {
 		// A miniature item with no build on it (picked from a creative tab, or given bare) has nothing to be.
 		Optional<Looks> looks = Looks.of(context.getItemInHand());
 		if (looks.isEmpty()) return null;
-		BlockState state = defaultBlockState();
+		BlockState state = defaultBlockState().setValue(FACING, facing(context.getHorizontalDirection()));
 		if (!looks.get().isSlab()) return state;
 		Direction face = context.getClickedFace();
 		boolean top = face == Direction.DOWN || face != Direction.UP && context.getClickLocation().y - context.getClickedPos().getY() > 0.5;
 		return state.setValue(TYPE, top ? SlabType.TOP : SlabType.BOTTOM);
+	}
+
+	/** Which way its front faces, placed by somebody looking this way: at them. */
+	static Direction facing(Direction looking) {
+		return looking.getOpposite();
 	}
 
 	/** The shape when the build's own is not known: the whole block, or the half a slab fills. */

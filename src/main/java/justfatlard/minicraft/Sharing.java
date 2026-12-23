@@ -62,6 +62,7 @@ final class Sharing {
 			Optional<Looks> joining = Looks.of(held);
 			if (joining.isEmpty() || !joining.get().isSlab()) return InteractionResult.PASS;
 			if (!clear(level, pos, empty)) return InteractionResult.FAIL;
+			Direction facing = MiniatureBlock.facing(player.getDirection());
 			boolean hostWorks = works(host.looks().get()), joiningWorks = works(joining.get());
 			if (hostWorks && joiningWorks) {
 				if (player instanceof ServerPlayer user) {
@@ -76,13 +77,13 @@ final class Sharing {
 				host.hide(level);
 				// Cleared first, so the block entity is a new one, with nothing of the old one's.
 				level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
-				level.setBlock(pos, Main.MINIATURE.defaultBlockState().setValue(MiniatureBlock.TYPE, empty), Block.UPDATE_ALL);
+				level.setBlock(pos, Main.MINIATURE.defaultBlockState().setValue(MiniatureBlock.TYPE, empty).setValue(MiniatureBlock.FACING, facing), Block.UPDATE_ALL);
 				if (!(level.getBlockEntity(pos) instanceof MiniatureBlockEntity keeper)) return InteractionResult.FAIL;
 				keeper.applyComponentsFromItemStack(held);
 				keeper.placed(level);
-				keeper.join(level, new OtherHalf.Mini(was, Looks.of(was).orElseThrow()));
+				keeper.join(level, new OtherHalf.Mini(was, Looks.of(was).orElseThrow(), there.getValue(MiniatureBlock.FACING)));
 			} else {
-				host.join(level, new OtherHalf.Mini(held.copyWithCount(1), joining.get()));
+				host.join(level, new OtherHalf.Mini(held.copyWithCount(1), joining.get(), facing));
 			}
 			return placed(level, player, held, pos);
 		}
@@ -121,7 +122,8 @@ final class Sharing {
 		SlabType mine = filled == SlabType.BOTTOM ? SlabType.TOP : SlabType.BOTTOM;
 		if (!clear(level, pos, mine)) return InteractionResult.FAIL;
 		BlockState kept = there.hasProperty(BlockStateProperties.WATERLOGGED) ? there.setValue(BlockStateProperties.WATERLOGGED, false) : there;
-		level.setBlock(pos, Main.MINIATURE.defaultBlockState().setValue(MiniatureBlock.TYPE, mine), Block.UPDATE_ALL);
+		level.setBlock(pos, Main.MINIATURE.defaultBlockState().setValue(MiniatureBlock.TYPE, mine)
+			.setValue(MiniatureBlock.FACING, MiniatureBlock.facing(player.getDirection())), Block.UPDATE_ALL);
 		if (!(level.getBlockEntity(pos) instanceof MiniatureBlockEntity miniature)) return InteractionResult.FAIL;
 		miniature.applyComponentsFromItemStack(held);
 		miniature.placed(level);

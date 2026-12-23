@@ -3,6 +3,8 @@ package justfatlard.minicraft;
 import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -25,16 +27,25 @@ public sealed interface OtherHalf {
 		}
 	}
 
-	/** Another miniature slab, kept as its item, so it comes back exactly as it went in. Only ever one that works as nothing. */
-	record Mini(ItemStack item, Looks looks) implements OtherHalf {}
+	/** Another miniature slab, kept as its item, so it comes back exactly as it went in. Only ever one that works as nothing. Its front faces as it was placed, whichever way the one keeping the block does. */
+	record Mini(ItemStack item, Looks looks, Direction facing) implements OtherHalf {
+		/** One saved before it kept a facing was never turned: south. */
+		private static final Codec<Mini> CODEC = RecordCodecBuilder.<Kept>create(instance -> instance.group(
+				ItemStack.CODEC.fieldOf("miniature").forGetter(Kept::item),
+				Direction.CODEC.optionalFieldOf("facing", Direction.SOUTH).forGetter(Kept::facing)
+			).apply(instance, Kept::new))
+			.comapFlatMap(kept -> Looks.of(kept.item()).map(looks -> DataResult.success(new Mini(kept.item(), looks, kept.facing())))
+				.orElseGet(() -> DataResult.error(() -> "a miniature sharing a block has no build")), mini -> new Kept(mini.item(), mini.facing()));
 
-	Codec<OtherHalf> CODEC = Codec.either(BlockState.CODEC.fieldOf("block").codec(), ItemStack.CODEC.fieldOf("miniature").codec())
+		private record Kept(ItemStack item, Direction facing) {}
+	}
+
+	Codec<OtherHalf> CODEC = Codec.either(BlockState.CODEC.fieldOf("block").codec(), Mini.CODEC)
 		.comapFlatMap(either -> either.map(
 				state -> DataResult.success((OtherHalf) new Placed(state)),
-				item -> Looks.of(item).<DataResult<OtherHalf>>map(looks -> DataResult.success(new Mini(item, looks)))
-					.orElseGet(() -> DataResult.error(() -> "a miniature sharing a block has no build"))),
+				DataResult::<OtherHalf>success),
 			half -> switch (half) {
 				case Placed placed -> Either.left(placed.state());
-				case Mini mini -> Either.right(mini.item());
+				case Mini mini -> Either.right(mini);
 			});
 }

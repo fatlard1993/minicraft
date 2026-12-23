@@ -783,10 +783,9 @@ public final class Behaviours implements FabricClientGameTest {
 		check(server.computeOnServer(s -> Ledger.get(s).project(plot).cells(Items.STONE)) == 4, "the crumbs went missing");
 
 		// Bottom half on a top face, top half on the upper half of a side.
-		server.runOnServer(s -> connection.getServerPlayer().setYRot(90));
-		BlockPos bottom = place(server, connection, made.copy(), stand);
+		BlockPos bottom = place(server, connection, made.copy(), stand, 90);
 		check(state(server, bottom).getValue(MiniatureBlock.TYPE) == SlabType.BOTTOM, "clicked on top, the slab is not a bottom slab");
-		check(state(server, bottom).getValue(MiniatureBlock.FACING) == Direction.SOUTH, "the miniature turned to face its placer");
+		check(state(server, bottom).getValue(MiniatureBlock.FACING) == Direction.EAST, "placed looking west, the miniature did not turn its front to its placer");
 		double[] low = server.computeOnServer(s -> {
 			var shape = s.overworld().getBlockState(bottom).getCollisionShape(s.overworld(), bottom);
 			return new double[] {shape.min(Direction.Axis.Y), shape.max(Direction.Axis.Y)};
@@ -1638,8 +1637,14 @@ public final class Behaviours implements FabricClientGameTest {
 				|| piece.entityTags().contains(MiniatureBlockEntity.FIGURE_TAG)).size());
 	}
 
+	/** Placed looking north, so its front faces south and the build stands as it did in the box. */
 	private static BlockPos place(TestServerContext server, TestServerConnection connection, ItemStack item, BlockPos stand) {
+		return place(server, connection, item, stand, 180);
+	}
+
+	private static BlockPos place(TestServerContext server, TestServerConnection connection, ItemStack item, BlockPos stand, float looking) {
 		server.runOnServer(s -> {
+			connection.getServerPlayer().setYRot(looking);
 			s.overworld().setBlockAndUpdate(stand, Blocks.STONE.defaultBlockState());
 			s.overworld().setBlockAndUpdate(stand.above(), Blocks.AIR.defaultBlockState());
 			ServerPlayer player = connection.getServerPlayer();

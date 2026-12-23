@@ -172,6 +172,15 @@ public class MiniatureBlockEntity extends BlockEntity {
 		return transform;
 	}
 
+	/** How it stands in the world, and so how it is built full size: its transform, then turned with the block. */
+	public Transform standing() {
+		return transform.turned(turns());
+	}
+
+	private int turns() {
+		return turns(getBlockState().getValue(MiniatureBlock.FACING));
+	}
+
 	/** Turned, mirrored or flipped: drawn so at once, by the cells that change, and kept. */
 	public void setTransform(Transform transform) {
 		if (transform.equals(this.transform)) return;
@@ -464,10 +473,7 @@ public class MiniatureBlockEntity extends BlockEntity {
 
 	/** Where a face of its box faces as it stands: turned, mirrored and flipped as it is drawn, then turned with the block. */
 	private Direction worldFace(Direction boxFace) {
-		Direction face = transform.face(boxFace);
-		int turns = turns(getBlockState().getValue(MiniatureBlock.FACING));
-		for (int i = 0; i < turns; i++) if (face.getAxis().isHorizontal()) face = face.getClockWise();
-		return face;
+		return standing().face(boxFace);
 	}
 
 	private Direction boxFace(Direction worldFace) {
@@ -533,7 +539,7 @@ public class MiniatureBlockEntity extends BlockEntity {
 	/**
 	 * What shares the block, drawn beside it: a block as one display, for every client, standing
 	 * half a block up if it rests on the miniature; another miniature as a build of its own, a
-	 * structure on an anchor of its own and figures for whoever cannot draw that, never turned.
+	 * structure on an anchor of its own and figures for whoever cannot draw that, turned to its own facing.
 	 */
 	private void showOther(ServerLevel level) {
 		if (other == null) return;
@@ -548,9 +554,10 @@ public class MiniatureBlockEntity extends BlockEntity {
 			level.addFreshEntity(piece);
 			return;
 		}
-		Miniature look = ((OtherHalf.Mini) other).looks().off();
+		OtherHalf.Mini mini = (OtherHalf.Mini) other;
+		Miniature look = mini.looks().off();
 		List<Miniature.Cell> showing = look.showing();
-		spawnFigures(level, showing.subList(0, Math.min(showing.size(), MAX_FIGURES)), look, 0, (float) otherLift(look), OTHER_TAG);
+		spawnFigures(level, showing.subList(0, Math.min(showing.size(), MAX_FIGURES)), look, turns(mini.facing()), (float) otherLift(look), OTHER_TAG);
 		Display.BlockDisplay anchor = new Display.BlockDisplay(EntityTypes.BLOCK_DISPLAY, level);
 		anchor.setPos(Vec3.atLowerCornerOf(worldPosition));
 		anchor.setViewRange(VIEW_RANGE);
@@ -569,7 +576,7 @@ public class MiniatureBlockEntity extends BlockEntity {
 		if (!(other instanceof OtherHalf.Mini mini)) return;
 		Miniature look = mini.looks().off();
 		List<BlockEntry> blocks = new ArrayList<>();
-		for (Miniature.Cell at : look.showing()) blocks.add(new BlockEntry(new RelPos(at.x(), at.y(), at.z()), at.state()));
+		for (Miniature.Cell at : turned(look, look.showing(), turns(mini.facing()))) blocks.add(new BlockEntry(new RelPos(at.x(), at.y(), at.z()), at.state()));
 		String id = structureId(anchor);
 		PandoricalApi.structures().spawn(anchor, id, blocks, new StructurePose(anchor.getX(), anchor.getY() + otherLift(look), anchor.getZ(), 0));
 		PandoricalApi.structures().setScale(id, 1.0F / look.n());
@@ -639,7 +646,7 @@ public class MiniatureBlockEntity extends BlockEntity {
 	}
 
 	private void spawnFigures(ServerLevel level, List<Miniature.Cell> cells) {
-		spawnFigures(level, cells, miniature(), turns(getBlockState().getValue(MiniatureBlock.FACING)), (float) lift(), null);
+		spawnFigures(level, cells, miniature(), turns(), (float) lift(), null);
 	}
 
 	private void spawnFigures(ServerLevel level, List<Miniature.Cell> cells, Miniature look, int turns, float lift, String also) {
@@ -674,7 +681,7 @@ public class MiniatureBlockEntity extends BlockEntity {
 		Miniature look = miniature();
 		if (look == null) return;
 		List<BlockEntry> blocks = new ArrayList<>();
-		for (Miniature.Cell at : turned(look, look.showing())) blocks.add(new BlockEntry(new RelPos(at.x(), at.y(), at.z()), at.state()));
+		for (Miniature.Cell at : turned(look, look.showing(), turns())) blocks.add(new BlockEntry(new RelPos(at.x(), at.y(), at.z()), at.state()));
 		String id = structureId(anchor);
 		PandoricalApi.structures().spawn(anchor, id, blocks, new StructurePose(anchor.getX(), anchor.getY() + lift(), anchor.getZ(), 0));
 		PandoricalApi.structures().setScale(id, 1.0F / look.n());
@@ -688,10 +695,10 @@ public class MiniatureBlockEntity extends BlockEntity {
 	/** The structure on this anchor, drawn in the look before, brought to the look worn now by the cells that differ, and the shape that goes with it. */
 	private void rebuild(Display.BlockDisplay anchor, Miniature before, Miniature look) {
 		Map<RelPos, BlockState> gone = new HashMap<>();
-		for (Miniature.Cell at : turned(before, before.showing())) gone.put(new RelPos(at.x(), at.y(), at.z()), at.state());
+		for (Miniature.Cell at : turned(before, before.showing(), turns())) gone.put(new RelPos(at.x(), at.y(), at.z()), at.state());
 		List<BlockEntry> added = new ArrayList<>();
 		Map<RelPos, BlockState> changed = new HashMap<>();
-		for (Miniature.Cell at : turned(look, look.showing())) {
+		for (Miniature.Cell at : turned(look, look.showing(), turns())) {
 			RelPos pos = new RelPos(at.x(), at.y(), at.z());
 			BlockState was = gone.remove(pos);
 			if (was == null) added.add(new BlockEntry(pos, at.state()));
@@ -717,10 +724,9 @@ public class MiniatureBlockEntity extends BlockEntity {
 		};
 	}
 
-	/** Cells turned with the block: the grid turned and each block state with it. */
-	private List<Miniature.Cell> turned(Miniature look, List<Miniature.Cell> cells) {
+	/** Cells turned this many quarters clockwise, as a block facing so turns them: the grid turned and each block state with it. */
+	private static List<Miniature.Cell> turned(Miniature look, List<Miniature.Cell> cells, int turns) {
 		int n = look.n();
-		int turns = turns(getBlockState().getValue(MiniatureBlock.FACING));
 		List<Miniature.Cell> out = new ArrayList<>(cells.size());
 		for (Miniature.Cell at : cells) {
 			int x = at.x(), z = at.z();
@@ -764,7 +770,7 @@ public class MiniatureBlockEntity extends BlockEntity {
 		Miniature look = miniature();
 		if (look == null) return Shapes.block();
 		return shapes.computeIfAbsent(lookIndex(), index -> {
-			VoxelShape out = Shapes.or(cellsShape(look, lift(), true), otherShape());
+			VoxelShape out = Shapes.or(cellsShape(look, lift(), turns()), otherShape());
 			return out.isEmpty() ? MiniatureBlock.fallbackShape(getBlockState().setValue(MiniatureBlock.TYPE, half())) : out;
 		});
 	}
@@ -772,7 +778,7 @@ public class MiniatureBlockEntity extends BlockEntity {
 	/** What shares the block, solid as it is drawn: a block's own outline, half a block up if it rests on the miniature; another miniature's cells. */
 	private VoxelShape otherShape() {
 		if (other == null) return Shapes.empty();
-		if (other instanceof OtherHalf.Mini mini) return cellsShape(mini.looks().off(), otherLift(mini.looks().off()), false);
+		if (other instanceof OtherHalf.Mini mini) return cellsShape(mini.looks().off(), otherLift(mini.looks().off()), turns(mini.facing()));
 		OtherHalf.Placed placed = (OtherHalf.Placed) other;
 		VoxelShape own = placed.state().getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
 		return placed.resting(otherInTop()) ? own.move(0, 0.5, 0) : own;
@@ -780,7 +786,7 @@ public class MiniatureBlockEntity extends BlockEntity {
 
 	private static final int EXACT_BOX_LIMIT = 64;
 
-	private VoxelShape cellsShape(Miniature look, double lift, boolean turnedWithBlock) {
+	private VoxelShape cellsShape(Miniature look, double lift, int turns) {
 		int n = look.n();
 		int height = look.height();
 		double cell = 1.0 / n;
@@ -794,7 +800,7 @@ public class MiniatureBlockEntity extends BlockEntity {
 		List<Miniature.Cell> partial = new ArrayList<>();
 		List<List<AABB>> partialBoxes = new ArrayList<>();
 		int boxes = 0;
-		for (Miniature.Cell at : turnedWithBlock ? turned(look, all) : all) {
+		for (Miniature.Cell at : turned(look, all, turns)) {
 			VoxelShape own = at.state().getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
 			if (own.isEmpty()) own = at.state().getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
 			if (own.isEmpty()) continue;

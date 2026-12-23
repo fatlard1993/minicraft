@@ -205,7 +205,7 @@ public final class BenchScreen {
 
 	private static String faceTooltip(Direction face, Ledger.Pin pin) {
 		String side = text("minicraft-justfatlard.face." + face.getSerializedName(), switch (face) {
-			case NORTH -> "North"; case SOUTH -> "South (front)"; case EAST -> "East"; case WEST -> "West"; case UP -> "Top"; case DOWN -> "Bottom";
+			case NORTH -> "North (back)"; case SOUTH -> "South (front)"; case EAST -> "East (right)"; case WEST -> "West (left)"; case UP -> "Top"; case DOWN -> "Bottom";
 		});
 		return switch (pin) {
 			case NONE -> text("minicraft-justfatlard.bench.face_none_tip", "%s side: not part of a chip. Click to make it an input.", side);

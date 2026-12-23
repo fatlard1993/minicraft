@@ -45,7 +45,7 @@ public final class Workshop {
 
 	private static final BlockState FLOOR = Blocks.SMOOTH_STONE.defaultBlockState();
 	static final BlockState FOOTPRINT = Blocks.CONCRETE.white().defaultBlockState();
-	/** The row of floor along the box's front, its south side: a placed miniature keeps the workshop's compass, so this side faces south. */
+	/** The row of floor along the box's front, its south side: a placed miniature turns this side to whoever places it. */
 	static final BlockState FRONT = Blocks.CONCRETE.yellow().defaultBlockState();
 
 	public static ServerLevel level(MinecraftServer server) {
@@ -91,8 +91,8 @@ public final class Workshop {
 
 	/**
 	 * Lay the floor for a box this size: plain stone, with the box's own footprint in white under it
-	 * and a yellow row along its front, the south side. A placed miniature faces as the box does,
-	 * the workshop's north the world's north, so its front faces south wherever it stands.
+	 * and a yellow row along its front, the south side. A placed miniature turns
+	 * its front to whoever places it.
 	 */
 	public static void prepare(ServerLevel level, int plot, int n) {
 		BlockPos min = origin(plot);

@@ -30,7 +30,7 @@ Chosen on the bench before finishing, and tried out on the full-size build as it
   With [Knick Knacks](https://github.com/fatlard1993/knick-knacks), a miniature finished to be worn, or to be held as a sword or a spear, is set down on a table or a shelf as a knick-knack, the way any helmet or sword is, rather than placed as a block, and picked up again it is the same miniature.
 - **Sound and break like what it is made of.** A placed miniature takes the block filling most of its build as built: as long to break as that block, quicker with the tool that block wants, and its sound and crumbs as it is mined and breaks, as it is placed, walked on and landed on. A miniature of mostly stone wants a pickaxe: by hand it takes as long as stone does by hand, but it always comes away whole, its build, its name and whatever it holds kept.
 
-**Placing one**: a miniature faces as its build did, the workshop's north the world's north, whichever way you stand. A slab goes on the bottom half, or on the top half when you click the underside of a block or the upper half of its side, as a slab does.
+**Placing one**: a miniature turns its front to you as you place it, as a furnace does: the side the yellow row marks in the box. A slab goes on the bottom half, or on the top half when you click the underside of a block or the upper half of its side, as a slab does.
 
 **Clicking one**: a right-click works its handle if it has one, or opens what it works as. Sneak and right-click with an empty hand, on any miniature, to [build it full size](full-size.md). Sneaking with a block in hand places the block against it, as with any block; sneaking with anything else in hand works its handle too.
 

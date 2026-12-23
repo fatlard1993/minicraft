@@ -154,7 +154,7 @@ public final class ConstructScreen {
 				survey.n(), survey.n(), survey.height()),
 			ComponentType.PROP_COLOR, DARK));
 		screen.text("note", PAD, PAD + 24, Map.of(
-			ComponentType.PROP_TEXT, text("minicraft-justfatlard.construct.note", "Runs north, east and up; this is its front left corner."),
+			ComponentType.PROP_TEXT, text("minicraft-justfatlard.construct.note", "Runs north, east and up from this block, its south-west corner."),
 			ComponentType.PROP_COLOR, GREY));
 		if (lines == 0) {
 			screen.text("line0", PAD, listTop + 4, Map.of(
@@ -248,7 +248,9 @@ public final class ConstructScreen {
 				text("minicraft-justfatlard.construct.more", "and %s more, %s of them short", lines.size() - SHOWN, short_),
 				short_ > 0 && !survey.free() ? RED : DARK});
 		}
-		texts.put("transform", new String[] {text("minicraft-justfatlard.construct.transform", "Stands: %s", survey.transform().describe().getString()), DARK});
+		// What was asked for here, not which way it was placed: reset, it is as built.
+		Transform asked = shown.level().getBlockEntity(shown.at()) instanceof MiniatureBlockEntity miniature ? miniature.transform() : Transform.NONE;
+		texts.put("transform", new String[] {text("minicraft-justfatlard.construct.transform", "Stands: %s", asked.describe().getString()), DARK});
 		texts.put("unflipped", new String[] {survey.transform().upsideDown() && survey.unflipped() > 0
 			? text("minicraft-justfatlard.construct.unflipped", "Won't flip: %s blocks, kept as they are", survey.unflipped()) : "",
 			survey.fallen() > 0 ? RED : GREY});
