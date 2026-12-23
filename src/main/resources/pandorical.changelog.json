@@ -5,6 +5,10 @@
 	],
 	"group": "Building",
 	"versions": {
+		"0.4.18": [
+			"A cushion in the bench's functional slot makes the miniature a seat: right-click to sit, facing away from its back if it has one.",
+			"A miniature turns its front, the side the yellow row marks in the box, to whoever places it, and is built full size facing the same way."
+		],
 		"0.4.17": [
 			"A builder who somehow dies in the workshop gets their pack back on respawn whichever mods load first."
 		],
