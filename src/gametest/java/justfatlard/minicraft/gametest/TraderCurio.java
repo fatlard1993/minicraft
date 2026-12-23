@@ -11,6 +11,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.trading.MerchantOffer;
 
+import java.nio.ByteBuffer;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -31,12 +32,13 @@ public final class TraderCurio implements FabricClientGameTest {
 	private static String wrong(ServerLevel level, BlockPos at) {
 		List<MerchantOffer> offers = Curios.offers(level, at, "minicraft-justfatlard:curio", 40);
 		if (offers.size() != 40) return "only " + offers.size() + " of 40 traders had a miniature";
-		Set<Miniature> different = new HashSet<>();
+		Set<Object> different = new HashSet<>();
 		for (MerchantOffer offer : offers) {
 			Miniature miniature = Miniature.of(offer.getResult()).orElse(null);
 			if (miniature == null || miniature.isEmpty()) return "a trader's miniature has nothing built in it: " + offer.getResult();
 			if (!offer.getResult().has(DataComponents.CUSTOM_NAME)) return "a trader's miniature has no name";
-			different.add(miniature);
+			// By what is built: a record compares its byte array by identity, so equal miniatures would count apart.
+			different.add(List.of(miniature.n(), miniature.height(), miniature.palette(), ByteBuffer.wrap(miniature.cells())));
 		}
 		return different.size() >= 30 ? "" : "40 traders had only " + different.size() + " different miniatures between them";
 	}
