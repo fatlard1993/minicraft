@@ -1,0 +1,6 @@
+{
+  "wants": { "id": "minecraft:emerald", "count": 6 },
+  "gives": { "id": "minicraft-justfatlard:miniature" },
+  "given_item_modifier": { "type": "minicraft-justfatlard:found_miniature" },
+  "max_uses": 1
+}

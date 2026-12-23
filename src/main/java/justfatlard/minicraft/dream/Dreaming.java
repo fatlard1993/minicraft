@@ -103,6 +103,7 @@ public final class Dreaming {
 		Hiding.register();
 		Templates.register();
 		Findings.register();
+		FoundMiniatureFunction.register();
 	}
 
 	/**

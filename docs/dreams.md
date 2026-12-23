@@ -18,3 +18,7 @@ If it is still dark when you wake, you are laid back in your bed. While you drea
 ## Miniatures in structures
 
 Unless an op has turned it off (`structureMiniatures`, in `/pandorical settings minicraft-justfatlard`), the world's own structures in land newly explored hold miniatures too, standing on a floor somewhere inside them rather than in a chest. Mostly something that fits the place: furniture, dishes and the village's own houses in a village (where a loot chest is sometimes a miniature instead), ships in a wreck, hoards and skulls in a temple, bones and fossils in an ancient city or a stronghold, furniture and instruments in a mansion, spoils in an outpost, potion shelves in a witch's hut. Sometimes anything at all, and now and then something stranger. A structure from another mod draws from everything.
+
+## From a wandering trader
+
+A miniature nobody built is among the curios a wandering trader may bring, first in his list, for 6 emeralds: any of the kinds the dream hides, made for him, so no two traders bring the same one.

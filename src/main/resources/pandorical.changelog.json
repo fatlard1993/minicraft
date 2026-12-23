@@ -6,6 +6,7 @@
 	"group": "Building",
 	"versions": {
 		"0.5.0": [
+			"A wandering trader may bring a miniature nobody built, first in his list, a different one each time.",
 			"Structures in newly explored land hold miniatures now and then, unless the server has them turned off, and a few village chests are one instead."
 		],
 		"0.4.18": [
