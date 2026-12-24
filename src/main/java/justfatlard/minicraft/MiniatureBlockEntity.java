@@ -49,10 +49,13 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * What a placed miniature is: its looks, what it works as, what it is mostly made of, and how it
@@ -62,7 +65,7 @@ import java.util.Optional;
  * a structure scaled to 1/N, anchored to one entity standing at the block: one object, however
  * many cells. Anyone else sees block displays, one per cell that can be seen, the way Bonsai
  * Saplings draws its trees, capped; those displays are never sent to a client that draws the
- * structure. The cells are the record; both drawings, and the shape, are made from them, and
+ * structure, and stand only while somebody who cannot draw it is near ({@link Onlookers}). The cells are the record; both drawings, and the shape, are made from them, and
  * when its look changes only the cells that differ are drawn again.
  */
 public class MiniatureBlockEntity extends BlockEntity {
@@ -526,7 +529,9 @@ public class MiniatureBlockEntity extends BlockEntity {
 		version = VERSIONS.incrementAndGet();
 		hide(level);
 		if (looks == null) return;
-		figures(level);
+		STANDING.add(this);
+		figured = Onlookers.of(level).near(worldPosition, Onlookers.NEAR);
+		if (figured) figures(level);
 		Display.BlockDisplay anchor = new Display.BlockDisplay(EntityTypes.BLOCK_DISPLAY, level);
 		anchor.setPos(Vec3.atLowerCornerOf(worldPosition));
 		anchor.setViewRange(VIEW_RANGE);
@@ -555,9 +560,6 @@ public class MiniatureBlockEntity extends BlockEntity {
 			return;
 		}
 		OtherHalf.Mini mini = (OtherHalf.Mini) other;
-		Miniature look = mini.looks().off();
-		List<Miniature.Cell> showing = look.showing();
-		spawnFigures(level, showing.subList(0, Math.min(showing.size(), MAX_FIGURES)), look, turns(mini.facing()), (float) otherLift(look), OTHER_TAG);
 		Display.BlockDisplay anchor = new Display.BlockDisplay(EntityTypes.BLOCK_DISPLAY, level);
 		anchor.setPos(Vec3.atLowerCornerOf(worldPosition));
 		anchor.setViewRange(VIEW_RANGE);
@@ -603,18 +605,50 @@ public class MiniatureBlockEntity extends BlockEntity {
 		}
 		Miniature look = miniature();
 		if (before != null && before.n() == look.n() && liftBefore == lift()) {
-			refigure(level, standing);
+			if (figured) refigure(level, standing);
 			rebuild(anchor, before, look);
 		} else {
 			for (Display.BlockDisplay piece : standing) piece.discard();
-			figures(level);
+			if (figured) ownFigures(level);
 			build(anchor);
 		}
 	}
 
+	/** A display for every showing cell, its own and those of another miniature sharing the block. */
 	private void figures(ServerLevel level) {
+		ownFigures(level);
+		if (!(other instanceof OtherHalf.Mini mini)) return;
+		Miniature look = mini.looks().off();
+		List<Miniature.Cell> showing = look.showing();
+		spawnFigures(level, showing.subList(0, Math.min(showing.size(), MAX_FIGURES)), look, turns(mini.facing()), (float) otherLift(look), OTHER_TAG);
+	}
+
+	private void ownFigures(ServerLevel level) {
 		List<Miniature.Cell> showing = miniature().showing();
 		spawnFigures(level, showing.subList(0, Math.min(showing.size(), MAX_FIGURES)));
+	}
+
+	/** Whether its figures stand now. */
+	private boolean figured;
+
+	/** Every drawn miniature in a loaded chunk, of every world. */
+	private static final Set<MiniatureBlockEntity> STANDING = Collections.newSetFromMap(new IdentityHashMap<>());
+
+	private static final int FIGURES_EVERY = 10;
+
+	/** Figures put up where somebody who needs them has come near, and taken down where nobody is left who does. */
+	private static void settleFigures(MinecraftServer server) {
+		if (STANDING.isEmpty()) return;
+		Map<ServerLevel, Onlookers> onlookers = new HashMap<>();
+		for (MiniatureBlockEntity miniature : List.copyOf(STANDING)) {
+			if (miniature.isRemoved() || miniature.looks == null || !(miniature.level instanceof ServerLevel level)) continue;
+			BlockPos at = miniature.worldPosition;
+			boolean wanted = onlookers.computeIfAbsent(level, Onlookers::of).near(at, miniature.figured ? Onlookers.FAR : Onlookers.NEAR);
+			if (wanted == miniature.figured || !level.isLoaded(at) || !level.areEntitiesLoaded(ChunkPos.pack(at))) continue;
+			for (Display.BlockDisplay piece : miniature.piecesHere(level)) if (piece.entityTags().contains(FIGURE_TAG)) piece.discard();
+			if (wanted) miniature.figures(level);
+			miniature.figured = wanted;
+		}
 	}
 
 	/** The figures standing brought to the look worn now: each kept on its cell, with its block changed if need be, and the rest let go or added. */
@@ -754,6 +788,7 @@ public class MiniatureBlockEntity extends BlockEntity {
 			if (piece.entityTags().contains(ANCHOR_TAG)) PandoricalApi.structures().despawn(structureId(piece));
 			piece.discard();
 		}
+		figured = false;
 		PandoricalApi.blockShapes().clearShape(level, worldPosition);
 		PandoricalApi.blockMaterials().clearMaterial(level, worldPosition);
 	}
@@ -853,6 +888,7 @@ public class MiniatureBlockEntity extends BlockEntity {
 	public void setRemoved() {
 		super.setRemoved();
 		if (level instanceof ServerLevel) GONE.add(this);
+		STANDING.remove(this);
 		if (function != null) function.removed();
 	}
 
@@ -986,6 +1022,7 @@ public class MiniatureBlockEntity extends BlockEntity {
 		workedWithItem.clear();
 		GONE.clear();
 		ARRIVED.clear();
+		STANDING.clear();
 	}
 
 	/**
@@ -1015,8 +1052,16 @@ public class MiniatureBlockEntity extends BlockEntity {
 					if (++miniature.waited < ARRIVAL_PATIENCE) ARRIVED.add(miniature);
 					continue;
 				}
-				if (miniature.piecesHere(level).isEmpty()) miniature.show(level);
+				List<Display.BlockDisplay> pieces = miniature.piecesHere(level);
+				if (pieces.isEmpty()) {
+					miniature.show(level);
+				} else {
+					// Figures are saved with their chunk: those nobody here needs go at the next settling.
+					miniature.figured = pieces.stream().anyMatch(piece -> piece.entityTags().contains(FIGURE_TAG));
+					STANDING.add(miniature);
+				}
 			}
 		}
+		if (server.getTickCount() % FIGURES_EVERY == 0) settleFigures(server);
 	}
 }

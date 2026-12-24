@@ -81,7 +81,13 @@ public final class SharingHalves implements FabricClientGameTest {
 			server.runCommand("gamemode survival @a");
 			List<String> wrong = new ArrayList<>();
 			BlockPos start = server.computeOnServer(s -> connection.getServerPlayer().blockPosition()).east(2);
-			wrong.addAll(server.computeOnServer(s -> halves(s, connection.getServerPlayer(), start)));
+			// Old enough that its handshake counts as over; see Onlookers.
+			context.waitTicks(110);
+			wrong.addAll(server.computeOnServer(s -> {
+				try (AsVanilla vanilla = new AsVanilla(connection.getServerPlayer())) {
+					return halves(s, connection.getServerPlayer(), start);
+				}
+			}));
 			if (FabricLoader.getInstance().isModLoaded("mixed-slabs-justfatlard")) {
 				wrong.addAll(server.computeOnServer(s -> toppers(s, connection.getServerPlayer(), start.south(3))));
 				wrong.addAll(server.computeOnServer(s -> everyTopper(s, connection.getServerPlayer(), start.south(9))));

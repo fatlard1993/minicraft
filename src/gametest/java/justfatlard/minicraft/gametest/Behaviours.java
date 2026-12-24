@@ -1209,6 +1209,8 @@ public final class Behaviours implements FabricClientGameTest {
 		Miniature over = mini(FULL, FULL, List.of(new Cell(0, 0, 3, low), new Cell(1, 0, 3, step), new Cell(3, 3, 3, Blocks.STONE.defaultBlockState())));
 		BlockPos flipped = site(server, connection, Looks.plain(over).toItem(), origin.east(28).south(16));
 		openDialog(server, connection, flipped);
+		AsVanilla vanilla = server.computeOnServer(s -> new AsVanilla(connection.getServerPlayer()));
+		context.waitTicks(15);
 		press(server, connection, "flip");
 		// The miniature itself turns over with the button, not only the outline: drawn, shaped and carried flipped.
 		check(server.computeOnServer(s -> {
@@ -1220,6 +1222,7 @@ public final class Behaviours implements FabricClientGameTest {
 		check(server.computeOnServer(s -> !s.overworld().getEntitiesOfClass(net.minecraft.world.entity.Display.BlockDisplay.class, new net.minecraft.world.phys.AABB(flipped).inflate(0.01),
 				d -> d.entityTags().contains(MiniatureBlockEntity.FIGURE_TAG) && d.getBlockState().is(Blocks.STONE) && d.entityTags().stream().anyMatch(tag -> tag.endsWith("3,0,3"))).isEmpty()),
 			"the miniature's figures were not redrawn upside down: its stone is not at the bottom");
+		server.runOnServer(s -> vanilla.close());
 		check(server.computeOnServer(s -> {
 				var saved = s.overworld().getBlockEntity(flipped).saveWithoutMetadata(s.registryAccess());
 				Miniature upside = Transform.NONE.flipped().apply(over).build();

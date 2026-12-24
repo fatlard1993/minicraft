@@ -1,0 +1,42 @@
+package justfatlard.minicraft.gametest;
+
+import justfatlard.minicraft.Onlookers;
+import justfatlard.pandorical.api.Capabilities;
+import justfatlard.pandorical.api.PandoricalApi;
+import net.minecraft.server.level.ServerPlayer;
+
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+/** While open, the server takes this player's client for one that cannot draw a miniature itself, as a vanilla or Bedrock one cannot. */
+final class AsVanilla implements AutoCloseable {
+	private final UUID player;
+	private final Set<String> before;
+
+	AsVanilla(ServerPlayer player) {
+		this.player = player.getUUID();
+		this.before = capabilities().get(this.player);
+		Set<String> without = new HashSet<>(before);
+		without.remove(Capabilities.SCALED_STRUCTURES);
+		capabilities().put(this.player, without);
+		if (Onlookers.drawsBuilds(player)) throw new AssertionError("the player still counts as drawing miniatures itself");
+	}
+
+	@Override
+	public void close() {
+		capabilities().put(player, before);
+	}
+
+	@SuppressWarnings("unchecked")
+	private static Map<UUID, Set<String>> capabilities() {
+		try {
+			var field = PandoricalApi.class.getDeclaredField("playerCapabilities");
+			field.setAccessible(true);
+			return (Map<UUID, Set<String>>) field.get(null);
+		} catch (ReflectiveOperationException e) {
+			throw new AssertionError("Pandorical keeps its players' capabilities somewhere else now", e);
+		}
+	}
+}

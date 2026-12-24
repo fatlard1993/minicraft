@@ -13,6 +13,7 @@
 		"fabric-client-gametest": [
 			"justfatlard.minicraft.gametest.Motifs",
 			"justfatlard.minicraft.gametest.CellsRemoved",
+			"justfatlard.minicraft.gametest.FiguresOnlyWhenNeeded",
 			"justfatlard.minicraft.gametest.BenchLoop",
 			"justfatlard.minicraft.gametest.BenchListScrolls",
 			"justfatlard.minicraft.gametest.FinishSaysWhy",

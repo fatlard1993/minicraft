@@ -3,8 +3,7 @@ package justfatlard.minicraft.mixin;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.sugar.Local;
 import justfatlard.minicraft.MiniatureBlockEntity;
-import justfatlard.pandorical.api.Capabilities;
-import justfatlard.pandorical.api.PandoricalApi;
+import justfatlard.minicraft.Onlookers;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
@@ -41,7 +40,7 @@ public abstract class EntityMixin {
 	@ModifyReturnValue(method = "broadcastToPlayer", at = @At("RETURN"))
 	private boolean minicraft$figuresForOthers(boolean original, @Local(argsOnly = true) ServerPlayer player) {
 		if (original && (Object) this instanceof Display.BlockDisplay piece && piece.entityTags().contains(MiniatureBlockEntity.FIGURE_TAG)
-				&& PandoricalApi.hasCapability(player, Capabilities.SCALED_STRUCTURES)) {
+				&& Onlookers.drawsBuilds(player)) {
 			return false;
 		}
 		return original;

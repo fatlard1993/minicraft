@@ -243,6 +243,7 @@ public final class BenchLoop implements FabricClientGameTest {
 			BlockPos stand = origin.west(2);
 			server.runOnServer(s -> s.overworld().setBlockAndUpdate(stand, Blocks.STONE.defaultBlockState()));
 			hold(server, connection, made.copy());
+			AsVanilla vanilla = server.computeOnServer(s -> new AsVanilla(connection.getServerPlayer()));
 			InteractionResult placed = server.computeOnServer(s -> {
 				ServerPlayer player = connection.getServerPlayer();
 				return player.gameMode.useItemOn(player, s.overworld(), player.getMainHandItem(), InteractionHand.MAIN_HAND,
@@ -255,6 +256,7 @@ public final class BenchLoop implements FabricClientGameTest {
 			server.runOnServer(s -> connection.getServerPlayer().gameMode.destroyBlock(placedAt));
 			context.waitTick();
 			check(figures(server, placedAt) == 0, "the drawing outlived the block");
+			server.runOnServer(s -> vanilla.close());
 			List<ItemEntity> back = server.computeOnServer(s -> s.overworld().getEntitiesOfClass(ItemEntity.class, new AABB(placedAt).inflate(2),
 				item -> item.getItem().is(Main.MINIATURE_ITEM)));
 			check(back.size() == 1 && Miniature.of(back.get(0).getItem()).map(Miniature::filled).orElse(0) == 2, "the miniature did not come back whole");
