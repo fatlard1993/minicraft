@@ -10,8 +10,11 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemLore;
@@ -140,8 +143,32 @@ public final class Stations {
 			? Component.translatableWithFallback("minicraft-justfatlard.chest.title", "What the bench holds")
 			: Component.translatableWithFallback("minicraft-justfatlard.chest.title_page", "What the bench holds (%s of %s)", page + 1, pages);
 		Window window = new Window(player, plot, page, pos);
-		player.openMenu(new SimpleMenuProvider((id, inventory, opener) -> ChestMenu.threeRows(id, inventory, window), title));
+		player.openMenu(new SimpleMenuProvider((id, inventory, opener) -> new WindowMenu(id, inventory, window), title));
 		return true;
+	}
+
+	/**
+	 * A click on a window's slot acts once. The game repeats a shift-click until the slot is empty or the
+	 * pack is full, and a dropped stack until the slot is empty, and a window's slot never empties: the
+	 * first held the whole server for seconds where a mod lets stacks grow without end, the second would
+	 * never have ended. Nothing dropped lies in the workshop, so a drop from a window does nothing.
+	 */
+	private static final class WindowMenu extends ChestMenu {
+		WindowMenu(int id, Inventory inventory, Window window) {
+			super(MenuType.GENERIC_9x3, id, inventory, window, SLOTS / 9);
+		}
+
+		@Override
+		public void clicked(int slot, int button, ContainerInput input, Player player) {
+			if (input == ContainerInput.THROW && slot >= 0 && slot < SLOTS) return;
+			super.clicked(slot, button, input, player);
+		}
+
+		@Override
+		public ItemStack quickMoveStack(Player player, int slot) {
+			ItemStack moved = super.quickMoveStack(player, slot);
+			return slot < SLOTS ? ItemStack.EMPTY : moved;
+		}
 	}
 
 	/**

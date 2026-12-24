@@ -120,6 +120,28 @@ public final class BenchLoop implements FabricClientGameTest {
 			ItemStack taken = server.computeOnServer(s -> connection.getServerPlayer().containerMenu.getSlot(0).remove(5));
 			check(taken.is(Items.OAK_PLANKS) && taken.getCount() == 5, "the chest did not give planks: " + taken);
 			check(cells(server, plot) == 3 * PER_BLOCK - 2, "taking from the chest touched the budget: " + cells(server, plot));
+			// A shift-click takes one stack and stops, though the slot it came from never empties.
+			int[] shifted = server.computeOnServer(s -> {
+				ServerPlayer player = connection.getServerPlayer();
+				var inventory = player.getInventory();
+				java.util.List<ItemStack> pack = new java.util.ArrayList<>();
+				for (int i = 0; i < inventory.getContainerSize(); i++) pack.add(inventory.getItem(i).copy());
+				int before = inventory.countItem(Items.OAK_PLANKS);
+				int shown = player.containerMenu.getSlot(0).getItem().getCount();
+				player.containerMenu.clicked(0, 0, net.minecraft.world.inventory.ContainerInput.QUICK_MOVE, player);
+				int came = inventory.countItem(Items.OAK_PLANKS) - before;
+				for (int i = 0; i < pack.size(); i++) inventory.setItem(i, pack.get(i));
+				return new int[]{came, shown};
+			});
+			check(shifted[1] > 0 && shifted[0] == shifted[1], "a shift-click on the chest gave " + shifted[0] + " planks where the slot shows " + shifted[1]);
+			check(cells(server, plot) == 3 * PER_BLOCK - 2, "shift-clicking the chest touched the budget: " + cells(server, plot));
+			// Dropping the whole stack from it ends too: unguarded, this click never returns.
+			server.runOnServer(s -> {
+				ServerPlayer player = connection.getServerPlayer();
+				player.containerMenu.clicked(0, 1, net.minecraft.world.inventory.ContainerInput.THROW, player);
+			});
+			check(server.computeOnServer(s -> connection.getServerPlayer().containerMenu.getSlot(0).getItem().is(Items.OAK_PLANKS)), "the chest lost its planks to a drop");
+			check(cells(server, plot) == 3 * PER_BLOCK - 2, "dropping from the chest touched the budget: " + cells(server, plot));
 			server.runOnServer(s -> connection.getServerPlayer().closeContainer());
 
 			// Asked on the console, the next click marks a block in the box as the handle; asked again, it marks it off.
