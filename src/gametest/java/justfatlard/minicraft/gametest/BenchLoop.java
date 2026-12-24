@@ -142,7 +142,23 @@ public final class BenchLoop implements FabricClientGameTest {
 			});
 			check(server.computeOnServer(s -> connection.getServerPlayer().containerMenu.getSlot(0).getItem().is(Items.OAK_PLANKS)), "the chest lost its planks to a drop");
 			check(cells(server, plot) == 3 * PER_BLOCK - 2, "dropping from the chest touched the budget: " + cells(server, plot));
-			server.runOnServer(s -> connection.getServerPlayer().closeContainer());
+			// A second stack of planks, tidied away as the builder closes the chest: their screen shows it gone,
+			// though what told it so was for a chest already closed there.
+			server.waitFor(s -> s.getTickCount() % 20 == 1);
+			server.runOnServer(s -> {
+				ServerPlayer player = connection.getServerPlayer();
+				player.getInventory().setItem(8, new ItemStack(Items.OAK_PLANKS, 64));
+				player.containerMenu.broadcastChanges();
+			});
+			context.waitTicks(3);
+			context.runOnClient(client -> client.player.clientSideCloseContainer());
+			server.runOnServer(s -> Visits.refreshPack(connection.getServerPlayer()));
+			context.waitTicks(3);
+			check(server.computeOnServer(s -> connection.getServerPlayer().getInventory().getItem(8).isEmpty()), "the second stack was not tidied away");
+			check(context.computeOnClient(client -> client.player.getInventory().getItem(8).is(Items.OAK_PLANKS)), "the closed chest did not lose what was sent for it, so this shows nothing");
+			server.runOnServer(s -> connection.getServerPlayer().doCloseContainer());
+			context.waitTicks(3);
+			check(context.computeOnClient(client -> client.player.getInventory().getItem(8).isEmpty()), "the screen still shows a stack the pack does not have");
 
 			// Asked on the console, the next click marks a block in the box as the handle; asked again, it marks it off.
 			Runnable mark = () -> server.runOnServer(s -> {

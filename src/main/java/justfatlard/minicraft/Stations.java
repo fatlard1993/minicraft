@@ -6,6 +6,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
@@ -24,8 +25,11 @@ import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 
 /**
  * What stands on the workshop floor beside the box, for everyone building in it: along its west
@@ -147,6 +151,23 @@ public final class Stations {
 		return true;
 	}
 
+	/** Builders who closed a chest this tick. */
+	private static final Set<UUID> closed = new HashSet<>();
+
+	/**
+	 * The whole pack sent again to whoever closed a chest. A client drops what is sent for a chest it
+	 * has closed already, and the server takes it as had: a stack the pack was rid of just then
+	 * ({@link Visits#refreshPack}) stayed in the builder's hand on their screen, and placed nothing.
+	 */
+	static void tick(MinecraftServer server) {
+		if (closed.isEmpty()) return;
+		for (UUID id : closed) {
+			ServerPlayer player = server.getPlayerList().getPlayer(id);
+			if (player != null && player.containerMenu == player.inventoryMenu) player.inventoryMenu.sendAllDataToRemote();
+		}
+		closed.clear();
+	}
+
 	/**
 	 * A click on a window's slot acts once. The game repeats a shift-click until the slot is empty or the
 	 * pack is full, and a dropped stack until the slot is empty, and a window's slot never empties: the
@@ -156,6 +177,12 @@ public final class Stations {
 	private static final class WindowMenu extends ChestMenu {
 		WindowMenu(int id, Inventory inventory, Window window) {
 			super(MenuType.GENERIC_9x3, id, inventory, window, SLOTS / 9);
+		}
+
+		@Override
+		public void removed(Player player) {
+			super.removed(player);
+			if (player instanceof ServerPlayer) closed.add(player.getUUID());
 		}
 
 		@Override

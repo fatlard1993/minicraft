@@ -173,6 +173,7 @@ public class Main implements ModInitializer {
 			return InteractionResult.PASS;
 		});
 		ServerTickEvents.END_SERVER_TICK.register(Visits::watch);
+		ServerTickEvents.END_SERVER_TICK.register(Stations::tick);
 		ServerTickEvents.END_SERVER_TICK.register(Capture::tick);
 		ServerTickEvents.START_SERVER_TICK.register(Chips::startTick);
 		ServerTickEvents.END_SERVER_TICK.register(Chips::endTick);
