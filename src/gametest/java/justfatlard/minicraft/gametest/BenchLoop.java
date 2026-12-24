@@ -160,6 +160,18 @@ public final class BenchLoop implements FabricClientGameTest {
 			context.waitTicks(3);
 			check(context.computeOnClient(client -> client.player.getInventory().getItem(8).isEmpty()), "the screen still shows a stack the pack does not have");
 
+			// Glass left standing from an outline of another day goes, though it loads after the builder is in.
+			server.runOnServer(s -> {
+				var pane = new net.minecraft.world.entity.Display.BlockDisplay(net.minecraft.world.entity.EntityTypes.BLOCK_DISPLAY, Workshop.level(s));
+				pane.setPos(Vec3.atLowerCornerOf(box.above(2)));
+				pane.setBlockState(Blocks.STAINED_GLASS.black().defaultBlockState());
+				pane.addTag("minicraft_outline");
+				Workshop.level(s).addFreshEntity(pane);
+			});
+			context.waitTicks(25);
+			check(server.computeOnServer(s -> Workshop.level(s).getEntitiesOfClass(net.minecraft.world.entity.Display.BlockDisplay.class, new AABB(box).inflate(16),
+				pane -> pane.entityTags().contains("minicraft_outline")).isEmpty()), "glass from an old outline still stands in the box");
+
 			// Asked on the console, the next click marks a block in the box as the handle; asked again, it marks it off.
 			Runnable mark = () -> server.runOnServer(s -> {
 				ServerPlayer player = connection.getServerPlayer();

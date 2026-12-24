@@ -63,8 +63,6 @@ public final class WorkshopModel {
 	private record Figure(Mannequin body, net.minecraft.world.item.component.CustomData wears, boolean whole, net.minecraft.world.item.Item heldAs) {}
 
 	private static final Map<Integer, Figure> figures = new HashMap<>();
-	/** The boxes looked over for figures a stopped server left standing, since builders last came to them. */
-	private static final Set<Integer> swept = new HashSet<>();
 
 	static void tick(MinecraftServer server) {
 		if (server.getTickCount() % EVERY != 0) return;
@@ -85,12 +83,10 @@ public final class WorkshopModel {
 			if (!building.contains(plot) || project == null || !(project.showWorn() || project.wielded())) removeFigure(plot);
 		}
 		Outlines.keepOnly(building);
-		swept.retainAll(building);
 		for (int plot : building) {
-			if (swept.add(plot)) {
-				sweepFigures(workshop, plot);
-				Outlines.sweep(workshop, plot);
-			}
+			// Every time, not once as builders arrive: what was left standing can load after they do.
+			sweepFigures(workshop, plot);
+			Outlines.sweep(workshop, plot);
 			Outlines.update(workshop, plot, ledger.project(plot));
 			show(workshop, plot, ledger.project(plot));
 		}
@@ -237,7 +233,6 @@ public final class WorkshopModel {
 	static void forgetAll() {
 		live.clear();
 		figures.clear();
-		swept.clear();
 		Outlines.forgetAll();
 	}
 }

@@ -123,7 +123,9 @@ public final class Outlines {
 	static void sweep(ServerLevel workshop, int plot) {
 		Shown kept = shown.get(plot);
 		BlockPos origin = Workshop.origin(plot);
-		AABB box = new AABB(Vec3.atLowerCornerOf(origin), Vec3.atLowerCornerOf(origin.offset(Miniature.MAX_SIZE, Miniature.MAX_SIZE, Miniature.MAX_SIZE)));
+		// A pane has no size of its own and stands on its cell's corner, so those of the box's west, north
+		// and bottom cells lie on its very edge, where a search of the bare box does not look.
+		AABB box = new AABB(Vec3.atLowerCornerOf(origin), Vec3.atLowerCornerOf(origin.offset(Miniature.MAX_SIZE, Miniature.MAX_SIZE, Miniature.MAX_SIZE))).inflate(0.5);
 		for (Display.BlockDisplay old : workshop.getEntitiesOfClass(Display.BlockDisplay.class, box,
 				pane -> pane.entityTags().contains(TAG) && (kept == null || !kept.panes().containsValue(pane)))) old.discard();
 	}
