@@ -5,6 +5,11 @@
 	],
 	"group": "Building",
 	"versions": {
+		"0.5.1": [
+			"A cat brings home a miniature nobody built now and then, about one morning gift in fifty.",
+			"A librarian gives a hero of the village a miniature nobody built now and then.",
+			"A build with many miniatures no longer slows the server down for players who have Pandorical."
+		],
 		"0.5.0": [
 			"A wandering trader may bring a miniature nobody built, first in his list, a different one each time.",
 			"Structures in newly explored land hold miniatures now and then, unless the server has them turned off, and a few village chests are one instead."
