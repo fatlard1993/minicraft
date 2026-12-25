@@ -5,6 +5,9 @@
 	],
 	"group": "Building",
 	"versions": {
+		"0.5.2": [
+			"Shift-clicking or dropping a stack from a workshop chest no longer freezes the server."
+		],
 		"0.5.1": [
 			"A cat brings home a miniature nobody built now and then, about one morning gift in fifty.",
 			"A librarian gives a hero of the village a miniature nobody built now and then.",
