@@ -578,7 +578,7 @@ public final class Behaviours implements FabricClientGameTest {
 		BlockPos at = place(server, connection, made, stand);
 		check(server.computeOnServer(s -> ((MiniatureBlockEntity) s.overworld().getBlockEntity(at)).name().getString()).equals("The Cupboard"), "the placed cupboard lost its name");
 		use(server, connection, at);
-		check(server.computeOnServer(s -> connection.getServerPlayer().containerMenu instanceof ChestMenu), "a right-click did not open the cupboard");
+		check(server.computeOnServer(s -> connection.getServerPlayer().containerMenu != connection.getServerPlayer().inventoryMenu), "a right-click did not open the cupboard");
 		check(!Functions.fits(new ItemStack(Items.SHULKER_BOX)), "the cupboard would take a shulker box");
 		check(!Functions.fits(looks.toItem()), "the cupboard would take another cupboard");
 		check(server.computeOnServer(s -> !connection.getServerPlayer().containerMenu.getSlot(0).mayPlace(new ItemStack(Items.SHULKER_BOX))), "the cupboard's slot takes a shulker box");
@@ -1280,7 +1280,7 @@ public final class Behaviours implements FabricClientGameTest {
 		BlockPos old = site(server, connection, both.toItem(), origin.east(36).south(16));
 		server.runOnServer(s -> ((MiniatureBlockEntity) s.overworld().getBlockEntity(old)).function().container().setItem(0, new ItemStack(Items.DIAMOND, 2)));
 		use(server, connection, old);
-		check(server.computeOnServer(s -> connection.getServerPlayer().containerMenu instanceof ChestMenu), "an old handle-and-chest did not open as a chest");
+		check(server.computeOnServer(s -> connection.getServerPlayer().containerMenu != connection.getServerPlayer().inventoryMenu), "an old handle-and-chest did not open as a chest");
 		check(!state(server, old).getValue(MiniatureBlock.HANDLED), "an old handle-and-chest worked its handle");
 		server.runOnServer(s -> connection.getServerPlayer().closeContainer());
 		ItemStack kept = breakAndTake(context, server, connection, old);

@@ -1,5 +1,6 @@
 package justfatlard.minicraft;
 
+import justfatlard.minicraft.integration.ChestUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
@@ -317,7 +318,11 @@ public final class Functions {
 
 		@Override
 		public void use(ServerPlayer player, ServerLevel level, BlockPos pos) {
-			player.openMenu(new SimpleMenuProvider((id, inventory, opener) -> ChestMenu.threeRows(id, inventory, this), host.title(block.getName())));
+			if (ChestUtils.refuses(player, level, pos)) return;
+			Component title = host.title(block.getName());
+			if (!ChestUtils.show(player, this, title, STORAGE_SLOTS / 9, level, pos)) {
+				player.openMenu(new SimpleMenuProvider((id, inventory, opener) -> ChestMenu.threeRows(id, inventory, this), title));
+			}
 			player.awardStat(block instanceof BarrelBlock ? Stats.OPEN_BARREL : block instanceof ShulkerBoxBlock ? Stats.OPEN_SHULKER_BOX
 				: block instanceof TrappedChestBlock ? Stats.TRIGGER_TRAPPED_CHEST : Stats.OPEN_CHEST);
 		}

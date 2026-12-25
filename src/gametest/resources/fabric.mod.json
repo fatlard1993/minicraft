@@ -44,7 +44,8 @@
 			"justfatlard.minicraft.gametest.OtherModsShowcase",
 			"justfatlard.minicraft.gametest.TraderCurio",
 			"justfatlard.minicraft.gametest.CatBringsMiniature",
-			"justfatlard.minicraft.gametest.LibrarianGivesMiniature"
+			"justfatlard.minicraft.gametest.LibrarianGivesMiniature",
+			"justfatlard.minicraft.gametest.ChestLock"
 		]
 	},
 	"depends": {

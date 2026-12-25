@@ -111,13 +111,13 @@ dependencies {
 // Mods this one works beside, when they are built next to it, loaded in its tests only, and never
 // compiled against: Mixed Slabs for a torch or a lever standing on a miniature slab, Knick Knacks
 // for a miniature finished as a hat set down as a helmet is, Better Glass for glass cells joining
-// into one sheet. A test of any of them skips without it.
-for (String sibling : ["mixed-slabs", "knick-knacks", "better-glass"]) {
+// into one sheet, Chest Utils for the lock on a chest miniature. A test of any of them skips without it.
+for (String sibling : ["mixed-slabs", "knick-knacks", "better-glass", "chest-utils"]) {
 	def siblingProperties = file("../${sibling}/gradle.properties")
 	if (!siblingProperties.exists()) continue
 	def siblingProps = new Properties()
 	siblingProperties.withInputStream { siblingProps.load(it) }
-	def siblingJar = file("../${sibling}/build/libs/${siblingProps.getProperty("mod_id")}-${siblingProps.getProperty("mod_version")}.jar")
+	def siblingJar = file("../${sibling}/build/libs/${siblingProps.getProperty("mod_id") ?: siblingProps.getProperty("archives_base_name")}-${siblingProps.getProperty("mod_version")}.jar")
 	if (siblingJar.exists()) dependencies { gametestRuntimeOnly files(siblingJar) }
 }
 

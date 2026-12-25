@@ -4,6 +4,10 @@
 
 With [block-tip](https://github.com/fatlard1993/block-tip) installed (1.3 or later for the picture), a miniature's card shows its own build and says its name, how finely it is cut, whether it is a slab, who made it, and what it does and works as; a bench's says what it is working on and how many are building in its box.
 
+## Chest Utils
+
+With [Chest Utils](https://github.com/fatlard1993/chest-utils), a miniature that works as a chest, a barrel or a shulker box opens on its screen, with the row of buttons and the lock. Locked, only whoever locked it, the players they share it with and ops open or break it. The lock belongs to the spot, as a chest's does, so a miniature moved is locked again where it lands.
+
 ## Miniatures other mods make
 
 Some mods make miniatures of their own through Minicraft, when it is installed: pieces that turn up in the dream to be found, and keepsakes that stand in the structures they generate. Without Minicraft those spots keep whatever they had, or nothing.
