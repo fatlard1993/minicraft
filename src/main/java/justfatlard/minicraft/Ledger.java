@@ -561,6 +561,15 @@ public final class Ledger extends SavedData {
 		return taken;
 	}
 
+	/** What a broken bench kept, into the new project of the bench placed from it. */
+	void restore(int plot, Leftovers kept) {
+		Project project = projects.get(plot);
+		project.n = kept.n();
+		project.budget.putAll(kept.cells());
+		project.slivers.putAll(kept.slivers());
+		setDirty();
+	}
+
 	/** Throw away the crumbs, so the size can be chosen again. */
 	public void sweep(int plot) {
 		Project project = projects.get(plot);

@@ -42,4 +42,4 @@ Crafted from four planks, two by two, with an iron nugget and a spyglass side by
 - **What comes with it**: the build and every look, the handle, what it responds to, its shape, its name and who made it. **Never what it holds**: a copy of a chest, a furnace or a jukebox comes out empty, with nothing cooking and no disc.
 - A bench somebody is building at, or trying a build out at, makes no copies. The miniature in the Copy slot comes back to you when the screen closes, or drops at your feet if you cannot carry it.
 
-**Breaking the bench** gives back every whole block it holds and the block in its functional slot, and whatever stands in the box comes out as a miniature, finished or not, to carry on with at another bench. A bench somebody is building at cannot be broken.
+**Breaking the bench** gives back every whole block it holds and the block in its functional slot, and whatever stands in the box comes out as a miniature, finished or not, to carry on with at another bench. What is less than a whole block stays in the bench: its item lists the pieces it keeps, and placed again it holds them, cut to the same size. A bench somebody is building at cannot be broken.

@@ -45,6 +45,18 @@ public class BenchBlock extends Block implements EntityBlock {
 		return new BenchBlockEntity(pos, state);
 	}
 
+	/** Broken in creative, where nothing drops, a bench with leftovers still comes out, as a shulker box with things in it does. */
+	@Override
+	public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
+		if (level instanceof ServerLevel && player.preventsBlockDrops()
+				&& level.getBlockEntity(pos) instanceof BenchBlockEntity bench && !bench.leftovers().isEmpty()) {
+			ItemStack kept = new ItemStack(this);
+			kept.applyComponents(bench.collectComponents());
+			popResource(level, pos, kept);
+		}
+		return super.playerWillDestroy(level, pos, state, player);
+	}
+
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
 		if (level instanceof ServerLevel server && player instanceof ServerPlayer user) {

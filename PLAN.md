@@ -592,7 +592,7 @@ material keeps, beside its cells, a sliver: an exact fraction of a block (two `B
 plus the sliver: the new cells are that times the new N³, rounded down, and the rest, less than one new cell,
 is the new sliver. Whole blocks come through exactly; nothing is ever rounded up, so no material is made, and
 nothing is rounded away, so 4 to 5 and back to 4 gives back the very cells. A sliver is never spent or withdrawn,
-and goes with a broken bench as crumbs do. Choosing a size for a bench with none folds in slivers kept from
+and stays on a broken bench's item as crumbs do (`Leftovers`), to be there when it is placed again. Choosing a size for a bench with none folds in slivers kept from
 before. The size and the format change only with nobody in the box, no try-out running and nothing built in it
 (cells placed at one size mean nothing at another); the refusal says which. The format, once chosen
 here, is no longer chosen at all: it is read from the build at finish. A change

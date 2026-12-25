@@ -435,8 +435,8 @@ public final class Bench {
 
 	/**
 	 * The bench is gone: every whole block comes out, and whatever stands in the box comes out as
-	 * a miniature, finished or not, so it can go into another bench and carry on. The plot is
-	 * given back.
+	 * a miniature, finished or not, so it can go into another bench and carry on. What is less than
+	 * a block stays on the bench's item ({@link Leftovers}). The plot is given back.
 	 */
 	static void broken(ServerLevel level, BlockPos pos, int plot) {
 		Ledger ledger = Ledger.get(level.getServer());

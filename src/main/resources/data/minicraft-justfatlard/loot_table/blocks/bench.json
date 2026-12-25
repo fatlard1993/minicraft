@@ -3,7 +3,17 @@
   "pools": [
     {
       "rolls": 1,
-      "entries": [ { "type": "minecraft:item", "name": "minicraft-justfatlard:bench" } ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minicraft-justfatlard:bench",
+          "modifier": {
+            "type": "minecraft:copy_components",
+            "include": [ "minecraft:custom_data", "minecraft:lore" ],
+            "source": "block_entity"
+          }
+        }
+      ],
       "condition": { "type": "minecraft:survives_explosion" }
     }
   ],
