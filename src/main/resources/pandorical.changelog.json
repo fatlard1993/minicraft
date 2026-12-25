@@ -5,6 +5,12 @@
 	],
 	"group": "Building",
 	"versions": {
+		"0.5.3": [
+			"A stack taken from a workshop chest no longer sits in the hand placing nothing until it is taken again.",
+			"Glass from an old weapon outline no longer stays in the box as an L along its edge.",
+			"A broken bench keeps what is less than a whole block, and holds it again when placed.",
+			"With Chest Utils, a chest, barrel or shulker box miniature opens on its screen and can be locked."
+		],
 		"0.5.2": [
 			"Shift-clicking or dropping a stack from a workshop chest no longer freezes the server."
 		],
