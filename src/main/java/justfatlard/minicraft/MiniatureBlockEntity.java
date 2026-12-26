@@ -122,6 +122,13 @@ public class MiniatureBlockEntity extends BlockEntity {
 	private Transform transform = Transform.NONE;
 	/** What its function held, read from an item before it had a world to be loaded into. */
 	private CompoundTag pendingFunction;
+
+	/**
+	 * Its looks as saved, where not all of them can be read here (a block or item of a mod that is
+	 * missing), with what its function held and what shares its block: saved again as they were, so
+	 * it is whole once that mod is back.
+	 */
+	private CompoundTag unread, unreadFunction, unreadOther;
 	/**
 	 * The thing it is worn as, kept as the item had it and given back to the item as it was ({@link Worn#KEY}).
 	 * What else the item carries of it, its armour and damage, the block entity keeps as any component it does not read.
@@ -233,6 +240,7 @@ public class MiniatureBlockEntity extends BlockEntity {
 	private void setLooks(Looks found) {
 		Item before = looks == null ? null : looks.function().orElse(null);
 		looks = found;
+		unread = unreadFunction = null;
 		shapes = new ConcurrentHashMap<>();
 		BlockState most = found.off().majority();
 		majority = most.isAir() ? Blocks.STONE.defaultBlockState() : most;
@@ -1030,9 +1038,14 @@ public class MiniatureBlockEntity extends BlockEntity {
 		name = components.get(DataComponents.CUSTOM_NAME);
 		CustomData data = components.get(DataComponents.CUSTOM_DATA);
 		if (data == null) return;
-		Optional<Looks> found = Looks.of(data);
-		if (found.isEmpty()) return;
-		setLooks(found.get());
+		Looks.of(data).ifPresent(this::setLooks);
+		if (data.copyTag().contains(Miniature.KEY) && !Looks.readable(data)) {
+			unread = data.copyTag();
+			unread.remove(Worn.KEY);
+			unread.remove(FUNCTION_KEY);
+			unreadFunction = data.copyTag().getCompound(FUNCTION_KEY).orElse(null);
+		}
+		if (looks == null && unread == null) return;
 		worn = data.copyTag().getCompound(Worn.KEY).orElse(null);
 		CompoundTag held = data.copyTag().getCompound(FUNCTION_KEY).orElse(null);
 		// A miniature from before the functional slot kept its chest's things as a container.
@@ -1044,7 +1057,7 @@ public class MiniatureBlockEntity extends BlockEntity {
 			for (int i = 0; i < items.size(); i++) container.setItem(i, items.get(i));
 			return;
 		}
-		if (held == null) return;
+		if (held == null || unread != null) return;
 		if (level != null) loadFunction(level.registryAccess(), held);
 		else pendingFunction = held;
 	}
@@ -1052,13 +1065,13 @@ public class MiniatureBlockEntity extends BlockEntity {
 	@Override
 	protected void collectImplicitComponents(DataComponentMap.Builder components) {
 		super.collectImplicitComponents(components);
-		if (looks == null) return;
-		CompoundTag root = looks.toData().copyTag();
-		CompoundTag held = level == null ? pendingFunction : functionTag(level.registryAccess());
+		if (looks == null && unread == null) return;
+		CompoundTag root = unread != null ? unread.copy() : looks.toData().copyTag();
+		CompoundTag held = unread != null ? unreadFunction : level == null ? pendingFunction : functionTag(level.registryAccess());
 		if (held != null && !held.isEmpty()) root.put(FUNCTION_KEY, held);
 		if (worn != null) root.put(Worn.KEY, worn.copy());
 		components.set(DataComponents.CUSTOM_DATA, CustomData.of(root));
-		looks.carriedLight().ifPresent(light -> components.set(DataComponents.BLOCK_STATE, light));
+		if (looks != null) looks.carriedLight().ifPresent(light -> components.set(DataComponents.BLOCK_STATE, light));
 		if (name != null) components.set(DataComponents.CUSTOM_NAME, name);
 	}
 
@@ -1071,14 +1084,22 @@ public class MiniatureBlockEntity extends BlockEntity {
 	@Override
 	protected void saveAdditional(ValueOutput output) {
 		super.saveAdditional(output);
-		if (looks != null) output.store("looks", CustomData.CODEC, looks.toData());
-		if (function != null) function.save(output.child("function"));
+		if (unread != null) {
+			output.store("looks", CompoundTag.CODEC, unread);
+			output.storeNullable("function", CompoundTag.CODEC, unreadFunction);
+		} else {
+			if (looks != null) output.store("looks", CustomData.CODEC, looks.toData());
+			if (function != null) function.save(output.child("function"));
+		}
 		output.storeNullable(Worn.KEY, CompoundTag.CODEC, worn);
 		output.storeNullable("CustomName", ComponentSerialization.CODEC, name);
 		if (!transform.isNone()) output.putInt("construct_transform", transform.pack());
 		if (state != 0) output.putInt("chip_state", state);
 		if (other != null) {
 			output.store("other_half", OtherHalf.CODEC, other);
+			output.putBoolean("own_top", ownHalf == SlabType.TOP);
+		} else if (unreadOther != null) {
+			output.store("other_half", CompoundTag.CODEC, unreadOther);
 			output.putBoolean("own_top", ownHalf == SlabType.TOP);
 		}
 	}
@@ -1093,8 +1114,15 @@ public class MiniatureBlockEntity extends BlockEntity {
 		transform = Transform.unpack(input.getIntOr("construct_transform", 0));
 		state = input.getIntOr("chip_state", 0);
 		other = input.read("other_half", OtherHalf.CODEC).orElse(null);
+		unreadOther = other == null ? input.read("other_half", CompoundTag.CODEC).orElse(null) : null;
 		ownHalf = input.getBooleanOr("own_top", false) ? SlabType.TOP : SlabType.BOTTOM;
-		input.read("looks", CustomData.CODEC).flatMap(Looks::of).ifPresent(this::setLooks);
+		unread = unreadFunction = null;
+		input.read("looks", CustomData.CODEC).ifPresent(data -> {
+			Looks.of(data).ifPresent(this::setLooks);
+			if (Looks.readable(data)) return;
+			unread = data.copyTag();
+			unreadFunction = input.read("function", CompoundTag.CODEC).orElse(null);
+		});
 		version = VERSIONS.incrementAndGet();
 		if (looks == null || looks.circuit().map(circuit -> state >= circuit.states()).orElse(true)) state = 0;
 		shapes = new ConcurrentHashMap<>();

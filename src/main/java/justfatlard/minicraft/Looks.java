@@ -178,6 +178,11 @@ public record Looks(Miniature off, Optional<Miniature> powered, Optional<Miniatu
 		return Optional.of(new Looks(off.get(), extras.powered(), extras.handled(), extras.handledPowered(), extras.handle(), function, extras.maker(), whole, extras.circuit()));
 	}
 
+	/** Whether all of it can be read here: not where it is built of, or works as, what a mod now missing added. */
+	static boolean readable(CustomData data) {
+		return Miniature.of(data).isPresent() && Extras.CODEC.parse(NbtOps.INSTANCE, data.copyTag()).isSuccess();
+	}
+
 	public CustomData toData() {
 		CompoundTag root = off.toData().copyTag();
 		Tag extras = Extras.CODEC.encodeStart(NbtOps.INSTANCE, new Extras(powered, handled, handledPowered, handle, function, 0, maker, circuit)).getOrThrow();

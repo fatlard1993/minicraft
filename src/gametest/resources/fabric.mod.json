@@ -61,7 +61,8 @@
 			"justfatlard.minicraft.gametest.DreamsLetYouOut",
 			"justfatlard.minicraft.gametest.DreamsSayTheyAreDreams",
 			"justfatlard.minicraft.gametest.CrowdCost",
-			"justfatlard.minicraft.gametest.ShapesInOnePass"
+			"justfatlard.minicraft.gametest.ShapesInOnePass",
+			"justfatlard.minicraft.gametest.KeptWithoutItsMod"
 		]
 	},
 	"mixins": [
