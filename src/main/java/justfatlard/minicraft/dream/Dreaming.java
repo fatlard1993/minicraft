@@ -11,6 +11,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
@@ -45,19 +46,24 @@ public final class Dreaming {
 
 	private static final int DEFAULT_RARITY = 24;
 	private static final int DEFAULT_PRIZE_CHANCE = 35;
+	private static final int DEFAULT_MINUTES = 10;
 	private static SettingsApi.Setting<Integer> rarity;
 	private static SettingsApi.Setting<Integer> prizeChance;
+	private static SettingsApi.Setting<Integer> minutes;
 	private static SettingsApi.Setting<Boolean> structureMiniatures;
 	private static SettingsApi.Setting<Integer> structureMiniatureChance;
 	private static SettingsApi.Setting<Integer> villageChestMiniatureChance;
 
 	public static void register() {
 		DreamVisit.init();
+		Fading.init();
 		SettingsApi.Group group = PandoricalApi.settings().serverGroup(Main.MOD_ID, "Minicraft");
 		rarity = group.number("dreamMiniatureRarity", "Loose miniatures in the dream: one chunk in", 4, 200, 1, DEFAULT_RARITY)
 			.describe("Higher is rarer. Holds for land dreamt after the change; land already dreamt keeps what it has");
 		prizeChance = group.number("dreamChestPrizeChance", "Dream loot chests that hold a miniature", 0, 100, 1, DEFAULT_PRIZE_CHANCE)
 			.describe("Per cent; the rest are simply gone. Holds for land dreamt after the change");
+		minutes = group.number("dreamMinutes", "How long a dream lasts", 0, 120, 1, DEFAULT_MINUTES)
+			.describe("Minutes, then the dreamer wakes with what they found; 0 for as long as they like");
 
 		structureMiniatures = group.toggle("structureMiniatures", "Miniatures in structures", true)
 			.describe("Now and then a miniature stands inside a village house, a temple, a wreck or a ruin, fitting the place. Holds for land generated after the change");
@@ -80,12 +86,24 @@ public final class Dreaming {
 			new DreamApi.Hooks() {
 				@Override
 				public Component arrived(ServerPlayer player, boolean rejoined, Component said) {
-					return Component.translatableWithFallback("minicraft-justfatlard.dream.arrive",
+					if (!rejoined) player.removeAttached(Fading.SPENT);
+					MutableComponent line = Component.translatableWithFallback("minicraft-justfatlard.dream.arrive",
 						"You are dreaming. Miniatures are hidden here, and only they come back with you. Press your wake key (U unless you changed it) or type /wake to wake.");
+					int lasts = minutes(player.level().getServer());
+					if (rejoined || lasts == 0) return line;
+					return line.append(" ").append(lasts == 1
+						? Component.translatableWithFallback("minicraft-justfatlard.dream.lasts_one", "The dream lasts a minute.")
+						: Component.translatableWithFallback("minicraft-justfatlard.dream.lasts", "The dream lasts %s minutes.", lasts));
+				}
+
+				@Override
+				public void tick(ServerPlayer player) {
+					Fading.tick(player);
 				}
 
 				@Override
 				public @Nullable Component woke(ServerPlayer player, DreamApi.Waking why, List<ItemStack> kept, @Nullable Component said) {
+					if (Fading.over(player) && said != null) said = Component.translatableWithFallback("minicraft-justfatlard.dream.faded", "The dream faded, and you woke.");
 					// Counted by the piece: something on the pointer was put into the pack on the way out.
 					int found = 0;
 					for (ItemStack stack : kept) found += stack.getCount();
@@ -154,6 +172,11 @@ public final class Dreaming {
 	/** One chunk in how many holds a loose miniature. */
 	static int rarity(MinecraftServer server) {
 		return rarity.get(server);
+	}
+
+	/** Minutes a dream lasts, or 0 for no end. */
+	static int minutes(MinecraftServer server) {
+		return minutes.get(server);
 	}
 
 	/** Per cent of loot chests that are a miniature. */

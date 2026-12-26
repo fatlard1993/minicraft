@@ -41,9 +41,10 @@ A build you would otherwise leave standing somewhere becomes a block you carry: 
 The dream is one of Pandorical's: its chance and whether anyone dreams at all are set under Dreams in Pandorical's own server settings (`/pandorical settings pandorical`), off until an op turns them on, beside any other mod's dreams and how often each comes. Under Minicraft (`/pandorical settings minicraft-justfatlard`):
 
 - `dreamChestPrizeChance` (35): per cent of the structures' loot chests and barrels that hold a miniature; the rest are gone.
+- `dreamMinutes` (10): how many minutes a dream lasts before the dreamer wakes by themselves; 0 for no end.
 - `dreamMiniatureRarity` (24): one chunk of the dream in this many holds a loose miniature, where there is land for it. Higher is rarer.
 
-Both apply to the dream as it is first explored; what is already there stays. A player is rolled for once a night, however often they get up and lie down again. The very first dream on a server can take a moment while its landing islands are found.
+The chest and rarity settings apply to the dream as it is first explored; what is already there stays. A player is rolled for once a night, however often they get up and lie down again. The very first dream on a server can take a moment while its landing islands are found.
 
 ### Miniatures in structures
 

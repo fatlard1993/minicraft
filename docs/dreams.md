@@ -12,9 +12,10 @@ Sometimes a night's sleep goes somewhere, once dreams are turned on (Dreams, in 
 - **Dig if you are stuck.** Any block can be broken, by hand, and leaves nothing behind. What you dig stays dug for whoever comes next.
 - **Nothing else can be taken.** You open nothing, place nothing and strike nothing. Nothing lives in the dream but sheep named jeb_; whatever else would, the villagers and pillagers that come with its structures included, is a rainbow sheep instead, and none of them can be hurt.
 - **Wake** with U (Pandorical's "Wake from a dream", rebindable in your controls), or by typing `/wake`. A fall from the islands wakes you too, as does any blow that would kill you, and another mod can wake you when you are needed elsewhere, such as for a lesson. You wake with your own pack, the miniatures you found, and the health and hunger you lay down with: a dream can neither hurt nor heal you. The miniatures are ordinary ones: place them, name them at a bench, copy them, break them down.
+- **The dream fades.** After 10 minutes, unless an op has set it otherwise, you wake as you would by the key, with what you found. You are told when a minute is left. Time away from the server is not counted.
 - **The dream stays.** A miniature taken is gone for whoever comes next, and the islands are there to wander again another night.
 
-If it is still dark when you wake, you are laid back in your bed. While you dream you count as asleep in the world you lay down in: alone on the server, your night passes as a sleeper's would, and with others on you count toward the sleepers the night needs.
+If it is still dark when you wake, you are laid back in your bed. While you dream you count as asleep in the world you lay down in: alone on the server, your night passes as a sleeper's would, and with others on you count toward the sleepers the night needs. Once it is morning there you no longer count, however long you dream on: the day, and the next night, pass at their own pace for everyone else.
 
 ## Miniatures in structures
 
