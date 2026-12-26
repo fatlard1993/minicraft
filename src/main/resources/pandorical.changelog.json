@@ -5,6 +5,9 @@
 	],
 	"group": "Building",
 	"versions": {
+		"0.5.6": [
+			"A chunk full of miniatures loads without the server stopping to work out their shapes."
+		],
 		"0.5.5": [
 			"A dreamer can dig: any block in the dream breaks by hand, so nobody is stuck there.",
 			"A dream lasts ten minutes, or as long as an op sets, and then the dreamer wakes with what they found."
