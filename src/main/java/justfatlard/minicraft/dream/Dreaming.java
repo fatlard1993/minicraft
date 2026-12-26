@@ -6,6 +6,7 @@ import justfatlard.pandorical.api.Pack;
 import justfatlard.pandorical.api.PandoricalApi;
 import justfatlard.pandorical.api.SettingsApi;
 import justfatlard.pandorical.settings.ServerSettings;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLevelEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.core.BlockPos;
@@ -52,6 +53,8 @@ public final class Dreaming {
 	private static SettingsApi.Setting<Integer> minutes;
 	private static SettingsApi.Setting<Boolean> structureMiniatures;
 	private static SettingsApi.Setting<Integer> structureMiniatureChance;
+	private static final String VILLAGE_CHESTS = "villageChestMiniatures";
+	private static SettingsApi.Setting<Boolean> villageChestMiniatures;
 	private static SettingsApi.Setting<Integer> villageChestMiniatureChance;
 
 	public static void register() {
@@ -66,14 +69,16 @@ public final class Dreaming {
 		minutes = group.number("dreamMinutes", "How long a dream lasts", 0, 120, 1, DEFAULT_MINUTES)
 			.describe("Minutes, then the dreamer wakes with what they found; 0 for as long as they like");
 
-		structureMiniatures = group.toggle("structureMiniatures", "Miniatures in structures", true)
+		structureMiniatures = group.toggle("structureMiniatures", "Miniatures standing in structures", true)
 			.describe("Now and then a miniature stands inside a village house, a temple, a wreck or a ruin, fitting the place. Holds for land generated after the change");
 		structureMiniatureChance = group.number("structureMiniatureChance", "Structure pieces holding one", 1, 100, 1, 6)
 			.describe("Per cent of the rooms and pieces of a structure with a miniature standing somewhere in them")
 			.shownWhen(structureMiniatures, true);
+		villageChestMiniatures = group.toggle(VILLAGE_CHESTS, "Miniatures for village loot", true)
+			.describe("Now and then a village's loot chest is a miniature instead. Holds for land generated after the change");
 		villageChestMiniatureChance = group.number("villageChestMiniatureChance", "Village chests that are a miniature", 0, 100, 1, 7)
 			.describe("Per cent of a village's loot chests that are a miniature instead")
-			.shownWhen(structureMiniatures, true);
+			.shownWhen(villageChestMiniatures, true);
 
 		PandoricalApi.dreams().register(new DreamApi.Dream(ISLANDS,
 			Component.translatableWithFallback("minicraft-justfatlard.dream.name", "Floating islands"), DIMENSION,
@@ -119,6 +124,10 @@ public final class Dreaming {
 		// Before any join handler of Pandorical's, which reminds a dreamer where they are.
 		ServerPlayConnectionEvents.INIT.register((handler, server) -> handOver(handler.getPlayer()));
 		ServerLifecycleEvents.SERVER_STARTED.register(Dreaming::carryOver);
+		// As the overworld loads, before a chunk of it can generate.
+		ServerLevelEvents.LOAD.register((server, level) -> {
+			if (level.dimension() == Level.OVERWORLD) splitVillageChests(server);
+		});
 		Keeping.register();
 		Hiding.register();
 		Templates.register();
@@ -162,6 +171,17 @@ public final class Dreaming {
 		PandoricalApi.dreams().carryOver(server, on == null ? null : Boolean.parseBoolean(on), chance, growth);
 	}
 
+	/**
+	 * {@code structureMiniatures} once ruled the village chests too, so an op's "off" there is
+	 * theirs as well. Stored whatever it was: with nothing stored, a later change to
+	 * {@code structureMiniatures} alone would be taken for an old one at the next start.
+	 */
+	private static void splitVillageChests(MinecraftServer server) {
+		ServerSettings stored = ServerSettings.get(server);
+		String key = Main.MOD_ID + ":" + VILLAGE_CHESTS;
+		if (stored.get(key) == null) stored.put(key, String.valueOf(structureMiniatures.get(server)));
+	}
+
 	private static @Nullable Integer number(@Nullable String stored) {
 		if (stored == null) return null;
 		try {
@@ -188,6 +208,10 @@ public final class Dreaming {
 
 	static boolean structureMiniatures(MinecraftServer server) {
 		return structureMiniatures.get(server);
+	}
+
+	static boolean villageChestMiniatures(MinecraftServer server) {
+		return villageChestMiniatures.get(server);
 	}
 
 	static int structureMiniatureChance(MinecraftServer server) {

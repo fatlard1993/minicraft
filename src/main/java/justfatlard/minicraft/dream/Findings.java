@@ -135,14 +135,16 @@ final class Findings extends SavedData {
 	}
 
 	private static boolean findsThings(ServerLevel level) {
-		return !Dreaming.isDream(level) && !Workshop.isWorkshop(level) && Dreaming.structureMiniatures(level.getServer());
+		return !Dreaming.isDream(level) && !Workshop.isWorkshop(level);
 	}
 
 	private static void generated(ServerLevel level, LevelChunk chunk) {
 		if (!findsThings(level)) return;
 		ChunkPos here = chunk.getPos();
-		int chance = Dreaming.structureMiniatureChance(level.getServer());
-		int chestChance = Dreaming.villageChestMiniatureChance(level.getServer());
+		MinecraftServer server = level.getServer();
+		int chance = Dreaming.structureMiniatures(server) ? Dreaming.structureMiniatureChance(server) : 0;
+		int chestChance = Dreaming.villageChestMiniatures(server) ? Dreaming.villageChestMiniatureChance(server) : 0;
+		if (chance == 0 && chestChance == 0) return;
 		List<Owed> standing = new ArrayList<>(), chests = new ArrayList<>();
 		for (StructureStart start : level.structureManager().startsForStructure(here.x(), here.z(), structure -> true)) {
 			Identifier id = level.registryAccess().lookupOrThrow(Registries.STRUCTURE).getKey(start.getStructure());

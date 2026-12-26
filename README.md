@@ -46,15 +46,16 @@ The dream is one of Pandorical's: its chance and whether anyone dreams at all ar
 
 The chest and rarity settings apply to the dream as it is first explored; what is already there stays. A player is rolled for once a night, however often they get up and lie down again. The very first dream on a server can take a moment while its landing islands are found.
 
-### Miniatures in structures
+### What newly generated land holds
 
-On unless an op turns it off, under Minicraft in Pandorical's server settings:
+Two switches, under Minicraft in Pandorical's server settings, each with its amount beside it:
 
-- `structureMiniatures` (on): whether structures hold miniatures.
-- `structureMiniatureChance` (6): per cent of a structure's rooms and pieces with a miniature standing somewhere in them.
-- `villageChestMiniatureChance` (7): per cent of a village's loot chests that are a miniature instead.
+- `structureMiniatures` (on): miniatures standing on floors inside structures.
+  - `structureMiniatureChance` (6): per cent of a structure's rooms and pieces with one standing somewhere in them.
+- `villageChestMiniatures` (on): village loot chests that are a miniature instead.
+  - `villageChestMiniatureChance` (7): per cent of a village's loot chests that are.
 
-These apply to land as it is first generated; structures already explored keep what they have.
+These apply to land as it is first generated; land already explored keeps what it has. `structureMiniatures` used to govern the village chests too: a server that had it off starts with both off.
 
 ### Demo
 
