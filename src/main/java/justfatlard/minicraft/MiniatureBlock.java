@@ -124,6 +124,12 @@ public class MiniatureBlock extends Block implements EntityBlock, WorldlyContain
 		return state.rotate(mirror.getRotation(state.getValue(FACING)));
 	}
 
+	/** A bucket emptied at it pours beside it, rather than breaking it for the water, as it would anything the game does not call solid. */
+	@Override
+	protected boolean canBeReplaced(BlockState state, net.minecraft.world.level.material.Fluid fluid) {
+		return false;
+	}
+
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
 		return shapeFor(state, level, pos, context);

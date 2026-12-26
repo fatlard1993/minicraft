@@ -46,7 +46,8 @@
 			"justfatlard.minicraft.gametest.CatBringsMiniature",
 			"justfatlard.minicraft.gametest.LibrarianGivesMiniature",
 			"justfatlard.minicraft.gametest.ChestLock",
-			"justfatlard.minicraft.gametest.HoldsThingsUp"
+			"justfatlard.minicraft.gametest.HoldsThingsUp",
+			"justfatlard.minicraft.gametest.WaterPoursBeside"
 		]
 	},
 	"depends": {
