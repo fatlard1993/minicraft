@@ -5,6 +5,10 @@
 	],
 	"group": "Building",
 	"versions": {
+		"0.5.4": [
+			"A cake, a sign or a banner stands on a miniature, and signs, banners, item frames and paintings hang on one.",
+			"A bucket emptied at a miniature pours beside it instead of breaking it."
+		],
 		"0.5.3": [
 			"A stack taken from a workshop chest no longer sits in the hand placing nothing until it is taken again.",
 			"Glass from an old weapon outline no longer stays in the box as an L along its edge.",
