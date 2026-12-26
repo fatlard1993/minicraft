@@ -48,7 +48,9 @@
 			"justfatlard.minicraft.gametest.ChestLock",
 			"justfatlard.minicraft.gametest.HoldsThingsUp",
 			"justfatlard.minicraft.gametest.WaterPoursBeside",
-			"justfatlard.minicraft.gametest.DreamsLetYouOut"
+			"justfatlard.minicraft.gametest.DreamsLetYouOut",
+			"justfatlard.minicraft.gametest.CrowdCost",
+			"justfatlard.minicraft.gametest.ShapesInOnePass"
 		]
 	},
 	"depends": {

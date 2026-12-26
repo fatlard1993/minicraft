@@ -2,6 +2,7 @@ package justfatlard.minicraft;
 
 import com.mojang.math.Transformation;
 import justfatlard.pandorical.api.BlockEntry;
+import justfatlard.pandorical.api.BoxShapes;
 import justfatlard.pandorical.api.PandoricalApi;
 import justfatlard.pandorical.api.RelPos;
 import justfatlard.pandorical.api.StructurePose;
@@ -42,7 +43,6 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.phys.shapes.BooleanOp;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.joml.Quaternionf;
@@ -826,7 +826,7 @@ public class MiniatureBlockEntity extends BlockEntity {
 		int height = look.height();
 		double cell = 1.0 / n;
 		boolean[] whole = new boolean[n * height * n];
-		VoxelShape out = Shapes.empty();
+		List<AABB> out = new ArrayList<>();
 		List<Miniature.Cell> all = new ArrayList<>();
 		for (int y = 0; y < height; y++) for (int z = 0; z < n; z++) for (int x = 0; x < n; x++) {
 			BlockState state = look.at(x, y, z);
@@ -848,7 +848,7 @@ public class MiniatureBlockEntity extends BlockEntity {
 			partialBoxes.add(ownBoxes);
 			boxes += ownBoxes.size();
 		}
-		// Each join of an off-grid box grows the shape's coordinate grid, so the cost is cubic in the
+		// Each off-grid box adds edges to the shape's grid, so the cost is cubic in the
 		// boxes; past the limit a partial block fills its whole cell, keeping the grid to the cells.
 		boolean exact = boxes <= EXACT_BOX_LIMIT;
 		for (int i = 0; i < partial.size(); i++) {
@@ -858,8 +858,8 @@ public class MiniatureBlockEntity extends BlockEntity {
 				continue;
 			}
 			for (AABB box : partialBoxes.get(i)) {
-				out = Shapes.joinUnoptimized(out, Shapes.box((at.x() + box.minX) * cell, (at.y() + box.minY) * cell + lift, (at.z() + box.minZ) * cell,
-					(at.x() + box.maxX) * cell, (at.y() + box.maxY) * cell + lift, (at.z() + box.maxZ) * cell), BooleanOp.OR);
+				out.add(new AABB((at.x() + box.minX) * cell, (at.y() + box.minY) * cell + lift, (at.z() + box.minZ) * cell,
+					(at.x() + box.maxX) * cell, (at.y() + box.maxY) * cell + lift, (at.z() + box.maxZ) * cell));
 			}
 		}
 		for (int y = 0; y < height; y++) for (int z = 0; z < n; z++) {
@@ -870,10 +870,10 @@ public class MiniatureBlockEntity extends BlockEntity {
 				}
 				int from = x;
 				while (x < n && whole[(y * n + z) * n + x]) x++;
-				out = Shapes.joinUnoptimized(out, Shapes.box(from * cell, y * cell + lift, z * cell, x * cell, (y + 1) * cell + lift, (z + 1) * cell), BooleanOp.OR);
+				out.add(new AABB(from * cell, y * cell + lift, z * cell, x * cell, (y + 1) * cell + lift, (z + 1) * cell));
 			}
 		}
-		return out.optimize();
+		return BoxShapes.union(out);
 	}
 
 	// --- Kept ---
