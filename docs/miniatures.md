@@ -32,6 +32,8 @@ Chosen on the bench before finishing, and tried out on the full-size build as it
 
 **Placing one**: a miniature turns its front to you as you place it, as a furnace does: the side the yellow row marks in the box. A slab goes on the bottom half, or on the top half when you click the underside of a block or the upper half of its side, as a slab does.
 
+**Putting things on one**: a cake, a sign or a banner stands on a miniature as on any block, and a sign, a banner, an item frame or a painting hangs on its side. Each goes in the block above or beside it, so on a build that stops short of its top there is a gap, as over a slab.
+
 **Clicking one**: a right-click works its handle if it has one, or opens what it works as. Sneak and right-click with an empty hand, on any miniature, to [build it full size](full-size.md). Sneaking with a block in hand places the block against it, as with any block; sneaking with anything else in hand works its handle too.
 
 **Sharing a block**: a miniature slab shares its block with another half, the way [Mixed Slabs](https://github.com/fatlard1993/mixed-slabs) puts two slabs in one. Place the other half onto the slab's empty half, as you would put a slab onto a slab: the top face fills the top of a bottom slab, the underside the bottom of a top one, a side by whether you click above or below the middle. Sneak to place in the next space instead.
