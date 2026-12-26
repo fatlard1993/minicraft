@@ -8,6 +8,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.datafix.DataFixTypes;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
@@ -145,6 +147,21 @@ final class Landings extends SavedData {
 			BlockPos found = standing(dream, x, z);
 			if (found != null) return found;
 		}
+		return stillThere(dream, ground);
+	}
+
+	/** Dreamers dig, so a landing's ground may be gone: the nearest left in its chunk, or a sod laid back where it was. */
+	static BlockPos stillThere(ServerLevel dream, BlockPos ground) {
+		BlockPos nearest = null;
+		int chunkX = ground.getX() >> 4 << 4, chunkZ = ground.getZ() >> 4 << 4;
+		for (int x = chunkX; x < chunkX + 16; x++) for (int z = chunkZ; z < chunkZ + 16; z++) {
+			BlockPos found = standing(dream, x, z);
+			if (found != null && (nearest == null || found.distSqr(ground) < nearest.distSqr(ground))) nearest = found;
+		}
+		if (nearest != null) return nearest;
+		dream.setBlock(ground.below(), Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
+		dream.setBlock(ground, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+		dream.setBlock(ground.above(), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
 		return ground;
 	}
 }

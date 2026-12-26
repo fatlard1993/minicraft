@@ -26,9 +26,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * What a dreamer may do: look, wander, and take its miniatures. They break nothing else, open
- * nothing and strike nothing; somebody there without a dream (brought by another mod) cannot take
- * the miniatures either. Operators in creative or spectator are not held to any of it. The
+ * What a dreamer may do: look, wander, dig, and take its miniatures. What they dig leaves nothing;
+ * they open nothing, place nothing and strike nothing. Somebody there without a dream (brought by
+ * another mod, with their own things) breaks nothing. Operators in creative or spectator are not held to any of it. The
  * structures' own traps still go off: they are the dream's, not the dreamer's doing.
  *
  * <p>Nothing lives there but sheep named jeb_, and few of them: every other mob, a structure's
@@ -48,9 +48,10 @@ final class Keeping {
 
 	static void register() {
 		PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, blockEntity) ->
-			!held(player, level) || state.is(Main.MINIATURE) && dreamer(player));
+			!held(player, level) || dreamer(player));
 		AttackBlockCallback.EVENT.register((player, level, hand, pos, direction) ->
-			held(player, level) && !(level.getBlockState(pos).is(Main.MINIATURE) && dreamer(player)) ? InteractionResult.FAIL : InteractionResult.PASS);
+			// Only the server knows who is dreaming, so in singleplayer the client's own asking is let by.
+			!level.isClientSide() && held(player, level) && !dreamer(player) ? InteractionResult.FAIL : InteractionResult.PASS);
 		UseBlockCallback.EVENT.register((player, level, hand, hit) ->
 			held(player, level) ? InteractionResult.FAIL : InteractionResult.PASS);
 		UseEntityCallback.EVENT.register((player, level, hand, entity, hit) ->
