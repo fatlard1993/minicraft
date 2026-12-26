@@ -27,7 +27,7 @@ A build you would otherwise leave standing somewhere becomes a block you carry: 
 - [What a miniature can do](docs/miniatures.md): redstone, textures, handles, every block it can work as, being worn or held as a weapon, placing, clicking and sharing a block with a slab.
 - [Building one full size](docs/full-size.md): where it goes, turning it first, the preview, and what stops it.
 - [What stays out, and known limits](docs/limits.md): what cannot be loaded or worked as, and where a miniature falls short.
-- [Dreams, and miniatures in structures](docs/dreams.md): what the dream is, what you might find there, waking, and miniatures in the world's own structures.
+- [Dreams, miniatures in structures, and debris](docs/dreams.md): what the dream is, what you might find there, waking, miniatures in the world's own structures, and pebbles, twigs and boulders on the ground.
 - [With other mods](docs/other-mods.md): the miniatures Cloud Kingdoms, Village Castles, Pillager Pirates and Village Mail make, circuits in Conductive Copper, Mixed Slabs, Knick Knacks, Better Glass, a miniature's card in Block Tip, and the demo with PvP Dimensions.
 
 ## For server owners
@@ -48,14 +48,16 @@ The chest and rarity settings apply to the dream as it is first explored; what i
 
 ### What newly generated land holds
 
-Two switches, under Minicraft in Pandorical's server settings, each with its amount beside it:
+Three switches, under Minicraft in Pandorical's server settings, each with its amount beside it:
 
 - `structureMiniatures` (on): miniatures standing on floors inside structures.
   - `structureMiniatureChance` (6): per cent of a structure's rooms and pieces with one standing somewhere in them.
 - `villageChestMiniatures` (on): village loot chests that are a miniature instead.
   - `villageChestMiniatureChance` (7): per cent of a village's loot chests that are.
+- `debris` (on): pebbles, twigs and the like lying about the overworld, and now and then a boulder or a leafy branch.
+  - `debrisAmount` (4): roughly how many pieces to a chunk where things gather. A chunk at the foot of a cliff can hold up to four times this, and open ground next to none.
 
-These apply to land as it is first generated; land already explored keeps what it has. `structureMiniatures` used to govern the village chests too: a server that had it off starts with both off.
+These apply to land as it is first generated; land already explored keeps what it has, so an old world has debris only beyond where anyone has been. `structureMiniatures` used to govern the village chests too: a server that had it off starts with both off.
 
 ### Demo
 

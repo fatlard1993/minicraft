@@ -110,6 +110,7 @@ public class Main implements ModInitializer {
 		ConstructScreen.register();
 		MiniatureChoice.register();
 		justfatlard.minicraft.dream.Dreaming.register();
+		justfatlard.minicraft.debris.Debris.register();
 		Finds.register();
 
 		PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, blockEntity) -> {

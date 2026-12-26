@@ -1,4 +1,4 @@
-# Dreams, and miniatures in structures
+# Dreams, miniatures in structures, and debris
 
 ## Dreams
 
@@ -24,6 +24,23 @@ If it is still dark when you wake, you are laid back in your bed. While you drea
 Unless an op has turned it off (`structureMiniatures`, in `/pandorical settings minicraft-justfatlard`), the world's own structures in land newly explored hold miniatures too, standing on a floor somewhere inside them. Mostly something that fits the place: furniture, dishes and the village's own houses in a village, ships in a wreck, hoards and skulls in a temple, bones and fossils in an ancient city or a stronghold, furniture and instruments in a mansion, spoils in an outpost, potion shelves in a witch's hut. Sometimes anything at all, and now and then something stranger. A structure from another mod draws from everything.
 
 In a village, a loot chest is sometimes a miniature instead. That has a switch of its own, `villageChestMiniatures`.
+
+## Debris
+
+Unless an op has turned it off (`debris`), land newly explored in the overworld has things lying on it, each built of tiny blocks as a miniature is:
+
+- **Small**: pebbles of the rock beneath, twigs of the wood they fell from, toadstools where it rains, and old bones in a desert or badlands. You walk through these, and one is gone at a touch.
+- **Large**: boulders and rubble of the rock beneath, the boulders mossy in the shade of trees where it rains, and branches with their leaves still on. Boulders and rubble are solid, in the shape you see; you walk through a branch.
+
+It gathers where something would have shed it:
+
+- **Against a cliff**: the most and the largest, tall boulders and rubble; against a low bank, less and lower.
+- **A few steps out**: pebbles, and little of any size.
+- **Under trees**: toadstools round the trunk, twigs and the odd branch beneath the leaves.
+- **At the water's edge**: pebbles, washed small.
+- **In the open**: next to nothing, but now and then a boulder on its own. Bones lie here.
+
+Some districts are littered and others clean, whatever their ground. It lies on open natural ground, never in water, on a path or farmland, or in a structure, and boulders and rubble keep three blocks clear of one. You can build straight over any of it, and none leaves anything when broken. `debrisAmount` sets how much there is.
 
 ## From a wandering trader
 

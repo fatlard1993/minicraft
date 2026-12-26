@@ -4,7 +4,7 @@ For what the mod is and how it plays, see [README.md](README.md).
 
 ## Building and testing
 
-The plan, the design and what is built so far are in [PLAN.md](PLAN.md). Textures are drawn by `generate_textures.py` from vanilla's own, and the gametests run with:
+The plan, the design and what is built so far are in [PLAN.md](PLAN.md). Textures are drawn by `generate_textures.py` from vanilla's own, the debris models, blockstates and shapes are written by `generate_debris.py`, and the gametests run with:
 
 ```
 xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClientGameTest
