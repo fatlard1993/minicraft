@@ -5,6 +5,10 @@
 	],
 	"group": "Building",
 	"versions": {
+		"0.5.5": [
+			"A dreamer can dig: any block in the dream breaks by hand, so nobody is stuck there.",
+			"A dream lasts ten minutes, or as long as an op sets, and then the dreamer wakes with what they found."
+		],
 		"0.5.4": [
 			"A cake, a sign or a banner stands on a miniature, and signs, banners, item frames and paintings hang on one.",
 			"A bucket emptied at a miniature pours beside it instead of breaking it."
