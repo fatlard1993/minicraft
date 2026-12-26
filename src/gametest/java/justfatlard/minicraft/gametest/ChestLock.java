@@ -35,6 +35,8 @@ public final class ChestLock implements FabricClientGameTest {
 				TestDedicatedServerConnection connection = server.connect()) {
 			connection.waitForChunksRender();
 			server.runCommand("gamemode survival @a");
+			// An earlier test on a server of its own may have made them an op, which the next server reads back.
+			server.runCommand("deop @a");
 			BlockPos at = server.computeOnServer(s -> connection.getServerPlayer().blockPosition().east(2));
 			server.runCommand("setblock " + at.getX() + " " + at.getY() + " " + at.getZ()
 				+ " minicraft-justfatlard:miniature{looks:{miniature:{n:2,palette:[\"minecraft:dirt\"],cells:[B;1,1,1,1,1,1,1,1]},"
