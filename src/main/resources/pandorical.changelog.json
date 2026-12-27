@@ -5,6 +5,9 @@
 	],
 	"group": "Building",
 	"versions": {
+		"0.5.7": [
+			"A dream says it is one for as long as it lasts, and doors open in it."
+		],
 		"0.5.6": [
 			"A chunk full of miniatures loads without the server stopping to work out their shapes."
 		],
