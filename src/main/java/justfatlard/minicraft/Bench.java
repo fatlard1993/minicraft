@@ -304,6 +304,27 @@ public final class Bench {
 		return true;
 	}
 
+	/** What {@link #preview} says of a box with nothing in it, and of one too full of different things to show. */
+	public static final String NOTHING_BUILT = "nothing", TOO_MANY = "";
+
+	/**
+	 * The box's build as it stands, as finishing would make it, packed for a screen to draw; or
+	 * {@link #NOTHING_BUILT} or {@link #TOO_MANY}. Nothing in the box is touched.
+	 */
+	public static String preview(ServerLevel level, int plot, Ledger.Project project) {
+		ServerLevel workshop = Workshop.level(level.getServer());
+		if (workshop == null) return NOTHING_BUILT;
+		Optional<Miniature> built = Miniature.capture(workshop, Workshop.origin(plot), project.n(), project.n());
+		if (built.isEmpty()) return TOO_MANY;
+		if (built.get().isEmpty()) return NOTHING_BUILT;
+		return justfatlard.pandorical.api.ItemIcons.components(Looks.plain(built.get()).asFound().withWholeTexture(project.wholeTexture()).toItem(), level.registryAccess());
+	}
+
+	/** Whether a {@link #preview} is a build to draw. */
+	static boolean shows(String preview) {
+		return !preview.equals(NOTHING_BUILT) && !preview.equals(TOO_MANY);
+	}
+
 	/**
 	 * The finished miniature to whoever finished it, or onto the bench if they have gone; a fresh
 	 * start if nothing is left. The block in the functional slot is spent on it here, and the name

@@ -30,7 +30,7 @@
     "fabric-api": "${fabricApiVersion}",
     "minecraft": "${minecraftDependency}",
     "java": ">=25",
-    "pandorical": ">=15.60.3"
+    "pandorical": ">=15.61.0"
   },
   "suggests": {
     "block-tip": "*",

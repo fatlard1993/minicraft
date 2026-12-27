@@ -262,10 +262,12 @@ public final class BenchScreen {
 			return;
 		}
 		Layout layout = new Layout();
-		ScreenBuilder screen = mainScreen(level, plot, project, layout, notices.remove(player.getUUID()));
+		String preview = Bench.preview(level, plot, project);
+		ScreenBuilder screen = mainScreen(level, plot, project, layout, notices.remove(player.getUUID()), preview);
 		layout.screenId = screen.screenId();
 		BenchSlots slots = new BenchSlots(player, level, bench.immutable(), plot, layout);
 		slots.sent.put("inside", inside(project));
+		slots.sent.put("preview", preview);
 		PandoricalApi.screens().openContainer(player, screen.build(), slots, Set.of());
 		pending.put(player.getUUID(), new Pending(level, bench.immutable(), screen.screenId()));
 		if (player.containerMenu instanceof PandoricalMenu menu && menu.getModContainer() == slots) viewing.put(player.getUUID(), slots);
@@ -374,7 +376,7 @@ public final class BenchScreen {
 		return hidden;
 	}
 
-	private static ScreenBuilder mainScreen(ServerLevel level, int plot, Ledger.Project project, Layout layout, Notice notice) {
+	private static ScreenBuilder mainScreen(ServerLevel level, int plot, Ledger.Project project, Layout layout, Notice notice, String preview) {
 		List<Item> materials = project.materials();
 		int top = 30;
 		int rightX = PAD + LEFT + COLUMN_GAP;
@@ -519,6 +521,24 @@ public final class BenchScreen {
 			build.add("notice");
 		}
 
+		// --- Build, beside the pack and up as far as the column above leaves it: the build as it stands ---
+		int packRight = (WIDTH + 9 * 18) / 2;
+		int previewLeft = packRight + PAD, previewTop = notice == null ? noticeTop : packTop;
+		int previewWidth = WIDTH - PAD - previewLeft, previewHeight = height - PAD - previewTop;
+		screen.panel("preview_back", previewLeft, previewTop, previewWidth, previewHeight, props(Map.of(ComponentType.PROP_BACKGROUND, "#8B8B8B"), build, "preview_back", true));
+		build.add("preview");
+		screen.component(new ComponentBuilder("preview", ComponentType.ITEM_VIEW).bounds(previewLeft, previewTop, previewWidth, previewHeight)
+			.prop(ComponentType.PROP_ITEM_ID, Bench.shows(preview) ? MINIATURE_ID : "")
+			.prop(ComponentType.PROP_ITEM_COMPONENTS, Bench.shows(preview) ? preview : "")
+			.prop(ComponentType.PROP_FALLBACK, ComponentType.ITEM_ICON));
+		screen.text("preview_note", previewLeft + 4, previewTop + previewHeight / 2 - 10, props(Map.of(
+			ComponentType.PROP_TEXT, previewNote(preview),
+			ComponentType.PROP_COLOR, DARK,
+			ComponentType.PROP_ALIGN, "center",
+			ComponentType.PROP_WIDTH, String.valueOf(previewWidth - 8),
+			ComponentType.PROP_WRAP_WIDTH, String.valueOf(previewWidth - 8),
+			ComponentType.PROP_MAX_LINES, "3"), build, "preview_note", true));
+
 		// --- Copy: built hidden, its two grids away from the screen until the tab is shown ---
 		layout.copyY = top;
 		layout.copyInX = PAD;
@@ -579,7 +599,7 @@ public final class BenchScreen {
 		updates.add(new ComponentUpdateBuilder("tab_build").prop(ComponentType.PROP_ENABLED, copying).build());
 		updates.add(new ComponentUpdateBuilder("tab_copy").prop(ComponentType.PROP_ENABLED, !copying).build());
 		PandoricalApi.screens().update(player, layout.screenId, updates);
-		open.sent.clear();
+		open.sent.keySet().removeIf(id -> !id.equals("preview"));
 		refresh(open);
 	}
 
@@ -598,6 +618,36 @@ public final class BenchScreen {
 		open.sent.put("inside", now);
 		PandoricalApi.screens().update(open.viewer, open.layout.screenId,
 			List.of(new ComponentUpdateBuilder("inside").prop(ComponentType.PROP_TEXT, now).build()));
+	}
+
+	private static final String MINIATURE_ID = BuiltInRegistries.ITEM.getKey(Main.MINIATURE_ITEM).toString();
+
+	/** In place of a build that cannot be shown: that there is none yet, or that there is too much in it. */
+	private static String previewNote(String preview) {
+		if (Bench.shows(preview)) return "";
+		return preview.equals(Bench.NOTHING_BUILT) ? text("minicraft-justfatlard.bench.preview_empty", "Nothing built yet") : text("minicraft-justfatlard.bench.preview_too_many", "Too much in it to show here");
+	}
+
+	/** The build as it stands, looked at once a second while anybody is in the box, and once more after the last steps out; sent only when it changed. */
+	private static void refreshPreview(BenchSlots open, int tick) {
+		Ledger.Project project = open.project();
+		if (project == null || project.capturing() || project.n() == 0) return;
+		boolean building = project.busy(), left = open.wasBuilding && !building;
+		open.wasBuilding = building;
+		if (!left && !(building && tick % 20 == 0)) return;
+		String now = Bench.preview(open.level, open.plot, project);
+		if (now.equals(open.sent.get("preview"))) return;
+		open.sent.put("preview", now);
+		boolean shows = Bench.shows(now);
+		PandoricalApi.screens().update(open.viewer, open.layout.screenId, List.of(
+			new ComponentUpdateBuilder("preview").prop(ComponentType.PROP_ITEM_ID, shows ? MINIATURE_ID : "").prop(ComponentType.PROP_ITEM_COMPONENTS, shows ? now : "").build(),
+			new ComponentUpdateBuilder("preview_note").prop(ComponentType.PROP_TEXT, previewNote(now)).build()));
+	}
+
+	/** What the bench this player has open last showed of the build, as {@link Bench#preview} gives it: for tests. */
+	public static String previewShown(ServerPlayer player) {
+		BenchSlots open = viewing.get(player.getUUID());
+		return open == null ? "" : open.sent.getOrDefault("preview", "");
 	}
 
 	/** The copy's lines as they are now, sent only where they changed. */
@@ -685,6 +735,7 @@ public final class BenchScreen {
 				continue;
 			}
 			refreshInside(open);
+			refreshPreview(open, server.getTickCount());
 			refresh(open);
 		}
 	}
@@ -712,6 +763,8 @@ public final class BenchScreen {
 		boolean copying;
 		/** What was last sent for each of the copy's lines. */
 		final Map<String, String> sent = new HashMap<>();
+		/** Whether anybody was in the box when its build was last looked at. */
+		boolean wasBuilding;
 
 		private ItemStack input = ItemStack.EMPTY;
 		/** The original as read, for as long as it is the one in the slot. */
