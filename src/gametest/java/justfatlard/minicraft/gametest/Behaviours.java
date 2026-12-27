@@ -1156,16 +1156,18 @@ public final class Behaviours implements FabricClientGameTest {
 		server.runOnServer(s -> connection.getServerPlayer().getInventory().clearContent());
 	}
 
-	/** The texture span of every structure the client draws, read by reflection: Pandorical's client classes are not on this test's compile path. */
-	private static List<Integer> drawnSpans() {
+	/** The texture span of every build the client draws in the land, read by reflection: Pandorical's client classes are not on this test's compile path. */
+	static List<Integer> drawnSpans() {
 		try {
-			Class<?> manager = Class.forName("justfatlard.pandorical.client.structure.StructureManager");
-			Map<?, ?> byId = (Map<?, ?>) manager.getMethod("byId").invoke(null);
+			var stands = Class.forName("justfatlard.pandorical.client.cells.LandCells").getDeclaredField("stands");
+			stands.setAccessible(true);
 			List<Integer> spans = new java.util.ArrayList<>();
-			for (Object drawn : byId.values()) spans.add(drawn.getClass().getField("textureSpan").getInt(drawn));
+			for (Object chunk : ((Map<?, ?>) stands.get(null)).values()) for (Object block : ((Map<?, ?>) chunk).values()) {
+				for (Object stand : (List<?>) block) spans.add(((justfatlard.pandorical.protocol.BlockCellsS2C.Stand) stand).textureSpan());
+			}
 			return spans;
 		} catch (ReflectiveOperationException e) {
-			throw new AssertionError("could not read the client's structures", e);
+			throw new AssertionError("could not read the builds the client has in the land", e);
 		}
 	}
 
@@ -1572,6 +1574,8 @@ public final class Behaviours implements FabricClientGameTest {
 	private static void shipped(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, BlockPos stand) {
 		ItemStack item = Looks.plain(mini(N, N, List.of(new Cell(0, 0, 0, Blocks.STONE.defaultBlockState()),
 			new Cell(1, 0, 1, Blocks.OAK_PLANKS.defaultBlockState())))).toItem();
+		// Seen by an older client, for whom something stands there to count.
+		AsVanilla older = server.computeOnServer(s -> AsVanilla.older(connection.getServerPlayer()));
 		BlockPos at = place(server, connection, item, stand);
 		context.waitTicks(3);
 		check(drawn(server, at) > 0, "the placed miniature is not drawn");
@@ -1621,7 +1625,10 @@ public final class Behaviours implements FabricClientGameTest {
 		check(drawn(server, landed) == once, "the set-down miniature was drawn again: " + once + " pieces, then " + drawn(server, landed));
 		check(server.computeOnServer(s -> s.overworld().getBlockEntity(landed) instanceof MiniatureBlockEntity m && m.looks().isPresent()),
 			"the set-down miniature lost its build");
-		server.runOnServer(s -> s.overworld().setBlockAndUpdate(landed, Blocks.AIR.defaultBlockState()));
+		server.runOnServer(s -> {
+			older.close();
+			s.overworld().setBlockAndUpdate(landed, Blocks.AIR.defaultBlockState());
+		});
 	}
 
 	/**

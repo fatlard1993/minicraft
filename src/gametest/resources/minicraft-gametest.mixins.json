@@ -1,0 +1,6 @@
+{
+	"required": true,
+	"package": "justfatlard.minicraft.gametest.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": ["ChunkBuildTime", "SodiumBuildTime"]
+}

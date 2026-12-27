@@ -36,9 +36,18 @@ public final class AboardShip implements FabricClientGameTest {
 			System.out.println("[minicraft-test] SKIPPED AboardShip: Big Boats is not loaded");
 			return;
 		}
+		sail(context, true);
+		sail(context, false);
+		System.out.println("[minicraft-test] PASSED AboardShip");
+	}
+
+	/** Watched by a client that draws miniatures in the land, or by an older one, for whom displays stand on the deck. */
+	private static void sail(ClientGameTestContext context, boolean older) {
 		Smoke.run(context, Main.MOD_ID, session -> {
 			BlockPos[] where = new BlockPos[1];
+			AsVanilla[] old = new AsVanilla[1];
 			session.onServer(server -> {
+				if (older) old[0] = AsVanilla.older(session.player());
 				session.player().setGameMode(GameType.SPECTATOR);
 				where[0] = session.player().blockPosition().above(20);
 			});
@@ -55,8 +64,9 @@ public final class AboardShip implements FabricClientGameTest {
 						List.of(Blocks.STONE.defaultBlockState()), new byte[] {1, 0, 0, 1, 0, 0, 0, 0})).toItem());
 				}
 			});
-			context.waitTicks(5);
-			check(drawings(session) == 2, "two miniatures ashore have " + drawings(session) + " drawings");
+			context.waitTicks(20);
+			int ashore = drawings(context, session, older);
+			check(ashore == 2, "two miniatures ashore have " + ashore + " drawings" + watched(older));
 			run(session, "summon big-boats-justfatlard:christening_bottle %d %d %d {Motion:[0.0,-0.4,0.0]}".formatted(deck.getX() + 1, deck.getY() + 7, deck.getZ()));
 			context.waitTicks(60);
 			session.onServer(server -> {
@@ -74,26 +84,32 @@ public final class AboardShip implements FabricClientGameTest {
 				context.waitTicks(1);
 			}
 			check(server(session, server -> ship(server).position().distanceTo(net.minecraft.world.phys.Vec3.atCenterOf(deck))) > 3, "she never got under way");
-			int atSea = drawings(session);
-			check(atSea == 0, atSea + " drawings of miniatures sail beside the ones she draws herself");
+			int atSea = drawings(context, session, older);
+			check(atSea == 0, atSea + " drawings of miniatures left, or sailing beside the ones she draws herself" + watched(older));
 			session.onServer(server -> {
 				Entity ship = ship(server);
 				ship.ejectPassengers();
 				call(ship, "dock");
 			});
 			context.waitTicks(20);
-			int docked = drawings(session);
-			check(docked == 2, "two miniatures docked again have " + docked + " drawings");
-			// The same pictures again once the place they are moored has been put away and loaded back.
-			var moored = PicturesStay.pictures(session);
+			int docked = drawings(context, session, older);
+			check(docked == 2, "two miniatures docked again have " + docked + " drawings" + watched(older));
+			// The same again once the place she is moored has been put away and loaded back.
 			PicturesStay.awayAndBack(context, session, deck);
-			check(PicturesStay.pictures(session).equals(moored), "aboard a docked ship, put away and loaded back, the pictures are " + PicturesStay.pictures(session) + ", not " + moored);
-			System.out.println("[minicraft-test] PASSED AboardShip");
+			int back = PicturesStay.settled(context, session, older, 2);
+			check(back == 2, "two miniatures aboard a docked ship, put away and loaded back, have " + back + " drawings" + watched(older));
+			if (older) session.onServer(server -> old[0].close());
 		});
 	}
 
-	private static int drawings(Smoke.Session session) {
-		return server(session, server -> {
+	static String watched(boolean older) {
+		return older ? ", for a client that needs displays" : ", for a client that draws them in the land";
+	}
+
+	/** Displays standing for miniatures anywhere, and for a client that draws them in the land those it draws there too. */
+	static int drawings(ClientGameTestContext context, Smoke.Session session, boolean older) {
+		int land = older ? 0 : context.computeOnClient(client -> Behaviours.drawnSpans().size());
+		return land + server(session, server -> {
 			int found = 0;
 			for (Entity entity : server.overworld().getAllEntities()) {
 				if (entity instanceof Display.BlockDisplay && entity.entityTags().contains(MiniatureBlockEntity.ANCHOR_TAG)) found++;

@@ -19,9 +19,9 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * The displays standing in for a miniature's cells stand only while a player whose client cannot
- * draw it is near: none for a client that draws it, up when one that cannot comes near, down when
- * it goes, and never the anchor with them, which the client that can draws from.
+ * Nothing stands at a miniature for a client that draws it in the land. For an older Pandorical
+ * near it one anchor does, and for a client that draws no structures its cells do too: up when one
+ * comes near, down when it goes, and all of it gone with the block.
  */
 public final class FiguresOnlyWhenNeeded implements FabricClientGameTest {
 	private static final int CELLS = 8;
@@ -40,27 +40,33 @@ public final class FiguresOnlyWhenNeeded implements FabricClientGameTest {
 			Looks looks = Looks.plain(new Miniature(2, List.of(Blocks.STONE.defaultBlockState()), cells));
 			server.runOnServer(s -> MiniatureBlock.stand(s.overworld(), at, looks.toItem()));
 			context.waitTicks(15);
-			expect(server, at, 0, "with only a client that draws it near");
+			expect(server, at, 0, 0, "with only a client that draws it in the land near");
+			AsVanilla older = server.computeOnServer(s -> AsVanilla.older(connection.getServerPlayer()));
+			context.waitTicks(15);
+			expect(server, at, 0, 1, "with an older Pandorical near");
+			server.runOnServer(s -> older.close());
+			context.waitTicks(15);
+			expect(server, at, 0, 0, "once the older Pandorical had gone");
 
 			AsVanilla vanilla = server.computeOnServer(s -> new AsVanilla(connection.getServerPlayer()));
 			context.waitTicks(15);
-			expect(server, at, CELLS, "with a client near that cannot draw it");
+			expect(server, at, CELLS, 1, "with a client near that cannot draw it");
 			BlockPos beside = at.east(2);
 			server.runOnServer(s -> MiniatureBlock.stand(s.overworld(), beside, looks.toItem()));
-			expect(server, beside, CELLS, "placed beside a client that cannot draw it");
+			expect(server, beside, CELLS, 1, "placed beside a client that cannot draw it");
 
 			// Gone past the far edge, with the miniature's chunk still loaded, and back.
 			server.runOnServer(s -> connection.getServerPlayer().teleportTo(at.getX() + 90, at.getY() + 40, at.getZ()));
 			context.waitTicks(15);
 			check(server.computeOnServer(s -> s.overworld().isLoaded(at)), "the miniature's chunk unloaded, so nothing here is checked");
-			expect(server, at, 0, "once that client had gone");
+			expect(server, at, 0, 1, "once that client was past seeing figures but not structures");
 			server.runOnServer(s -> connection.getServerPlayer().teleportTo(at.getX() - 3, at.getY(), at.getZ()));
 			context.waitTicks(15);
-			expect(server, at, CELLS, "once that client was back");
+			expect(server, at, CELLS, 1, "once that client was back");
 
 			server.runOnServer(s -> vanilla.close());
 			context.waitTicks(15);
-			expect(server, at, 0, "once nobody near needed them");
+			expect(server, at, 0, 0, "once nobody near needed them");
 			server.runOnServer(s -> s.overworld().setBlockAndUpdate(at, Blocks.AIR.defaultBlockState()));
 			context.waitTicks(3);
 			check(count(server, at, MiniatureBlockEntity.ANCHOR_TAG) == 0, "its anchor outlived the block");
@@ -68,11 +74,11 @@ public final class FiguresOnlyWhenNeeded implements FabricClientGameTest {
 		System.out.println("[minicraft-test] figures only when needed passed");
 	}
 
-	private static void expect(TestServerContext server, BlockPos at, int figures, String when) {
+	private static void expect(TestServerContext server, BlockPos at, int figures, int anchored, String when) {
 		int standing = count(server, at, MiniatureBlockEntity.FIGURE_TAG);
 		check(standing == figures, when + ", " + standing + " figures stand, not " + figures);
 		int anchors = count(server, at, MiniatureBlockEntity.ANCHOR_TAG);
-		check(anchors == 1, when + ", it has " + anchors + " anchors, not one");
+		check(anchors == anchored, when + ", it has " + anchors + " anchors, not " + anchored);
 	}
 
 	private static int count(TestServerContext server, BlockPos at, String tag) {

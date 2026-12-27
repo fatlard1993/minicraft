@@ -97,9 +97,12 @@ grid, Kragle's glue, block-tip's card, pick-block and pistons for free.
 **Breaking it gives the item back**, data and all. That is also how a miniature goes back into a
 bench to be edited.
 
-**Drawn** by Pandorical's structure renderer, anchored to an entity spawned with the block (a
-structure rides entity tracking, so the anchor must be an entity clients track; big-boats anchors
-to its boat). Only the cells that show are sent.
+**Drawn** as part of the land: Pandorical bakes the cells into the chunk's own mesh
+(`BlockCellsApi`), so one standing still has no entity, no draw of its own and nothing done for it
+from tick to tick, however many there are. It was first drawn as a structure on an anchor entity,
+one draw each, and 400 of them in view took most of a frame. That is still how it is drawn for two
+cases: for everybody while it keeps changing (a chip that blinks), since each change to the land
+builds that part of the chunk again; and for a Pandorical from before 15.63, while one is near.
 
 **Light**: a miniature with glowstone or a lantern in it gives off light, scaled down by how much
 of it glows, through the block's own light level.
@@ -127,7 +130,7 @@ query.
 
 ## The Pandorical Extensions
 
-Both small, both behind capabilities so an older client is simply sent nothing, both a Pandorical
+Each behind a capability so an older client is simply sent nothing, each a Pandorical
 version bump that this mod then requires:
 
 1. **Scaled structures.** `StructurePose` gains a scale. In the client's `StructureRenderer` it is
@@ -136,9 +139,8 @@ version bump that this mod then requires:
    `scaled_structures`.
 2. **Block shapes**, as above.
 
-The structure renderer submits every block every frame. That is fine with interiors culled and a
-modest number of miniatures in view; if rooms full of them get common, the next step is caching
-each structure's mesh rather than resubmitting it.
+3. **Block cells** (`block_cells`), added once towns of miniatures were common: the builds themselves
+   sent once each by a name made from their contents, then which stand in each block of a chunk.
 
 ## Clients Without Pandorical
 

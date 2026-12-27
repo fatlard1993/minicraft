@@ -155,7 +155,7 @@ public class MiniatureBlock extends Block implements EntityBlock, WorldlyContain
 
 	@Override
 	protected RenderShape getRenderShape(BlockState state) {
-		return RenderShape.INVISIBLE;
+		return RenderShape.MODEL;
 	}
 
 	// --- Redstone ---

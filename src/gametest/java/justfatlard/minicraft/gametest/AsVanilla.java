@@ -10,18 +10,31 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-/** While open, the server takes this player's client for one that cannot draw a miniature itself, as a vanilla or Bedrock one cannot. */
+/**
+ * While open, the server takes this player's client for one that cannot draw a miniature itself, as
+ * a vanilla or Bedrock one cannot; or, {@link #older}, for a Pandorical from before builds were
+ * drawn in the land, which draws it as a scaled structure.
+ */
 final class AsVanilla implements AutoCloseable {
 	private final UUID player;
 	private final Set<String> before;
 
 	AsVanilla(ServerPlayer player) {
+		this(player, Set.of(Capabilities.BLOCK_CELLS, Capabilities.SCALED_STRUCTURES));
+		if (Onlookers.drawsBuilds(player)) throw new AssertionError("the player still counts as drawing miniatures itself");
+	}
+
+	static AsVanilla older(ServerPlayer player) {
+		return new AsVanilla(player, Set.of(Capabilities.BLOCK_CELLS));
+	}
+
+	private AsVanilla(ServerPlayer player, Set<String> unknown) {
 		this.player = player.getUUID();
 		this.before = capabilities().get(this.player);
 		Set<String> without = new HashSet<>(before);
-		without.remove(Capabilities.SCALED_STRUCTURES);
+		without.removeAll(unknown);
 		capabilities().put(this.player, without);
-		if (Onlookers.drawsBuilds(player)) throw new AssertionError("the player still counts as drawing miniatures itself");
+		if (PandoricalApi.blockCells().draws(player)) throw new AssertionError("the player still counts as drawing builds in the land");
 	}
 
 	@Override

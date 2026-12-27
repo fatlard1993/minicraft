@@ -14,6 +14,7 @@
 			"justfatlard.minicraft.gametest.Motifs",
 			"justfatlard.minicraft.gametest.CellsRemoved",
 			"justfatlard.minicraft.gametest.FiguresOnlyWhenNeeded",
+			"justfatlard.minicraft.gametest.DrawnInTheLand",
 			"justfatlard.minicraft.gametest.BenchLoop",
 			"justfatlard.minicraft.gametest.BenchListScrolls",
 			"justfatlard.minicraft.gametest.BenchShowsTheBuild",
@@ -63,6 +64,9 @@
 			"justfatlard.minicraft.gametest.ShapesInOnePass"
 		]
 	},
+	"mixins": [
+		"minicraft-gametest.mixins.json"
+	],
 	"depends": {
 		"minicraft-justfatlard": "*",
 		"fabric-client-gametest-api-v1": "*"

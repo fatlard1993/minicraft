@@ -3,6 +3,7 @@ package justfatlard.minicraft;
 import com.mojang.math.Transformation;
 import justfatlard.pandorical.api.BlockEntry;
 import justfatlard.pandorical.api.BoxShapes;
+import justfatlard.pandorical.api.CellsDrawing;
 import justfatlard.pandorical.api.PandoricalApi;
 import justfatlard.pandorical.api.RelPos;
 import justfatlard.pandorical.api.StructurePose;
@@ -11,16 +12,15 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.Display;
-import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
@@ -37,6 +37,7 @@ import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
@@ -61,19 +62,21 @@ import java.util.Set;
  * What a placed miniature is: its looks, what it works as, what it is mostly made of, and how it
  * is drawn.
  *
- * <p>Drawn two ways at once, each for the players who can see it. A Pandorical client draws it as
- * a structure scaled to 1/N, anchored to one entity standing at the block: one object, however
- * many cells. Anyone else sees block displays, one per cell that can be seen, the way Bonsai
- * Saplings draws its trees, capped; those displays are never sent to a client that draws the
- * structure, and stand only while somebody who cannot draw it is near ({@link Onlookers}). The cells are the record; both drawings, and the shape, are made from them, and
- * when its look changes only the cells that differ are drawn again.
+ * <p>Drawn as part of the land ({@link justfatlard.pandorical.api.BlockCellsApi}): in the chunk's own
+ * mesh, with nothing standing there and nothing done for it from tick to tick, by every client that
+ * can. For the rest something stands at the block while one of them is near ({@link Onlookers}): for
+ * an older Pandorical, one entity with a structure scaled to 1/N hanging from it; for a client with
+ * none, a block display for each cell that can be seen, the way Bonsai Saplings draws its trees,
+ * capped. One that keeps changing is a structure for everybody until it settles, as every change to
+ * the land builds that part of the chunk again. The cells are the record; every drawing, and the
+ * shape, is made from them.
  */
 public class MiniatureBlockEntity extends BlockEntity {
 	public static final String FIGURE_TAG = "minicraft_figure";
 	public static final String ANCHOR_TAG = "minicraft_anchor";
 	/** Beside the anchor and figure tags, on the drawing of another miniature sharing the block. */
 	static final String OTHER_TAG = "minicraft_other_half";
-	/** The display drawing a block sharing the block: a slab, a board, a topper. Drawn for every client. */
+	/** The display drawing a block sharing the block: a slab, a board, a topper. */
 	static final String OTHER_PIECE_TAG = "minicraft_other_piece";
 	/** Before a figure's cell, which it is tagged with too, so a change of look finds the figures that changed. */
 	private static final String CELL_TAG = "minicraft_cell:";
@@ -360,9 +363,8 @@ public class MiniatureBlockEntity extends BlockEntity {
 		setChanged();
 		BlockState next = withOther(getBlockState());
 		if (next != getBlockState()) level.setBlock(worldPosition, next, Block.UPDATE_ALL);
-		for (Display.BlockDisplay piece : piecesHere(level)) {
-			if (piece.entityTags().contains(OTHER_PIECE_TAG)) piece.setBlockState(carried());
-		}
+		for (Piece piece : pieces) if (piece.other && piece.entityTags().contains(OTHER_PIECE_TAG)) piece.setBlockState(carried());
+		stand(level);
 	}
 
 	/** The block the top of it is: what its surface sounds like underfoot. */
@@ -524,48 +526,101 @@ public class MiniatureBlockEntity extends BlockEntity {
 
 	// --- Drawing ---
 
-	/** Draw it from nothing: every showing cell a display, scaled to a cell and turned with the block, and an anchor for the structure. */
+	/** What stands here now for whoever does not see it in the land. */
+	private final List<Piece> pieces = new ArrayList<>();
+	/** Whether figures stand, and whether anything does for an older client. */
+	private boolean figured, older;
+
+	/** Draw it from nothing. */
 	void show(ServerLevel level) {
 		version = VERSIONS.incrementAndGet();
-		hide(level);
-		if (looks == null) return;
-		STANDING.add(this);
-		figured = Onlookers.of(level).near(worldPosition, Onlookers.NEAR);
-		if (figured) figures(level);
-		Display.BlockDisplay anchor = new Display.BlockDisplay(EntityTypes.BLOCK_DISPLAY, level);
-		anchor.setPos(Vec3.atLowerCornerOf(worldPosition));
-		anchor.setViewRange(VIEW_RANGE);
-		anchor.addTag(ANCHOR_TAG);
-		// Its structure is built as it loads, which adding it is the first time of.
-		level.addFreshEntity(anchor);
-		showOther(level);
-	}
-
-	/**
-	 * What shares the block, drawn beside it: a block as one display, for every client, standing
-	 * half a block up if it rests on the miniature; another miniature as a build of its own, a
-	 * structure on an anchor of its own and figures for whoever cannot draw that, turned to its own facing.
-	 */
-	private void showOther(ServerLevel level) {
-		if (other == null) return;
-		boolean inTop = otherInTop();
-		if (other instanceof OtherHalf.Placed placed) {
-			Display.BlockDisplay piece = new Display.BlockDisplay(EntityTypes.BLOCK_DISPLAY, level);
-			piece.setPos(Vec3.atLowerCornerOf(worldPosition));
-			piece.setBlockState(placed.state());
-			piece.setViewRange(VIEW_RANGE);
-			if (placed.resting(inTop)) piece.setTransformation(new Transformation(new Vector3f(0, 0.5F, 0), new Quaternionf(), new Vector3f(1), new Quaternionf()));
-			piece.addTag(OTHER_PIECE_TAG);
-			level.addFreshEntity(piece);
+		takeDown(piece -> true);
+		figured = older = lively = false;
+		LIVELY.remove(this);
+		if (looks == null) {
+			hide(level);
 			return;
 		}
-		OtherHalf.Mini mini = (OtherHalf.Mini) other;
-		Display.BlockDisplay anchor = new Display.BlockDisplay(EntityTypes.BLOCK_DISPLAY, level);
-		anchor.setPos(Vec3.atLowerCornerOf(worldPosition));
-		anchor.setViewRange(VIEW_RANGE);
+		STANDING.add(this);
+		stand(level);
+		if (other instanceof OtherHalf.Placed placed && !inLand(placed)) putOther(level, placed, Piece.For.EVERYONE);
+		settle(level, Onlookers.of(level));
+	}
+
+	/** Into the land, with the shape and material that go with it. One that keeps changing is left out, and only what shares its block drawn. */
+	private void stand(ServerLevel level) {
+		Miniature look = miniature();
+		List<CellsDrawing> drawings = new ArrayList<>();
+		if (!lively) drawings.add(new CellsDrawing(look.n(), look.height(), look.palette(), look.cells(), (float) lift(), turns(), looks.textureSpan()));
+		if (other instanceof OtherHalf.Mini mini) {
+			Miniature its = mini.looks().off();
+			drawings.add(new CellsDrawing(its.n(), its.height(), its.palette(), its.cells(), (float) otherLift(its), turns(mini.facing()), mini.looks().textureSpan()));
+		} else if (other instanceof OtherHalf.Placed placed && inLand(placed)) {
+			drawings.add(new CellsDrawing(1, 1, List.of(placed.state()), new byte[] {1}, placed.resting(otherInTop()) ? 0.5F : 0, 0));
+		}
+		if (drawings.isEmpty()) PandoricalApi.blockCells().clearCells(level, worldPosition);
+		else PandoricalApi.blockCells().setCells(level, worldPosition, drawings);
+		PandoricalApi.blockShapes().setShape(level, worldPosition, shape().toAabbs());
+		PandoricalApi.blockMaterials().setMaterial(level, worldPosition, majority);
+	}
+
+	/** A block the game draws some other way than by its model alone, a chest, is no part of any mesh. */
+	private static boolean inLand(OtherHalf.Placed placed) {
+		return placed.state().getRenderShape() == RenderShape.MODEL && !placed.state().hasBlockEntity();
+	}
+
+	/** Put up what somebody near now needs, and take down what nobody near does. */
+	private void settle(ServerLevel level, Onlookers onlookers) {
+		boolean olderWanted = onlookers.olderAt(worldPosition, older), figuresWanted = onlookers.figuresAt(worldPosition, figured);
+		if (olderWanted != older) {
+			older = olderWanted;
+			if (older) {
+				build(anchor(level, Piece.For.OLDER, false));
+				if (other instanceof OtherHalf.Mini) buildOther(anchor(level, Piece.For.OLDER, true));
+				else if (other instanceof OtherHalf.Placed placed && inLand(placed)) putOther(level, placed, Piece.For.OLDER);
+			} else {
+				takeDown(piece -> piece.whom == Piece.For.OLDER);
+			}
+		}
+		if (figuresWanted != figured) {
+			figured = figuresWanted;
+			if (figured) figures(level);
+			else takeDown(piece -> piece.whom == Piece.For.FIGURE);
+		}
+		if (older || figured) ATTENDED.add(this);
+		else ATTENDED.remove(this);
+	}
+
+	private void takeDown(java.util.function.Predicate<Piece> which) {
+		pieces.removeIf(piece -> {
+			if (!which.test(piece)) return false;
+			piece.discard();
+			return true;
+		});
+	}
+
+	private Piece put(ServerLevel level, Piece piece) {
+		piece.setPos(Vec3.atLowerCornerOf(worldPosition));
+		piece.setViewRange(VIEW_RANGE);
+		pieces.add(piece);
+		level.addFreshEntity(piece);
+		return piece;
+	}
+
+	private Piece anchor(ServerLevel level, Piece.For whom, boolean ofOther) {
+		Piece anchor = new Piece(level, whom, ofOther);
 		anchor.addTag(ANCHOR_TAG);
-		anchor.addTag(OTHER_TAG);
-		level.addFreshEntity(anchor);
+		if (ofOther) anchor.addTag(OTHER_TAG);
+		return put(level, anchor);
+	}
+
+	/** A block sharing the block, as one display, standing half a block up if it rests on the miniature. */
+	private void putOther(ServerLevel level, OtherHalf.Placed placed, Piece.For whom) {
+		Piece piece = new Piece(level, whom, true);
+		piece.setBlockState(placed.state());
+		if (placed.resting(otherInTop())) piece.setTransformation(new Transformation(new Vector3f(0, 0.5F, 0), new Quaternionf(), new Vector3f(1), new Quaternionf()));
+		piece.addTag(OTHER_PIECE_TAG);
+		put(level, piece);
 	}
 
 	/** How far up the block another miniature sharing it starts: on the upper half if it is there. */
@@ -574,43 +629,87 @@ public class MiniatureBlockEntity extends BlockEntity {
 	}
 
 	/** The structure of another miniature sharing the block, on its own anchor. */
-	private void buildOther(Display.BlockDisplay anchor) {
+	private void buildOther(Piece anchor) {
 		if (!(other instanceof OtherHalf.Mini mini)) return;
 		Miniature look = mini.looks().off();
-		List<BlockEntry> blocks = new ArrayList<>();
-		for (Miniature.Cell at : turned(look, look.showing(), turns(mini.facing()))) blocks.add(new BlockEntry(new RelPos(at.x(), at.y(), at.z()), at.state()));
-		String id = structureId(anchor);
-		PandoricalApi.structures().spawn(anchor, id, blocks, new StructurePose(anchor.getX(), anchor.getY() + otherLift(look), anchor.getZ(), 0));
-		PandoricalApi.structures().setScale(id, 1.0F / look.n());
-		PandoricalApi.structures().setTextureSpan(id, mini.looks().textureSpan());
-		if (level instanceof ServerLevel server) PandoricalApi.blockShapes().setShape(server, worldPosition, shape().toAabbs());
+		build(anchor, look, turns(mini.facing()), otherLift(look), mini.looks().textureSpan());
 	}
 
 	/**
-	 * Draw the look it wears now over the one it wore, on what is already there. Where the cells
-	 * sit as they did, only the cells that differ change; otherwise everything is drawn again.
+	 * Draw the look it wears now over the one it wore. Where something stands for it and the cells
+	 * sit as they did, only the cells that differ change; otherwise what stands is drawn again.
 	 */
 	private void redraw(ServerLevel level, Miniature before, double liftBefore) {
-		version = VERSIONS.incrementAndGet();
-		Display.BlockDisplay anchor = null;
-		List<Display.BlockDisplay> standing = new ArrayList<>();
-		for (Display.BlockDisplay piece : piecesHere(level)) {
-			if (piece.entityTags().contains(OTHER_TAG) || piece.entityTags().contains(OTHER_PIECE_TAG)) continue;
-			if (piece.entityTags().contains(ANCHOR_TAG)) anchor = piece;
-			else standing.add(piece);
-		}
-		if (anchor == null) {
+		if (!STANDING.contains(this)) {
 			show(level);
 			return;
 		}
+		version = VERSIONS.incrementAndGet();
 		Miniature look = miniature();
-		if (before != null && before.n() == look.n() && liftBefore == lift()) {
-			if (figured) refigure(level, standing);
-			rebuild(anchor, before, look);
-		} else {
-			for (Display.BlockDisplay piece : standing) piece.discard();
-			if (figured) ownFigures(level);
-			build(anchor);
+		boolean sameGrid = before != null && before.n() == look.n() && liftBefore == lift();
+		if (figured) {
+			if (sameGrid) {
+				refigure(level);
+			} else {
+				takeDown(piece -> piece.whom == Piece.For.FIGURE && !piece.other);
+				ownFigures(level);
+			}
+		}
+		for (Piece piece : pieces) {
+			if (piece.other || piece.whom == Piece.For.FIGURE) continue;
+			if (sameGrid) rebuild(piece, before, look);
+			else build(piece);
+		}
+		stir(level);
+		stand(level);
+	}
+
+	// --- One that keeps changing ---
+
+	/** Changed this many times within this many ticks, it is out of the land until it has been still for so many. */
+	private static final int LIVELY_CHANGES = 3, LIVELY_WITHIN = 100, STILL_AFTER = 200;
+	/** How long its structure stays once it is back in the land, for clients to have built it there. */
+	private static final int HANDOVER = 20;
+
+	private boolean lively;
+	private int changes;
+	private long changesFrom, changedAt;
+
+	/** Those a structure stands for in place of the land. */
+	private static final Set<MiniatureBlockEntity> LIVELY = Collections.newSetFromMap(new IdentityHashMap<>());
+
+	private void stir(ServerLevel level) {
+		long now = level.getGameTime();
+		if (now - changesFrom > LIVELY_WITHIN) {
+			changesFrom = now;
+			changes = 0;
+		}
+		changedAt = now;
+		if (++changes < LIVELY_CHANGES || lively) return;
+		lively = true;
+		if (LIVELY.add(this)) build(anchor(level, Piece.For.LIVELY, false));
+	}
+
+	private static void settleLively() {
+		for (MiniatureBlockEntity miniature : List.copyOf(LIVELY)) {
+			if (miniature.isRemoved() || !(miniature.level instanceof ServerLevel level)) continue;
+			long still = level.getGameTime() - miniature.changedAt;
+			if (miniature.lively && still >= STILL_AFTER) {
+				miniature.lively = false;
+				miniature.stand(level);
+			} else if (!miniature.lively && still >= STILL_AFTER + HANDOVER) {
+				miniature.takeDown(piece -> piece.whom == Piece.For.LIVELY);
+				LIVELY.remove(miniature);
+			}
+		}
+	}
+
+	/** This player's client has said what it draws, and may have been told of the entity first: a structure is only sent with it, so it stands afresh. */
+	static void ready(ServerPlayer player) {
+		for (MiniatureBlockEntity miniature : List.copyOf(LIVELY)) {
+			if (miniature.isRemoved() || miniature.level != player.level()) continue;
+			miniature.takeDown(piece -> piece.whom == Piece.For.LIVELY);
+			miniature.build(miniature.anchor(player.level(), Piece.For.LIVELY, false));
 		}
 	}
 
@@ -620,7 +719,7 @@ public class MiniatureBlockEntity extends BlockEntity {
 		if (!(other instanceof OtherHalf.Mini mini)) return;
 		Miniature look = mini.looks().off();
 		List<Miniature.Cell> showing = look.showing();
-		spawnFigures(level, showing.subList(0, Math.min(showing.size(), MAX_FIGURES)), look, turns(mini.facing()), (float) otherLift(look), OTHER_TAG);
+		spawnFigures(level, showing.subList(0, Math.min(showing.size(), MAX_FIGURES)), look, turns(mini.facing()), (float) otherLift(look), true);
 	}
 
 	private void ownFigures(ServerLevel level) {
@@ -628,45 +727,42 @@ public class MiniatureBlockEntity extends BlockEntity {
 		spawnFigures(level, showing.subList(0, Math.min(showing.size(), MAX_FIGURES)));
 	}
 
-	/** Whether its figures stand now. */
-	private boolean figured;
-
 	/** Every drawn miniature in a loaded chunk, of every world. */
 	private static final Set<MiniatureBlockEntity> STANDING = Collections.newSetFromMap(new IdentityHashMap<>());
+	/** Those of them something stands at for somebody whose client does not draw it in the land. */
+	private static final Set<MiniatureBlockEntity> ATTENDED = Collections.newSetFromMap(new IdentityHashMap<>());
 
-	private static final int FIGURES_EVERY = 10;
+	private static final int SETTLE_EVERY = 10;
 
-	/** Figures put up where somebody who needs them has come near, and taken down where nobody is left who does. */
-	private static void settleFigures(MinecraftServer server) {
+	/** With nobody on who needs anything standing, only what still stands is looked at: none, as a rule. */
+	private static void settleOnlookers(MinecraftServer server) {
 		if (STANDING.isEmpty()) return;
 		Map<ServerLevel, Onlookers> onlookers = new HashMap<>();
-		for (MiniatureBlockEntity miniature : List.copyOf(STANDING)) {
-			if (miniature.isRemoved() || miniature.looks == null || !(miniature.level instanceof ServerLevel level)) continue;
-			BlockPos at = miniature.worldPosition;
-			boolean wanted = onlookers.computeIfAbsent(level, Onlookers::of).near(at, miniature.figured ? Onlookers.FAR : Onlookers.NEAR);
-			if (wanted == miniature.figured || !level.isLoaded(at) || !level.areEntitiesLoaded(ChunkPos.pack(at))) continue;
-			for (Display.BlockDisplay piece : miniature.piecesHere(level)) if (piece.entityTags().contains(FIGURE_TAG)) piece.discard();
-			if (wanted) miniature.figures(level);
-			miniature.figured = wanted;
+		boolean anybody = false;
+		for (ServerLevel level : server.getAllLevels()) {
+			Onlookers here = Onlookers.of(level);
+			onlookers.put(level, here);
+			anybody |= !here.older().isEmpty();
+		}
+		for (MiniatureBlockEntity miniature : List.copyOf(anybody ? STANDING : ATTENDED)) {
+			if (miniature.isRemoved() || miniature.looks == null || !(miniature.level instanceof ServerLevel level) || !level.isLoaded(miniature.worldPosition)) continue;
+			miniature.settle(level, onlookers.get(level));
 		}
 	}
 
 	/** The figures standing brought to the look worn now: each kept on its cell, with its block changed if need be, and the rest let go or added. */
-	private void refigure(ServerLevel level, List<Display.BlockDisplay> standing) {
-		Map<String, Display.BlockDisplay> byCell = new HashMap<>();
-		for (Display.BlockDisplay piece : standing) {
-			String cell = cellTag(piece);
-			if (cell == null || byCell.putIfAbsent(cell, piece) != null) piece.discard();
-		}
+	private void refigure(ServerLevel level) {
+		Map<String, Piece> byCell = new HashMap<>();
+		for (Piece piece : pieces) if (piece.whom == Piece.For.FIGURE && !piece.other) byCell.put(cellTag(piece), piece);
 		List<Miniature.Cell> showing = miniature().showing();
 		List<Miniature.Cell> missing = new ArrayList<>();
 		for (int i = 0; i < Math.min(showing.size(), MAX_FIGURES); i++) {
 			Miniature.Cell at = showing.get(i);
-			Display.BlockDisplay piece = byCell.remove(cellTag(at));
+			Piece piece = byCell.remove(cellTag(at));
 			if (piece == null) missing.add(at);
 			else piece.setBlockState(at.state());
 		}
-		for (Display.BlockDisplay piece : byCell.values()) piece.discard();
+		takeDown(byCell::containsValue);
 		spawnFigures(level, missing);
 	}
 
@@ -674,60 +770,48 @@ public class MiniatureBlockEntity extends BlockEntity {
 		return CELL_TAG + at.x() + "," + at.y() + "," + at.z();
 	}
 
-	private static String cellTag(Display.BlockDisplay piece) {
+	private static String cellTag(Piece piece) {
 		for (String tag : piece.entityTags()) if (tag.startsWith(CELL_TAG)) return tag;
 		return null;
 	}
 
 	private void spawnFigures(ServerLevel level, List<Miniature.Cell> cells) {
-		spawnFigures(level, cells, miniature(), turns(), (float) lift(), null);
+		spawnFigures(level, cells, miniature(), turns(), (float) lift(), false);
 	}
 
-	private void spawnFigures(ServerLevel level, List<Miniature.Cell> cells, Miniature look, int turns, float lift, String also) {
+	private void spawnFigures(ServerLevel level, List<Miniature.Cell> cells, Miniature look, int turns, float lift, boolean ofOther) {
 		Quaternionf turn = new Quaternionf().rotateY(-turns * (float) Math.PI / 2);
 		float cell = 1.0F / look.n();
 		Vector3f middle = new Vector3f(0.5F, 0, 0.5F);
 		for (Miniature.Cell at : cells) {
 			Vector3f offset = new Vector3f(at.x() * cell, at.y() * cell, at.z() * cell).sub(middle);
 			Vector3f translation = turn.transform(offset).add(middle).add(0, lift, 0);
-			Display.BlockDisplay piece = new Display.BlockDisplay(EntityTypes.BLOCK_DISPLAY, level);
-			piece.setPos(Vec3.atLowerCornerOf(worldPosition));
+			Piece piece = new Piece(level, Piece.For.FIGURE, ofOther);
 			piece.setBlockState(at.state());
-			piece.setViewRange(VIEW_RANGE);
 			piece.setTransformation(new Transformation(translation, new Quaternionf(turn), new Vector3f(cell), new Quaternionf()));
 			piece.addTag(FIGURE_TAG);
 			piece.addTag(cellTag(at));
-			if (also != null) piece.addTag(also);
-			level.addFreshEntity(piece);
+			if (ofOther) piece.addTag(OTHER_TAG);
+			put(level, piece);
 		}
 	}
 
-	/**
-	 * The structure a Pandorical client draws, on this anchor, and the shape and material that go
-	 * with it. Pandorical forgets all three when the server stops, so this runs again whenever the
-	 * anchor loads.
-	 */
-	void build(Display.BlockDisplay anchor) {
-		if (anchor.entityTags().contains(OTHER_TAG)) {
-			buildOther(anchor);
-			return;
-		}
-		Miniature look = miniature();
-		if (look == null) return;
+	/** The structure of its look, on this anchor. */
+	private void build(Piece anchor) {
+		build(anchor, miniature(), turns(), lift(), looks.textureSpan());
+	}
+
+	private static void build(Piece anchor, Miniature look, int turns, double lift, int textureSpan) {
 		List<BlockEntry> blocks = new ArrayList<>();
-		for (Miniature.Cell at : turned(look, look.showing(), turns())) blocks.add(new BlockEntry(new RelPos(at.x(), at.y(), at.z()), at.state()));
+		for (Miniature.Cell at : turned(look, look.showing(), turns)) blocks.add(new BlockEntry(new RelPos(at.x(), at.y(), at.z()), at.state()));
 		String id = structureId(anchor);
-		PandoricalApi.structures().spawn(anchor, id, blocks, new StructurePose(anchor.getX(), anchor.getY() + lift(), anchor.getZ(), 0));
+		PandoricalApi.structures().spawn(anchor, id, blocks, new StructurePose(anchor.getX(), anchor.getY() + lift, anchor.getZ(), 0));
 		PandoricalApi.structures().setScale(id, 1.0F / look.n());
-		PandoricalApi.structures().setTextureSpan(id, looks.textureSpan());
-		if (level instanceof ServerLevel server) {
-			PandoricalApi.blockShapes().setShape(server, worldPosition, shape().toAabbs());
-			PandoricalApi.blockMaterials().setMaterial(server, worldPosition, majority);
-		}
+		PandoricalApi.structures().setTextureSpan(id, textureSpan);
 	}
 
-	/** The structure on this anchor, drawn in the look before, brought to the look worn now by the cells that differ, and the shape that goes with it. */
-	private void rebuild(Display.BlockDisplay anchor, Miniature before, Miniature look) {
+	/** The structure on this anchor, drawn in the look before, brought to the look worn now by the cells that differ. */
+	private void rebuild(Piece anchor, Miniature before, Miniature look) {
 		Map<RelPos, BlockState> gone = new HashMap<>();
 		for (Miniature.Cell at : turned(before, before.showing(), turns())) gone.put(new RelPos(at.x(), at.y(), at.z()), at.state());
 		List<BlockEntry> added = new ArrayList<>();
@@ -741,7 +825,6 @@ public class MiniatureBlockEntity extends BlockEntity {
 		if (!added.isEmpty() || !gone.isEmpty() || !changed.isEmpty()) {
 			PandoricalApi.structures().updateBlocks(structureId(anchor), added, List.copyOf(gone.keySet()), changed);
 		}
-		if (level instanceof ServerLevel server) PandoricalApi.blockShapes().setShape(server, worldPosition, shape().toAabbs());
 	}
 
 	static String structureId(Display.BlockDisplay anchor) {
@@ -776,18 +859,13 @@ public class MiniatureBlockEntity extends BlockEntity {
 		return out;
 	}
 
-	private List<Display.BlockDisplay> piecesHere(ServerLevel level) {
-		Vec3 corner = Vec3.atLowerCornerOf(worldPosition);
-		return level.getEntitiesOfClass(Display.BlockDisplay.class, new AABB(worldPosition).inflate(0.01),
-			piece -> isDrawing(piece) && piece.position().distanceToSqr(corner) < 1.0E-6);
-	}
-
 	void hide(ServerLevel level) {
-		for (Display.BlockDisplay piece : piecesHere(level)) {
-			if (piece.entityTags().contains(ANCHOR_TAG)) PandoricalApi.structures().despawn(structureId(piece));
-			piece.discard();
-		}
-		figured = false;
+		takeDown(piece -> true);
+		figured = older = lively = false;
+		STANDING.remove(this);
+		ATTENDED.remove(this);
+		LIVELY.remove(this);
+		PandoricalApi.blockCells().clearCells(level, worldPosition);
 		PandoricalApi.blockShapes().clearShape(level, worldPosition);
 		PandoricalApi.blockMaterials().clearMaterial(level, worldPosition);
 	}
@@ -886,11 +964,7 @@ public class MiniatureBlockEntity extends BlockEntity {
 	@Override
 	public void setRemoved() {
 		super.setRemoved();
-		if (level instanceof ServerLevel server) {
-			leaving = piecesHere(server);
-			GONE.add(this);
-		}
-		STANDING.remove(this);
+		if (level instanceof ServerLevel) GONE.add(this);
 		if (function != null) function.removed();
 	}
 
@@ -1008,111 +1082,77 @@ public class MiniatureBlockEntity extends BlockEntity {
 	private static final List<MiniatureBlockEntity> GONE = new ArrayList<>();
 
 	/**
-	 * Its drawing as it was removed. A ship getting under way carries whatever stands on her deck
-	 * the moment she takes the block, the drawing with it, and looked for a tick later where the
-	 * miniature stood it is no longer there: it sailed with her, a second copy of the one she draws.
-	 */
-	private List<Display.BlockDisplay> leaving = List.of();
-
-	/** Drawings come into a world since the last tick, to be looked at for one whose miniature is not there. */
-	private static final List<Display.BlockDisplay> LOADED = new ArrayList<>();
-
-	static void loaded(Display.BlockDisplay piece) {
-		if (isDrawing(piece)) LOADED.add(piece);
-	}
-
-	/**
-	 * Lets go a drawing with no miniature: one a ship carried off before this could take it down is
-	 * saved wherever she left it. One turned with her at her mooring lies on another corner of its
-	 * block, so it may stand over a miniature that has a drawing of its own.
-	 */
-	private static void clearStrays() {
-		if (LOADED.isEmpty()) return;
-		List<Display.BlockDisplay> loaded = List.copyOf(LOADED);
-		LOADED.clear();
-		for (Display.BlockDisplay piece : loaded) {
-			if (piece.isRemoved() || !(piece.level() instanceof ServerLevel level)) continue;
-			BlockPos at = BlockPos.containing(piece.position().add(0.5, 0.5, 0.5));
-			if (!level.isLoaded(at)) {
-				LOADED.add(piece);
-				continue;
-			}
-			boolean kept = level.getBlockEntity(at) instanceof MiniatureBlockEntity miniature && !(isAnchor(piece)
-				&& miniature.piecesHere(level).stream().anyMatch(other -> other != piece && !other.isRemoved() && isAnchor(other)
-					&& other.entityTags().contains(OTHER_TAG) == piece.entityTags().contains(OTHER_TAG)));
-			if (!kept) piece.discard();
-		}
-	}
-
-	private static boolean isAnchor(Display.BlockDisplay piece) {
-		return piece.entityTags().contains(ANCHOR_TAG);
-	}
-
-	private static boolean isDrawing(Display.BlockDisplay piece) {
-		return isAnchor(piece) || piece.entityTags().contains(FIGURE_TAG) || piece.entityTags().contains(OTHER_PIECE_TAG);
-	}
-
-	/**
 	 * Come into a world since the last tick, by any road: placed, loaded with its chunk, or set
 	 * back by something that never places it (a ship docking, a structure pasted), which would
 	 * leave it undrawn.
 	 */
 	private static final List<MiniatureBlockEntity> ARRIVED = new ArrayList<>();
 
-	/** How long one arrived waits for its chunk's entities, which load after its blocks do. */
-	private static final int ARRIVAL_PATIENCE = 200;
+	/**
+	 * Everything drawn before builds were part of the land was a saved entity, up to a thousand to a
+	 * miniature: each is taken away as its chunk brings it back, whether or not its miniature is
+	 * still there. Not as it loads, while the game is still handing out what loaded with it.
+	 */
+	private static final List<Display.BlockDisplay> SAVED = new ArrayList<>();
 
-	private int waited;
+	/** Whether this player's client is to be told of this display; one saved by an older version is told of for the tick it has left. */
+	public static boolean sentTo(Display.BlockDisplay display, ServerPlayer player) {
+		return display instanceof Piece piece ? piece.seenBy(player)
+			: !display.entityTags().contains(FIGURE_TAG) || !Onlookers.drawsBuilds(player);
+	}
+
+	static void loaded(Display.BlockDisplay display) {
+		if (display instanceof Piece) return;
+		var tags = display.entityTags();
+		if (tags.contains(FIGURE_TAG) || tags.contains(ANCHOR_TAG) || tags.contains(OTHER_PIECE_TAG)) SAVED.add(display);
+	}
 
 	/** The server stopped: nothing of its worlds is kept for the next one's first tick. */
 	static void forgetAll() {
 		workedWithItem.clear();
 		GONE.clear();
 		ARRIVED.clear();
-		LOADED.clear();
 		STANDING.clear();
+		ATTENDED.clear();
+		LIVELY.clear();
+		SAVED.clear();
 	}
 
 	/**
-	 * Gone: clear the drawing only when the block there is no longer a miniature, which a chunk
-	 * unloading never changes, so its drawing unloads with it as usual. Arrived: draw it when its
-	 * chunk's entities are in and none of its drawing is here, so a chunk loading back never gets
-	 * a second one.
+	 * Gone: what stood for it is taken down, and what the land has of it cleared, unless another is
+	 * already in its place. Arrived: drawn.
 	 */
 	public static void upkeep(MinecraftServer server) {
+		if (!SAVED.isEmpty()) {
+			for (Display.BlockDisplay piece : SAVED) piece.discard();
+			SAVED.clear();
+		}
 		if (!GONE.isEmpty()) {
 			List<MiniatureBlockEntity> gone = List.copyOf(GONE);
 			GONE.clear();
 			for (MiniatureBlockEntity miniature : gone) {
-				if (!(miniature.level instanceof ServerLevel level) || !level.isLoaded(miniature.worldPosition)) continue;
-				if (level.getBlockState(miniature.worldPosition).is(Main.MINIATURE)) continue;
-				miniature.hide(level);
-				for (Display.BlockDisplay piece : miniature.leaving) if (!piece.isRemoved()) piece.discard();
-				miniature.leaving = List.of();
+				if (!miniature.isRemoved() || !(miniature.level instanceof ServerLevel level)) continue;
+				BlockPos at = miniature.worldPosition;
+				if (level.isLoaded(at) && level.getBlockEntity(at) instanceof MiniatureBlockEntity) {
+					miniature.takeDown(piece -> true);
+					STANDING.remove(miniature);
+					ATTENDED.remove(miniature);
+					LIVELY.remove(miniature);
+				} else {
+					miniature.hide(level);
+				}
 			}
 		}
-		clearStrays();
 		if (!ARRIVED.isEmpty()) {
 			List<MiniatureBlockEntity> arrived = List.copyOf(ARRIVED);
 			ARRIVED.clear();
 			for (MiniatureBlockEntity miniature : arrived) {
-				if (miniature.isRemoved() || !(miniature.level instanceof ServerLevel level)) continue;
+				if (miniature.isRemoved() || STANDING.contains(miniature) || !(miniature.level instanceof ServerLevel level)) continue;
 				BlockPos at = miniature.worldPosition;
-				if (!level.isLoaded(at) || level.getBlockEntity(at) != miniature) continue;
-				if (!level.areEntitiesLoaded(ChunkPos.pack(at))) {
-					if (++miniature.waited < ARRIVAL_PATIENCE) ARRIVED.add(miniature);
-					continue;
-				}
-				List<Display.BlockDisplay> pieces = miniature.piecesHere(level);
-				if (pieces.isEmpty()) {
-					miniature.show(level);
-				} else {
-					// Figures are saved with their chunk: those nobody here needs go at the next settling.
-					miniature.figured = pieces.stream().anyMatch(piece -> piece.entityTags().contains(FIGURE_TAG));
-					STANDING.add(miniature);
-				}
+				if (level.isLoaded(at) && level.getBlockEntity(at) == miniature) miniature.show(level);
 			}
 		}
-		if (server.getTickCount() % FIGURES_EVERY == 0) settleFigures(server);
+		if (!LIVELY.isEmpty()) settleLively();
+		if (server.getTickCount() % SETTLE_EVERY == 0) settleOnlookers(server);
 	}
 }

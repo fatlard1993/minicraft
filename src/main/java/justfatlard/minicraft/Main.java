@@ -240,21 +240,16 @@ public class Main implements ModInitializer {
 
 			// letsStepAside stays false: the workshop is where a player steps aside to, never from.
 		});
-		// Pandorical keeps structures in memory only: draw each miniature again as its anchor loads, and let it go as it unloads.
 		ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
-			if (entity instanceof Display.BlockDisplay piece) MiniatureBlockEntity.loaded(piece);
-			if (entity instanceof Display.BlockDisplay anchor && anchor.entityTags().contains(MiniatureBlockEntity.ANCHOR_TAG)
-					&& level.getBlockEntity(anchor.blockPosition()) instanceof MiniatureBlockEntity miniature) {
-				miniature.build(anchor);
-			}
+			if (entity instanceof Display.BlockDisplay display) MiniatureBlockEntity.loaded(display);
 		});
+		// Pandorical keeps structures in memory only, and is not told when what one hangs from goes.
 		ServerEntityEvents.ENTITY_UNLOAD.register((entity, level) -> {
-			if (entity instanceof Display.BlockDisplay anchor && anchor.entityTags().contains(MiniatureBlockEntity.ANCHOR_TAG)) {
-				PandoricalApi.structures().despawn(MiniatureBlockEntity.structureId(anchor));
-				PandoricalApi.blockShapes().clearShape(level, anchor.blockPosition());
-				PandoricalApi.blockMaterials().clearMaterial(level, anchor.blockPosition());
+			if (entity instanceof Piece piece && piece.entityTags().contains(MiniatureBlockEntity.ANCHOR_TAG)) {
+				PandoricalApi.structures().despawn(MiniatureBlockEntity.structureId(piece));
 			}
 		});
+		PandoricalApi.onPlayerReady(MiniatureBlockEntity::ready);
 		// A builder who died in the workshop wakes up outside it: put their pack back there. Heard after the
 		// default phase, where Fabric copies the session onto the new body; in it, the session was there or
 		// not by which mod happened to load first.

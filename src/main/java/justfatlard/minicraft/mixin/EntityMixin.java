@@ -3,7 +3,6 @@ package justfatlard.minicraft.mixin;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.sugar.Local;
 import justfatlard.minicraft.MiniatureBlockEntity;
-import justfatlard.minicraft.Onlookers;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
@@ -20,8 +19,8 @@ import net.minecraft.world.level.block.state.BlockState;
  * A player's own steps are their client's to play, and it plays them from the material Pandorical
  * tells it.
  *
- * <p>A miniature's display figures are never sent to a client that draws the miniature as a scaled
- * structure, or it would see the build twice. Asked where vanilla asks whether a player is to be
+ * <p>What stands at a miniature for one kind of client is never sent to another, or it would see
+ * the build twice. Asked where vanilla asks whether a player is to be
  * sent an entity at all, for every entity and every player tracking it, so it allocates nothing:
  * the answer is turned from yes to no on the way out, never through a cancellable inject.
  */
@@ -39,10 +38,7 @@ public abstract class EntityMixin {
 
 	@ModifyReturnValue(method = "broadcastToPlayer", at = @At("RETURN"))
 	private boolean minicraft$figuresForOthers(boolean original, @Local(argsOnly = true) ServerPlayer player) {
-		if (original && (Object) this instanceof Display.BlockDisplay piece && piece.entityTags().contains(MiniatureBlockEntity.FIGURE_TAG)
-				&& Onlookers.drawsBuilds(player)) {
-			return false;
-		}
+		if (original && (Object) this instanceof Display.BlockDisplay display && !MiniatureBlockEntity.sentTo(display, player)) return false;
 		return original;
 	}
 }

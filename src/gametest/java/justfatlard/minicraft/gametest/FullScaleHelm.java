@@ -132,8 +132,8 @@ public final class FullScaleHelm implements FabricClientGameTest {
 			});
 			check(server.computeOnServer(s -> s.overworld().getBlockState(at).is(Main.MINIATURE)), "the helm was not placed");
 			context.waitTicks(20);
-			List<Integer> spans = context.computeOnClient(client -> structureSpans());
-			if (!spans.contains(N)) wrong.add("placed: the client draws its structures with texture spans " + spans + ", none " + N);
+			List<Integer> spans = context.computeOnClient(client -> Behaviours.drawnSpans());
+			if (!spans.contains(N)) wrong.add("placed: the client draws its builds with texture spans " + spans + ", none " + N);
 
 			if (!wrong.isEmpty()) throw new AssertionError("the full-scale helm is drawn as tiny blocks once finished; " + String.join("; ", wrong));
 		}
@@ -227,18 +227,6 @@ public final class FullScaleHelm implements FabricClientGameTest {
 			return null;
 		} catch (ReflectiveOperationException e) {
 			throw new AssertionError("could not read Pandorical's cells renderer", e);
-		}
-	}
-
-	private static List<Integer> structureSpans() {
-		try {
-			Class<?> manager = Class.forName("justfatlard.pandorical.client.structure.StructureManager");
-			Map<?, ?> byId = (Map<?, ?>) manager.getMethod("byId").invoke(null);
-			List<Integer> spans = new ArrayList<>();
-			for (Object drawn : byId.values()) spans.add(drawn.getClass().getField("textureSpan").getInt(drawn));
-			return spans;
-		} catch (ReflectiveOperationException e) {
-			throw new AssertionError("could not read the client's structures", e);
 		}
 	}
 

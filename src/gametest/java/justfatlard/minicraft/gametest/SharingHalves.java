@@ -89,7 +89,11 @@ public final class SharingHalves implements FabricClientGameTest {
 				}
 			}));
 			if (FabricLoader.getInstance().isModLoaded("mixed-slabs-justfatlard")) {
-				wrong.addAll(server.computeOnServer(s -> toppers(s, connection.getServerPlayer(), start.south(3))));
+				wrong.addAll(server.computeOnServer(s -> {
+					try (AsVanilla vanilla = new AsVanilla(connection.getServerPlayer())) {
+						return toppers(s, connection.getServerPlayer(), start.south(3));
+					}
+				}));
 				wrong.addAll(server.computeOnServer(s -> everyTopper(s, connection.getServerPlayer(), start.south(9))));
 				wrong.addAll(server.computeOnServer(s -> knockedOff(s, connection.getServerPlayer(), start.north(2))));
 				// A button on a miniature is pressed by a click on the top half and lets go by itself.
