@@ -61,9 +61,11 @@ public final class BenchListScrolls implements FabricClientGameTest {
 			});
 			context.waitTicks(10);
 
+			// A window too low for the whole bench has a row less.
+			int shown = context.computeOnClient(client -> client.gui.screen().height) < 262 ? 2 : 3;
 			check(!active(context, UP), "the list's up button can be pressed at its top");
-			check(active(context, DOWN), "the list's down button cannot be pressed, with two more rows below");
-			for (int i = 1; i <= LOADED.size() - 3; i++) {
+			check(active(context, DOWN), "the list's down button cannot be pressed, with more rows below");
+			for (int i = 1; i <= LOADED.size() - shown; i++) {
 				press(context, DOWN);
 				context.waitTicks(5);
 				int at = i;
@@ -75,7 +77,7 @@ public final class BenchListScrolls implements FabricClientGameTest {
 			press(context, UP);
 			context.waitTicks(5);
 			int back = server.computeOnServer(s -> BenchScreen.materialsScrolledTo(connection.getServerPlayer()));
-			check(back == LOADED.size() - 4, "the up button left the list at row " + back);
+			check(back == LOADED.size() - shown - 1, "the up button left the list at row " + back);
 			context.setScreen(() -> null);
 			context.waitTicks(5);
 		}

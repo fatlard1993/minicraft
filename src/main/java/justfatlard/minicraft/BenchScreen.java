@@ -69,6 +69,8 @@ public final class BenchScreen {
 	private static final int GAP = 4;
 	private static final int COLUMNS = 5;
 	private static final int SHOWN_MATERIALS = 3;
+	/** How tall the bench is with room to spare. A lower window has a row less of materials, and it fits the lowest there is, 240. */
+	private static final int ROOMY = 262;
 	/** The width of the buttons that scroll the materials list. */
 	private static final int ARROW = 16;
 	private static final int SHOWN_COST = 6;
@@ -263,7 +265,7 @@ public final class BenchScreen {
 		}
 		Layout layout = new Layout();
 		String preview = Bench.preview(level, plot, project);
-		ScreenBuilder screen = mainScreen(level, plot, project, layout, notices.remove(player.getUUID()), preview);
+		ScreenBuilder screen = mainScreen(level, plot, project, layout, notices.remove(player.getUUID()), preview, PandoricalApi.screens().viewport(player).height());
 		layout.screenId = screen.screenId();
 		BenchSlots slots = new BenchSlots(player, level, bench.immutable(), plot, layout);
 		slots.sent.put("inside", inside(project));
@@ -336,6 +338,14 @@ public final class BenchScreen {
 		int materialsOffset, materialsMax;
 		/** What the screen says the last press came to, if anything. */
 		String notice = "";
+		/** Ticks until it gives its place back to the build. */
+		int noticeLeft;
+		int height;
+
+		/** Whether a part of the Build tab has its place while that tab is up: the notice and the build share one. */
+		boolean shows(String id) {
+			return id.equals("notice") ? !notice.isEmpty() : notice.isEmpty() || !id.startsWith("preview");
+		}
 	}
 
 	/**
@@ -376,12 +386,14 @@ public final class BenchScreen {
 		return hidden;
 	}
 
-	private static ScreenBuilder mainScreen(ServerLevel level, int plot, Ledger.Project project, Layout layout, Notice notice, String preview) {
+	private static ScreenBuilder mainScreen(ServerLevel level, int plot, Ledger.Project project, Layout layout, Notice notice, String preview, int window) {
 		List<Item> materials = project.materials();
+		boolean low = window < ROOMY;
+		int shownMaterials = low ? SHOWN_MATERIALS - 1 : SHOWN_MATERIALS;
 		int top = 30;
 		int rightX = PAD + LEFT + COLUMN_GAP;
 		int rightWidth = WIDTH - PAD - rightX;
-		int optionsTop = top + SHOWN_MATERIALS * ROW + GAP;
+		int optionsTop = top + shownMaterials * ROW + GAP;
 		int facesTop = optionsTop + 14;
 		int textureTop = facesTop + 14;
 		int functionTop = textureTop + 16;
@@ -391,9 +403,9 @@ public final class BenchScreen {
 		int copyCostTop = top + 66;
 		int costRows = (SHOWN_COST + 2) / 2;
 		int noticeTop = insideTop + 20;
-		int rightBottom = notice == null ? noticeTop : noticeTop + NOTICE_HEIGHT;
-		int packTop = Math.max(handleTop + 20, Math.max(rightBottom, copyCostTop + costRows * 10)) + GAP;
+		int packTop = Math.max(handleTop + 20, copyCostTop + costRows * 10) + (low ? 0 : GAP);
 		int height = packTop + 3 * 18 + 4 + 18 + PAD;
+		layout.height = height;
 		List<String> build = layout.build;
 		List<String> copy = layout.copy;
 		ScreenBuilder screen = new ScreenBuilder(MAIN).size(WIDTH, height).title("Miniature bench").container(BenchSlots.SIZE, true);
@@ -418,7 +430,7 @@ public final class BenchScreen {
 				ComponentType.PROP_TEXT, text("minicraft-justfatlard.bench.nothing", "Nothing loaded yet."),
 				ComponentType.PROP_COLOR, GREY), build, "empty", true));
 		} else {
-			boolean scrolls = materials.size() > SHOWN_MATERIALS;
+			boolean scrolls = materials.size() > shownMaterials;
 			// Room on the right for the scroll buttons, when there is anything to scroll.
 			int listWidth = LEFT - (scrolls ? ARROW + GAP : 0);
 			int textWidth = listWidth - 20 - (scrolls ? 8 : 0);
@@ -438,20 +450,20 @@ public final class BenchScreen {
 					.prop(ComponentType.PROP_MAX_LINES, "1").build());
 			}
 			build.add("materials");
-			screen.scrollPanel("materials", PAD, top, listWidth, SHOWN_MATERIALS * ROW, Map.of(
+			screen.scrollPanel("materials", PAD, top, listWidth, shownMaterials * ROW, Map.of(
 				"item_height", String.valueOf(ROW),
-				"visible_items", String.valueOf(SHOWN_MATERIALS),
+				"visible_items", String.valueOf(shownMaterials),
 				"total_items", String.valueOf(materials.size()),
 				"scroll_offset", "0",
 				"show_scrollbar", String.valueOf(scrolls)), rows);
 			if (scrolls) {
-				layout.materialsMax = materials.size() - SHOWN_MATERIALS;
+				layout.materialsMax = materials.size() - shownMaterials;
 				int arrowX = PAD + LEFT - ARROW;
 				screen.button("materials_up", arrowX, top, ARROW, 14, props(Map.of(
 					ComponentType.PROP_LABEL, "^",
 					ComponentType.PROP_TOOLTIP, text("minicraft-justfatlard.bench.materials_up", "Scroll up"),
 					ComponentType.PROP_ENABLED, "false"), build, "materials_up", true));
-				screen.button("materials_down", arrowX, top + SHOWN_MATERIALS * ROW - 14, ARROW, 14, props(Map.of(
+				screen.button("materials_down", arrowX, top + shownMaterials * ROW - 14, ARROW, 14, props(Map.of(
 					ComponentType.PROP_LABEL, "v",
 					ComponentType.PROP_TOOLTIP, text("minicraft-justfatlard.bench.materials_down", "Scroll down")), build, "materials_down", true));
 			}
@@ -517,27 +529,29 @@ public final class BenchScreen {
 
 		if (notice != null) {
 			layout.notice = notice.text();
+			layout.noticeLeft = 100 + 2 * notice.text().length();
 			notice(screen, notice, rightX, noticeTop, rightWidth);
 			build.add("notice");
 		}
 
-		// --- Build, beside the pack and up as far as the column above leaves it: the build as it stands ---
-		int packRight = (WIDTH + 9 * 18) / 2;
-		int previewLeft = packRight + PAD, previewTop = notice == null ? noticeTop : packTop;
-		int previewWidth = WIDTH - PAD - previewLeft, previewHeight = height - PAD - previewTop;
-		screen.panel("preview_back", previewLeft, previewTop, previewWidth, previewHeight, props(Map.of(ComponentType.PROP_BACKGROUND, "#8B8B8B"), build, "preview_back", true));
+		// --- Build, beside the pack: the build as it stands, or for a while what the last press came to.
+		// One place for both, so the screen is no taller for having something to say.
+		int previewLeft = rightX, previewTop = noticeTop, previewWidth = rightWidth, previewHeight = height - PAD - noticeTop;
+		boolean previewing = notice == null;
+		screen.panel("preview_back", previewLeft, previewTop, previewWidth, previewHeight, props(Map.of(ComponentType.PROP_BACKGROUND, "#8B8B8B"), build, "preview_back", previewing));
 		build.add("preview");
 		screen.component(new ComponentBuilder("preview", ComponentType.ITEM_VIEW).bounds(previewLeft, previewTop, previewWidth, previewHeight)
 			.prop(ComponentType.PROP_ITEM_ID, Bench.shows(preview) ? MINIATURE_ID : "")
 			.prop(ComponentType.PROP_ITEM_COMPONENTS, Bench.shows(preview) ? preview : "")
+			.prop(ComponentType.PROP_VISIBLE, String.valueOf(previewing))
 			.prop(ComponentType.PROP_FALLBACK, ComponentType.ITEM_ICON));
-		screen.text("preview_note", previewLeft + 4, previewTop + previewHeight / 2 - 10, props(Map.of(
-			ComponentType.PROP_TEXT, previewNote(preview),
-			ComponentType.PROP_COLOR, DARK,
-			ComponentType.PROP_ALIGN, "center",
-			ComponentType.PROP_WIDTH, String.valueOf(previewWidth - 8),
-			ComponentType.PROP_WRAP_WIDTH, String.valueOf(previewWidth - 8),
-			ComponentType.PROP_MAX_LINES, "3"), build, "preview_note", true));
+		screen.component(new ComponentBuilder("preview_note", ComponentType.TEXT).bounds(previewLeft + 4, previewTop + previewHeight / 2 - 10, previewWidth - 8, 20)
+			.props(props(Map.of(
+				ComponentType.PROP_TEXT, previewNote(preview),
+				ComponentType.PROP_COLOR, DARK,
+				ComponentType.PROP_ALIGN, "center",
+				ComponentType.PROP_WRAP_WIDTH, String.valueOf(previewWidth - 8),
+				ComponentType.PROP_MAX_LINES, "3"), build, "preview_note", previewing)));
 
 		// --- Copy: built hidden, its two grids away from the screen until the tab is shown ---
 		layout.copyY = top;
@@ -569,7 +583,7 @@ public final class BenchScreen {
 				ComponentType.PROP_MAX_LINES, "1"), copy, "cost" + i, false));
 		}
 
-		int packLeft = (WIDTH - 9 * 18) / 2;
+		int packLeft = PAD;
 		screen.inventoryGrid("pack", packLeft, packTop, 3, 9, BenchSlots.SIZE);
 		screen.inventoryGrid("hotbar", packLeft, packTop + 3 * 18 + 4, 1, 9, BenchSlots.SIZE + 27);
 		return screen;
@@ -587,7 +601,7 @@ public final class BenchScreen {
 		Layout layout = open.layout;
 		List<ComponentUpdate> updates = new ArrayList<>();
 		for (String id : layout.build) {
-			ComponentUpdateBuilder update = new ComponentUpdateBuilder(id).prop(ComponentType.PROP_VISIBLE, !copying);
+			ComponentUpdateBuilder update = new ComponentUpdateBuilder(id).prop(ComponentType.PROP_VISIBLE, !copying && layout.shows(id));
 			// The list rereads its offset with any update, so it is sent where it is now.
 			if (id.equals("materials")) update.prop(ComponentType.PROP_SCROLL_OFFSET, String.valueOf(layout.materialsOffset));
 			updates.add(update.build());
@@ -642,6 +656,22 @@ public final class BenchScreen {
 		PandoricalApi.screens().update(open.viewer, open.layout.screenId, List.of(
 			new ComponentUpdateBuilder("preview").prop(ComponentType.PROP_ITEM_ID, shows ? MINIATURE_ID : "").prop(ComponentType.PROP_ITEM_COMPONENTS, shows ? now : "").build(),
 			new ComponentUpdateBuilder("preview_note").prop(ComponentType.PROP_TEXT, previewNote(now)).build()));
+	}
+
+	/** What the last press came to, long enough on the screen to be read, gives its place back to the build. */
+	private static void retireNotice(BenchSlots open, int ticks) {
+		Layout layout = open.layout;
+		if (layout.notice.isEmpty() || (layout.noticeLeft -= ticks) > 0) return;
+		layout.notice = "";
+		if (open.copying) return;
+		PandoricalApi.screens().update(open.viewer, layout.screenId, java.util.stream.Stream.of("notice", "preview_back", "preview", "preview_note")
+			.map(id -> new ComponentUpdateBuilder(id).prop(ComponentType.PROP_VISIBLE, layout.shows(id)).build()).toList());
+	}
+
+	/** How tall the bench screen this player has open is: for tests. */
+	public static int heightShown(ServerPlayer player) {
+		BenchSlots open = viewing.get(player.getUUID());
+		return open == null ? 0 : open.layout.height;
 	}
 
 	/** What the bench this player has open last showed of the build, as {@link Bench#preview} gives it: for tests. */
@@ -735,6 +765,7 @@ public final class BenchScreen {
 				continue;
 			}
 			refreshInside(open);
+			retireNotice(open, 5);
 			refreshPreview(open, server.getTickCount());
 			refresh(open);
 		}

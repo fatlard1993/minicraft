@@ -29,6 +29,9 @@ import net.minecraft.world.level.block.Blocks;
  * names the side.
  */
 public final class FinishSaysWhy implements FabricClientGameTest {
+	/** What a 1080p window holds from top to bottom at GUI scale 4. */
+	private static final int SMALLEST = 270;
+
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		if (!Smoke.full()) return;
@@ -55,6 +58,10 @@ public final class FinishSaysWhy implements FabricClientGameTest {
 			context.waitTicks(10);
 			check(server.computeOnServer(s -> BenchScreen.noticeShown(connection.getServerPlayer())).isEmpty(), "the bench says something before anything was pressed");
 
+			int quiet = server.computeOnServer(s -> BenchScreen.heightShown(connection.getServerPlayer()));
+			int window = context.computeOnClient(client -> client.gui.screen().height);
+			check(quiet > 0 && quiet <= Math.min(window, SMALLEST), "the bench screen is " + quiet + " tall, in a window of " + window + "; a full HD one at its largest scale holds " + SMALLEST);
+
 			AbstractButton finish = context.computeOnClient(client -> {
 				if (client.gui.screen() == null) throw new AssertionError("no screen is open");
 				return client.gui.screen().children().stream()
@@ -68,6 +75,12 @@ public final class FinishSaysWhy implements FabricClientGameTest {
 			String said = server.computeOnServer(s -> BenchScreen.noticeShown(connection.getServerPlayer()));
 			check(said.contains("chip") && said.contains("(U)") && said.contains("Copper Sword"), "the reopened screen says \"" + said + "\", not why the sword would not finish");
 			check(context.computeOnClient(client -> client.gui.screen() != null), "the bench screen did not reopen");
+			int saying = server.computeOnServer(s -> BenchScreen.heightShown(connection.getServerPlayer()));
+			check(saying == quiet, "the bench screen grew from " + quiet + " to " + saying + " tall to say something");
+			context.takeScreenshot("bench-says-why");
+			context.waitTicks(100 + 2 * said.length() + 10);
+			check(server.computeOnServer(s -> BenchScreen.noticeShown(connection.getServerPlayer())).isEmpty(), "what the bench said never gives its place back to the build");
+			context.takeScreenshot("bench-said-why");
 			context.setScreen(() -> null);
 			context.waitTicks(5);
 		}
