@@ -20,6 +20,13 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.sheep.Sheep;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.ButtonBlock;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.FenceGateBlock;
+import net.minecraft.world.level.block.LeverBlock;
+import net.minecraft.world.level.block.TrapDoorBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 import java.util.ArrayList;
@@ -27,7 +34,8 @@ import java.util.List;
 
 /**
  * What a dreamer may do: look, wander, dig, and take its miniatures. What they dig leaves nothing;
- * they open nothing, place nothing and strike nothing. Somebody there without a dream (brought by
+ * doors, trapdoors and gates open for them, and buttons and levers work; they open no chest, place
+ * nothing and strike nothing. Somebody there without a dream (brought by
  * another mod, with their own things) breaks nothing. Operators in creative or spectator are not held to any of it. The
  * structures' own traps still go off: they are the dream's, not the dreamer's doing.
  *
@@ -52,8 +60,12 @@ final class Keeping {
 		AttackBlockCallback.EVENT.register((player, level, hand, pos, direction) ->
 			// Only the server knows who is dreaming, so in singleplayer the client's own asking is let by.
 			!level.isClientSide() && held(player, level) && !dreamer(player) ? InteractionResult.FAIL : InteractionResult.PASS);
-		UseBlockCallback.EVENT.register((player, level, hand, hit) ->
-			held(player, level) ? InteractionResult.FAIL : InteractionResult.PASS);
+		UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
+			if (!held(player, level)) return InteractionResult.PASS;
+			// Worked here rather than let by: what the door does not take would go on to place what is held.
+			BlockState state = level.getBlockState(hit.getBlockPos());
+			return opens(state.getBlock()) && state.useWithoutItem(level, player, hit).consumesAction() ? InteractionResult.SUCCESS : InteractionResult.FAIL;
+		});
 		UseEntityCallback.EVENT.register((player, level, hand, entity, hit) ->
 			held(player, level) ? InteractionResult.FAIL : InteractionResult.PASS);
 		AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) ->
@@ -70,6 +82,12 @@ final class Keeping {
 	/** In the dream and held to its rules: anyone but an operator in creative or spectator. */
 	private static boolean held(Player player, Level level) {
 		return Dreaming.isDream(level) && !player.isCreative() && !player.isSpectator();
+	}
+
+	/** What a wanderer opens on their way through, or works to open it. */
+	private static boolean opens(Block block) {
+		return block instanceof DoorBlock || block instanceof TrapDoorBlock || block instanceof FenceGateBlock
+			|| block instanceof ButtonBlock || block instanceof LeverBlock;
 	}
 
 	private static boolean dreamer(Player player) {

@@ -57,6 +57,7 @@ public final class Dreaming {
 	public static void register() {
 		DreamVisit.init();
 		Fading.init();
+		Telling.register();
 		SettingsApi.Group group = PandoricalApi.settings().serverGroup(Main.MOD_ID, "Minicraft");
 		rarity = group.number("dreamMiniatureRarity", "Loose miniatures in the dream: one chunk in", 4, 200, 1, DEFAULT_RARITY)
 			.describe("Higher is rarer. Holds for land dreamt after the change; land already dreamt keeps what it has");
@@ -99,6 +100,7 @@ public final class Dreaming {
 				@Override
 				public void tick(ServerPlayer player) {
 					Fading.tick(player);
+					if (dreaming(player)) Telling.tick(player);
 				}
 
 				@Override
