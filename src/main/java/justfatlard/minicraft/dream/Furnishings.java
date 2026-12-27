@@ -28,8 +28,8 @@ final class Furnishings {
 		Wood wood = Wood.matched(random);
 		for (int x : new int[] {2, 5}) for (int z : new int[] {2, 5}) for (int y = 0; y <= 1; y++) cells.set(x, y, z, wood.post());
 		for (int z = 2; z <= 5; z++) for (int x = 2; x <= 5; x++) cells.set(x, 2, z, wood.planks());
-		for (int y = 3; y <= 6; y++) for (int x = 2; x <= 5; x++) if (y != 5 || x == 2 || x == 5) cells.set(x, y, 5, wood.planks());
-		if (random.nextBoolean()) cells.set(3, 3, 3, Blocks.SNOW_BLOCK.defaultBlockState());
+		for (int y = 3; y <= 6; y++) for (int x = 2; x <= 5; x++) if (y != 5 || x == 2 || x == 5) cells.set(x, y, 2, wood.planks());
+		if (random.nextBoolean()) cells.set(3, 3, 4, Blocks.SNOW_BLOCK.defaultBlockState());
 	}
 
 	private static void table(Cells cells, Random random) {

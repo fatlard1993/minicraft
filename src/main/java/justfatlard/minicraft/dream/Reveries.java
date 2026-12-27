@@ -353,7 +353,7 @@ public final class Reveries {
 		BlockState[] sky = skies[random.nextInt(skies.length)];
 		BlockState land = state(random, new Block[] {Blocks.MOSS_BLOCK, Blocks.GRASS_BLOCK, Blocks.SAND, Blocks.DEEPSLATE, Blocks.SNOW_BLOCK, Blocks.DARK_PRISMARINE});
 		BlockState light = state(random, new Block[] {Blocks.GLOWSTONE, Blocks.SEA_LANTERN, Blocks.SHROOMLIGHT, Blocks.GOLD_BLOCK});
-		int back = 5, middle = 4, front = 3;
+		int back = 2, middle = 3, front = 4;
 		for (int y = 0; y <= 1; y++) {
 			cells.set(1, y, back, frame);
 			cells.set(6, y, back, frame);
@@ -368,7 +368,7 @@ public final class Reveries {
 		}
 		for (int y = 3; y <= 6; y++) for (int x = 1; x <= 6; x++) cells.set(x, y, back, y >= 5 ? sky[0] : sky[1]);
 		// A back, so the sky layer does not show through from behind.
-		for (int y = 3; y <= 6; y++) for (int x = 1; x <= 6; x++) cells.set(x, y, back + 1, frame);
+		for (int y = 3; y <= 6; y++) for (int x = 1; x <= 6; x++) cells.set(x, y, back - 1, frame);
 		int sunX = 1 + random.nextInt(6);
 		cells.set(sunX, 5 + random.nextInt(2), middle, light);
 		double phase = random.nextDouble() * Math.PI * 2, wave = 0.6 + random.nextDouble() * 0.9;
