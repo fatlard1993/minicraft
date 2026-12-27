@@ -50,44 +50,17 @@ final class Templates {
 	/** Fewer filled cells than this is a scrap, not a piece. */
 	private static final int MIN_FILLED_CELLS = 12;
 	/**
-	 * Only families whose pieces are whole things: a house, a tent, a fossil, a portal's ruin. The
-	 * rest (a mansion's corner, a bastion's stage, a street) are fragments of something larger and
-	 * read as rubble once cut out.
+	 * Only pieces that are whole things and look like them: a house, a tent, a spine, a portal's ruin.
+	 * The rest (a mansion's corner, a bastion's stage, a street, a trail ruin's room) are fragments of
+	 * something larger, or too slight (an animal pen, a flower box, an outpost's logs, most campsites
+	 * and small sunken ruins), and read as rubble once cut out.
 	 */
 	private static final java.util.regex.Pattern WHOLE = java.util.regex.Pattern.compile(
-		"structure/(village/[^/]+/(houses|town_centers|decor)/|igloo/top|fossil/|nether_fossils/|desert_well|"
-			+ "pillager_outpost/feature_|ruined_portal/|abandoned_camp/|trail_ruins/buildings/|underwater_ruin/|dream/).*");
-	/** Pieces that look like nothing much once small. */
-	private static final Set<String> CUT = Set.of(
-		"abandoned_camp/camp/default/campsite_default_barrel_9",
-		"abandoned_camp/camp/default/campsite_default_chest_15",
-		"abandoned_camp/camp/old_growth_spruce_taiga/campsite_old_growth_spruce_taiga_1",
-		"abandoned_camp/camp/snowy_taiga/campsite_snowy_taiga_4",
-		"fossil/skull_3_coal",
-		"fossil/skull_4",
-		"fossil/spine_4_coal",
-		"nether_fossils/fossil_13",
-		"nether_fossils/fossil_7",
-		"nether_fossils/fossil_9",
-		"pillager_outpost/feature_cage1",
-		"pillager_outpost/feature_cage2",
-		"pillager_outpost/feature_logs",
-		"pillager_outpost/feature_tent1",
-		"pillager_outpost/feature_tent2",
-		"trail_ruins/buildings/group_full_2",
-		"trail_ruins/buildings/group_full_5",
-		"trail_ruins/buildings/group_lower_2",
-		"trail_ruins/buildings/group_upper_4",
-		"trail_ruins/buildings/one_room_4",
-		"underwater_ruin/brick_8",
-		"underwater_ruin/mossy_5",
-		"underwater_ruin/warm_6",
-		"village/plains/houses/plains_accessory_1",
-		"village/plains/houses/plains_animal_pen_1",
-		"village/savanna/houses/savanna_animal_pen_2",
-		"village/snowy/houses/snowy_animal_pen_2");
+		"structure/(village/[^/]+/(houses/(?!.*(_accessory_|_animal_pen_))|town_centers/|decor/)|igloo/top|fossil/spine_\\d+\\.|"
+			+ "nether_fossils/fossil_(11|14)\\.|desert_well|ruined_portal/|abandoned_camp/(tent/|camp/(pale_garden/campsite_pale_garden_3|swamp/campsite_swamp_2)\\.)|"
+			+ "underwater_ruin/(big_|brick_6\\.)|dream/).*");
 	/** Words in template names that say how they are used, not what they are. */
-	private static final Set<String> PLUMBING = Set.of("default", "special", "top", "feature", "nbt", "group");
+	private static final Set<String> PLUMBING = Set.of("default", "special", "top", "nbt", "group");
 	private static final Set<Block> STEERING = Set.of(Blocks.JIGSAW, Blocks.STRUCTURE_VOID, Blocks.STRUCTURE_BLOCK, Blocks.AIR);
 
 	/** A template's blocks, as read: each block's state and place. */
@@ -147,8 +120,7 @@ final class Templates {
 		if (families == null) {
 			Map<String, List<Identifier>> by = new java.util.TreeMap<>();
 			for (Identifier id : server.getResourceManager().listResources("structure",
-					id -> id.getPath().endsWith(".nbt") && WHOLE.matcher(id.getPath()).matches()
-						&& !CUT.contains(id.getPath().replaceAll("^structure/|\\.nbt$", ""))).keySet()) {
+					id -> id.getPath().endsWith(".nbt") && WHOLE.matcher(id.getPath()).matches()).keySet()) {
 				by.computeIfAbsent(family(id), f -> new ArrayList<>()).add(id);
 			}
 			by.values().forEach(list -> list.sort(null));
@@ -163,15 +135,15 @@ final class Templates {
 	 */
 	private static String family(Identifier name) {
 		String[] parts = name.getPath().split("/");
+		// Two campsites are not a family of their own: they go with the tents.
+		if (parts[1].equals("abandoned_camp")) return "abandoned_camp/tent";
 		String family = parts.length > 3 ? parts[1] + "/" + parts[2] : parts[1];
 		return parts[1].equals("dream") ? name.getNamespace() + ":" + family : family;
 	}
 
 	/** What a family's pieces are, where their own names leave it out. */
 	private static final Map<String, String> NOUNS = Map.of("underwater_ruin", "Ruin", "fossil", "Fossil", "nether_fossils", "Fossil",
-		"ruined_portal", "Ruined Portal", "trail_ruins", "Ruin", "igloo", "Igloo", "desert_well", "Well");
-	/** Families whose pieces are parts of something, named for it first. */
-	private static final Map<String, String> OF = Map.of("pillager_outpost", "Outpost");
+		"ruined_portal", "Ruined Portal", "igloo", "Igloo", "desert_well", "Well");
 	/** Names that lead with the thing: "tent" reads after what is left, as in "Barrel Campsite". */
 	private static final Set<String> LEADING = Set.of("tent", "campsite");
 
@@ -197,7 +169,6 @@ final class Templates {
 			for (String word : noun.split(" ")) words.remove(word);
 			words.add(noun);
 		}
-		if (OF.containsKey(family)) words.addFirst(OF.get(family));
 		return words.isEmpty() ? "Piece" : String.join(" ", words);
 	}
 
