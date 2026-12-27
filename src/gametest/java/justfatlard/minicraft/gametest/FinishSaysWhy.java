@@ -3,6 +3,7 @@ package justfatlard.minicraft.gametest;
 import com.mojang.blaze3d.platform.InputConstants;
 import justfatlard.minicraft.BenchBlockEntity;
 import justfatlard.minicraft.BenchScreen;
+import justfatlard.minicraft.ConstructScreen;
 import justfatlard.minicraft.Ledger;
 import justfatlard.minicraft.Main;
 import justfatlard.minicraft.Workshop;
@@ -35,6 +36,11 @@ public final class FinishSaysWhy implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		if (!Smoke.full()) return;
+		for (int window : new int[] {240, SMALLEST, 360, 1080}) for (int lines = 0; lines <= 40; lines++) {
+			int listed = ConstructScreen.listed(lines, window), height = ConstructScreen.height(lines, listed);
+			check(height <= window, "building a miniature of " + lines + " materials full size takes a screen " + height + " tall, in a window of " + window);
+			check(listed == lines || listed >= 1 && listed < lines, "of " + lines + " materials " + listed + " are listed");
+		}
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			TestServerContext server = world.getServer();
 			TestServerConnection connection = world.getConnection();

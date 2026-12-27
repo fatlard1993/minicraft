@@ -40,7 +40,9 @@ public final class ConstructScreen {
 	private static final int PAD = 8;
 	private static final int WIDTH = 280;
 	private static final int GAP = 4;
+	/** The most materials listed, and what the screen is besides its list. */
 	private static final int SHOWN = 8;
+	private static final int BESIDES = 48 + 6 + 24 + 2 * (16 + 4) + 4 + 32 + 20 + 8;
 	private static final int ROW = 18;
 
 	private static final String DARK = "#404040";
@@ -49,7 +51,7 @@ public final class ConstructScreen {
 	private static final String GREEN = "#2E7D32";
 
 	/** What one player has open: the miniature, the screen, and what was last sent of each line. */
-	private record Open(ServerLevel level, BlockPos at, String screenId, int lines, Map<String, String> sent) {}
+	private record Open(ServerLevel level, BlockPos at, String screenId, int lines, Map<String, String> sent, int shown) {}
 
 	private static final Map<UUID, Open> open = new HashMap<>();
 
@@ -127,6 +129,17 @@ public final class ConstructScreen {
 		if (shown != null) PandoricalApi.screens().close(player, shown.screenId());
 	}
 
+	/** How many of a build's materials a window this tall has room to list, leaving a row to say how many more there are. */
+	public static int listed(int lines, int window) {
+		int rows = Math.clamp((window - BESIDES) / ROW, 2, SHOWN + 1);
+		return lines <= Math.min(rows, SHOWN) ? lines : rows - 1;
+	}
+
+	/** How tall the screen is, listing this many of so many. */
+	public static int height(int lines, int listed) {
+		return BESIDES + Math.max(1, listed + (lines > listed ? 1 : 0)) * ROW;
+	}
+
 	public static void open(ServerPlayer player, ServerLevel level, BlockPos at) {
 		if (!(level.getBlockEntity(at) instanceof MiniatureBlockEntity miniature) || miniature.looks().isEmpty()) return;
 		if (!PandoricalApi.hasCapability(player, "screens")) {
@@ -136,13 +149,14 @@ public final class ConstructScreen {
 		}
 		Constructing.Survey survey = Constructing.survey(player, level, at);
 		int lines = survey.lines().size();
-		int rows = Math.max(1, Math.min(lines, SHOWN) + (lines > SHOWN ? 1 : 0));
+		int listed = listed(lines, PandoricalApi.screens().viewport(player).height());
+		int rows = Math.max(1, listed + (lines > listed ? 1 : 0));
 		int listTop = 48;
 		int transformTop = listTop + rows * ROW + 6;
 		int turnTop = transformTop + 24;
 		int statusTop = turnTop + 2 * (16 + GAP) + 4;
 		int buttonsTop = statusTop + 32;
-		int height = buttonsTop + 20 + PAD;
+		int height = height(lines, listed);
 
 		String title = miniature.name() != null ? miniature.name().getString()
 			: text("minicraft-justfatlard.construct.title", "Miniature");
@@ -161,13 +175,13 @@ public final class ConstructScreen {
 				ComponentType.PROP_TEXT, text("minicraft-justfatlard.construct.costs_nothing", "Costs nothing: nothing in it counts as material."),
 				ComponentType.PROP_COLOR, GREY));
 		}
-		for (int i = 0; i < Math.min(lines, SHOWN); i++) {
+		for (int i = 0; i < listed; i++) {
 			Constructing.Line line = survey.lines().get(i);
 			screen.itemIcon("icon" + i, PAD, listTop + i * ROW, BuiltInRegistries.ITEM.getKey(line.item()).toString(), 1);
 			screen.text("line" + i, PAD + 20, listTop + i * ROW + 4, Map.of(ComponentType.PROP_TEXT, "", ComponentType.PROP_COLOR, DARK));
 		}
-		if (lines > SHOWN) {
-			screen.text("more", PAD, listTop + SHOWN * ROW + 4, Map.of(ComponentType.PROP_TEXT, "", ComponentType.PROP_COLOR, DARK));
+		if (lines > listed) {
+			screen.text("more", PAD, listTop + listed * ROW + 4, Map.of(ComponentType.PROP_TEXT, "", ComponentType.PROP_COLOR, DARK));
 		}
 		screen.text("transform", PAD, transformTop, Map.of(ComponentType.PROP_TEXT, "", ComponentType.PROP_COLOR, DARK));
 		screen.text("unflipped", PAD, transformTop + 11, Map.of(ComponentType.PROP_TEXT, "", ComponentType.PROP_COLOR, GREY));
@@ -194,7 +208,7 @@ public final class ConstructScreen {
 		Map<String, String> sent = new HashMap<>();
 		sent.put("construct", String.valueOf(survey.ready()));
 		sent.put("preview", previewLabel(player, at));
-		Open shown = new Open(level, at.immutable(), screen.screenId(), lines, sent);
+		Open shown = new Open(level, at.immutable(), screen.screenId(), lines, sent, listed);
 		open.put(player.getUUID(), shown);
 		PandoricalApi.screens().open(player, screen.build());
 		refresh(player, shown, survey);
@@ -235,17 +249,17 @@ public final class ConstructScreen {
 	private static void refresh(ServerPlayer player, Open shown, Constructing.Survey survey) {
 		Map<String, String[]> texts = new LinkedHashMap<>();
 		List<Constructing.Line> lines = survey.lines();
-		for (int i = 0; i < Math.min(lines.size(), Math.min(shown.lines(), SHOWN)); i++) {
+		for (int i = 0; i < Math.min(lines.size(), shown.shown()); i++) {
 			Constructing.Line line = lines.get(i);
 			String name = new ItemStack(line.item()).getHoverName().getString();
 			texts.put("line" + i, new String[] {
 				text("minicraft-justfatlard.construct.line", "%s: %s needed, %s carried", name, line.cost(), line.held()),
 				survey.free() || line.enough() ? DARK : RED});
 		}
-		if (shown.lines() > SHOWN && lines.size() > SHOWN) {
-			long short_ = lines.subList(SHOWN, lines.size()).stream().filter(line -> !line.enough()).count();
+		if (shown.lines() > shown.shown() && lines.size() > shown.shown()) {
+			long short_ = lines.subList(shown.shown(), lines.size()).stream().filter(line -> !line.enough()).count();
 			texts.put("more", new String[] {
-				text("minicraft-justfatlard.construct.more", "and %s more, %s of them short", lines.size() - SHOWN, short_),
+				text("minicraft-justfatlard.construct.more", "and %s more, %s of them short", lines.size() - shown.shown(), short_),
 				short_ > 0 && !survey.free() ? RED : DARK});
 		}
 		// What was asked for here, not which way it was placed: reset, it is as built.
