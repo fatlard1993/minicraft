@@ -69,11 +69,17 @@ public final class BenchShowsTheBuild implements FabricClientGameTest {
 			session.onServer(server -> {
 				check(shown(session.player()).at(7, 7, 7).is(Blocks.DIAMOND_BLOCK), "a block added with the screen open is not shown on it");
 				set(Workshop.level(server), plot[0], 7, 6, 7, Blocks.GOLD_BLOCK);
+				check(!BenchScreen.givesLight(BenchScreen.previewShown(session.player()), server.registryAccess()), "a build with no light in it is said to give some");
+				set(Workshop.level(server), plot[0], 7, 5, 7, Blocks.GLOWSTONE);
 				Ledger.get(server).depart(plot[0], builder);
 			});
 			session.waitTicks(10);
 			session.onServer(server -> {
 				check(shown(session.player()).at(7, 6, 7).is(Blocks.GOLD_BLOCK), "the last block added before the builder left is not shown");
+				check(BenchScreen.givesLight(BenchScreen.previewShown(session.player()), server.registryAccess()), "a build with a light in it does not say so");
+			});
+			context.takeScreenshot("bench-says-it-gives-light");
+			session.onServer(server -> {
 				session.player().closeContainer();
 			});
 			System.out.println("[minicraft test] PASSED BenchShowsTheBuild");

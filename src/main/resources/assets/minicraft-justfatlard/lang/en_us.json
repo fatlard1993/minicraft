@@ -36,6 +36,7 @@
   "minicraft-justfatlard.dream.bar_minutes": "You are dreaming, %s minutes left: type /wake to wake",
   "minicraft-justfatlard.dream.kept_one": "A miniature came back with you.",
   "minicraft-justfatlard.dream.kept": "%s miniatures came back with you.",
+  "minicraft-justfatlard.bench.gives_light": "Gives off light",
   "minicraft-justfatlard.dream.pedestal": "Set a head on top",
   "minicraft-justfatlard.realm.workshop": "the workshop",
   "minicraft-justfatlard.refuse_teleport": "%s is building in the workshop. Leaving is its own step: Back to the bench, on the bench beside the box",

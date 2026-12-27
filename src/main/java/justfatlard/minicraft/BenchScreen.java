@@ -552,6 +552,12 @@ public final class BenchScreen {
 				ComponentType.PROP_ALIGN, "center",
 				ComponentType.PROP_WRAP_WIDTH, String.valueOf(previewWidth - 8),
 				ComponentType.PROP_MAX_LINES, "3"), build, "preview_note", previewing)));
+		screen.component(new ComponentBuilder("preview_light", ComponentType.TEXT).bounds(previewLeft + 4, previewTop + previewHeight - 11, previewWidth - 8, 9)
+			.props(props(Map.of(
+				ComponentType.PROP_TEXT, previewLight(preview, level.registryAccess()),
+				ComponentType.PROP_COLOR, "#FFFF55",
+				ComponentType.PROP_SHADOW, "true",
+				ComponentType.PROP_ALIGN, "center"), build, "preview_light", previewing)));
 
 		// --- Copy: built hidden, its two grids away from the screen until the tab is shown ---
 		layout.copyY = top;
@@ -642,6 +648,20 @@ public final class BenchScreen {
 		return preview.equals(Bench.NOTHING_BUILT) ? text("minicraft-justfatlard.bench.preview_empty", "Nothing built yet") : text("minicraft-justfatlard.bench.preview_too_many", "Too much in it to show here");
 	}
 
+	/** Only a build that gives light is shown with a block state. */
+	public static boolean givesLight(String preview, net.minecraft.core.HolderLookup.Provider registries) {
+		if (!Bench.shows(preview)) return false;
+		return justfatlard.pandorical.api.ItemIcons.read(preview, registries).map(build -> {
+			ItemStack stack = new ItemStack(Main.MINIATURE_ITEM);
+			stack.applyComponents(build);
+			return stack.has(net.minecraft.core.component.DataComponents.BLOCK_STATE);
+		}).orElse(false);
+	}
+
+	private static String previewLight(String preview, net.minecraft.core.HolderLookup.Provider registries) {
+		return givesLight(preview, registries) ? text("minicraft-justfatlard.bench.gives_light", "Gives off light") : "";
+	}
+
 	/** The build as it stands, looked at once a second while anybody is in the box, and once more after the last steps out; sent only when it changed. */
 	private static void refreshPreview(BenchSlots open, int tick) {
 		Ledger.Project project = open.project();
@@ -655,7 +675,8 @@ public final class BenchScreen {
 		boolean shows = Bench.shows(now);
 		PandoricalApi.screens().update(open.viewer, open.layout.screenId, List.of(
 			new ComponentUpdateBuilder("preview").prop(ComponentType.PROP_ITEM_ID, shows ? MINIATURE_ID : "").prop(ComponentType.PROP_ITEM_COMPONENTS, shows ? now : "").build(),
-			new ComponentUpdateBuilder("preview_note").prop(ComponentType.PROP_TEXT, previewNote(now)).build()));
+			new ComponentUpdateBuilder("preview_note").prop(ComponentType.PROP_TEXT, previewNote(now)).build(),
+			new ComponentUpdateBuilder("preview_light").prop(ComponentType.PROP_TEXT, previewLight(now, open.level.registryAccess())).build()));
 	}
 
 	/** What the last press came to, long enough on the screen to be read, gives its place back to the build. */
@@ -664,7 +685,7 @@ public final class BenchScreen {
 		if (layout.notice.isEmpty() || (layout.noticeLeft -= ticks) > 0) return;
 		layout.notice = "";
 		if (open.copying) return;
-		PandoricalApi.screens().update(open.viewer, layout.screenId, java.util.stream.Stream.of("notice", "preview_back", "preview", "preview_note")
+		PandoricalApi.screens().update(open.viewer, layout.screenId, java.util.stream.Stream.of("notice", "preview_back", "preview", "preview_note", "preview_light")
 			.map(id -> new ComponentUpdateBuilder(id).prop(ComponentType.PROP_VISIBLE, layout.shows(id)).build()).toList());
 	}
 

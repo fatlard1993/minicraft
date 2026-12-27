@@ -43,6 +43,7 @@ public final class MinicraftTips {
 		List<String> parts = new ArrayList<>();
 		if (miniature.name() != null) parts.add("\"" + miniature.name().getString() + "\"");
 		parts.add("Cut " + looks.off().n() + " to a side" + (looks.isSlab() ? ", a slab" : "") + looks.maker().map(name -> ", by " + name).orElse(""));
+		looks.lightNote().ifPresent(parts::add);
 		if (looks.respondsToRedstone()) parts.add("responds to redstone");
 		looks.function().ifPresent(item -> parts.add(justfatlard.minicraft.Functions.isSeat(item) ? "a seat" : (looks.worn() ? "worn as " : looks.wielded() ? "held as " : "works as ") + item.getDefaultInstance().getHoverName().getString().toLowerCase(java.util.Locale.ROOT)));
 		if (looks.hasHandle()) parts.add("right-click to work its handle");

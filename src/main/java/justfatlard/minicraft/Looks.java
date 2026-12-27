@@ -193,6 +193,13 @@ public record Looks(Miniature off, Optional<Miniature> powered, Optional<Miniatu
 		return stack;
 	}
 
+	/** What a card says of its light, if it gives any; its item says so by itself, where Pandorical shows it. */
+	public Optional<String> lightNote() {
+		if (off.light() > 0) return Optional.of("gives off light");
+		return java.util.stream.Stream.of(powered, handled, handledPowered).flatMap(Optional::stream).anyMatch(look -> look.light() > 0)
+			? Optional.of("gives off light when worked") : Optional.empty();
+	}
+
 	/**
 	 * The light it gives as built, put on the item as the block state it would be placed in, for
 	 * one that gives any: that is where a carried item's light is read from (Pandorical's dynamic
