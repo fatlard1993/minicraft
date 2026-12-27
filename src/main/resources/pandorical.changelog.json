@@ -5,6 +5,14 @@
 	],
 	"group": "Building",
 	"versions": {
+		"0.5.8": [
+			"A dreamt chair or painting faces you as the rest do, instead of showing its back.",
+			"Dreams and structures no longer hold 41 miniatures nobody wanted: towers, statues, a candelabra, a rowboat, some fossils, pens and camps.",
+			"The game's other scraps like those cut are no longer dreamt either: every outpost and trail ruin part, animal pen, flower box and skull.",
+			"The Miniature Bench's screen shows the build in its box, turning, without stepping in: drag it to look it over from any side.",
+			"The Miniature Bench's screen stays the same size when it has something to say, instead of growing off the bottom of the window, and fits even the smallest window.",
+			"Building a miniature full size fits the window whatever it is made of: it lists as many materials as there is room for, and says how many more."
+		],
 		"0.5.7": [
 			"A dream says it is one for as long as it lasts, and doors open in it."
 		],
