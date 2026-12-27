@@ -64,12 +64,10 @@ public final class Reveries {
 
 	enum Kind {
 		COTTAGE(Reveries::cottage, "Cottage", "Cabin", "Hut"),
-		TOWER(Reveries::tower, "Tower", "Spire", "Lookout"),
 		TREE((cells, random) -> tree(cells, random, 3, 3, 0), "Tree", "Grove", "Bough"),
 		MUSHROOM(Reveries::mushroom, "Toadstool", "Mushroom House"),
 		ISLET(Reveries::islet, "Islet", "Isle", "Garden"),
 		ARCH(Reveries::arch, "Arch", "Gate", "Ruin"),
-		STATUE(Reveries::statue, "Statue", "Figure", "Idol"),
 		CANVAS(Reveries::canvas, "Canvas", "Landscape", "View"),
 		HOARD(Hoards::build, "Hoard", "Treasure", "Spoils", "Fortune"),
 		// Always a whole block's cut, so a head set on top sits on the block's top.
@@ -123,6 +121,11 @@ public final class Reveries {
 			else for (Piece piece : kind.pieces) names.add(piece.name());
 		}
 		return names;
+	}
+
+	/** The game's own structure pieces, and other mods', that a dream may draw from. */
+	public static List<net.minecraft.resources.Identifier> gamePieces(MinecraftServer server) {
+		return Templates.all(server);
 	}
 
 	/** A new one for the dream: now and then one of the game's own structure pieces, otherwise one made here. */
@@ -224,23 +227,6 @@ public final class Reveries {
 		cells.set(3, 3, 3, state(random, LIGHTS));
 	}
 
-	private static void tower(Cells cells, Random random) {
-		BlockState wall = state(random, WALLS), floor = state(random, FLOORS);
-		double centre = 3.5;
-		for (int z = 0; z < DESIGN; z++) {
-			for (int x = 0; x < DESIGN; x++) {
-				double r = Math.hypot(x - centre, z - centre);
-				if (r <= 3.0) cells.set(x, 0, z, floor);
-				if (r < 2.3 || r > 3.2) continue;
-				for (int y = 1; y <= 5; y++) cells.set(x, y, z, random.nextInt(9) == 0 && y >= 2 ? Blocks.GLASS.defaultBlockState() : wall);
-				if ((x + z) % 2 == 0) cells.set(x, 6, z, wall);
-			}
-		}
-		cells.clear(3, 1, 7);
-		cells.clear(3, 2, 7);
-		cells.set(3, 6, 3, state(random, LIGHTS));
-	}
-
 	private static void tree(Cells cells, Random random, int x0, int z0, int y0) {
 		BlockState log = state(random, LOGS);
 		BlockState leaves = leafy(pick(random, LEAVES));
@@ -308,37 +294,6 @@ public final class Reveries {
 		for (int i = 0; i < 6; i++) cells.clear(random.nextBoolean() ? 1 : 6, 2 + random.nextInt(5), 3 + random.nextInt(2));
 		cells.set(3 + random.nextInt(2), 1, 2, state(random, FLOWERS));
 		cells.set(3, 5, 3, Blocks.LANTERN.defaultBlockState().setValue(net.minecraft.world.level.block.LanternBlock.HANGING, true));
-	}
-
-	/** A figure of the dream on a pedestal: the sleeper in a nightcap, or a hollow. */
-	private static void statue(Cells cells, Random random) {
-		BlockState plinth = state(random, new Block[] {Blocks.POLISHED_ANDESITE, Blocks.QUARTZ_BLOCK, Blocks.POLISHED_DEEPSLATE, Blocks.SMOOTH_STONE});
-		for (int z = 2; z <= 5; z++) for (int x = 2; x <= 5; x++) cells.set(x, 0, z, plinth);
-		if (random.nextBoolean()) {
-			BlockState cloak = state(random, new Block[] {Blocks.LAPIS_BLOCK, Blocks.PURPUR_BLOCK, Blocks.PRISMARINE_BRICKS, Blocks.AMETHYST_BLOCK});
-			BlockState face = Blocks.SMOOTH_SANDSTONE.defaultBlockState();
-			cells.set(3, 1, 3, cloak);
-			cells.set(4, 1, 3, cloak);
-			for (int y = 2; y <= 3; y++) for (int z = 3; z <= 4; z++) for (int x = 3; x <= 4; x++) cells.set(x, y, z, cloak);
-			for (int z = 3; z <= 4; z++) for (int x = 3; x <= 4; x++) cells.set(x, 4, z, face);
-			for (int x = 3; x <= 4; x++) cells.set(x, 5, 4, cloak);
-			cells.set(4, 5, 3, cloak);
-			cells.set(4, 6, 4, cloak);
-			cells.set(5, 6, 4, Blocks.GLOWSTONE.defaultBlockState());
-		} else {
-			BlockState shadow = state(random, new Block[] {Blocks.BLACKSTONE, Blocks.OBSIDIAN, Blocks.POLISHED_BLACKSTONE});
-			for (int y = 1; y <= 5; y++) {
-				for (int z = 2; z <= 5; z++) {
-					for (int x = 2; x <= 5; x++) {
-						if (Math.hypot(Math.hypot(x - 3.5, z - 3.5), (y - 3.2) * 0.7) <= 2.1) cells.set(x, y, z, shadow);
-					}
-				}
-			}
-			for (int i = 0; i < 3; i++) cells.clear(2 + random.nextInt(4), 1, 2 + random.nextInt(4));
-			BlockState eye = Blocks.REDSTONE_BLOCK.defaultBlockState();
-			cells.set(3, 4, 5, eye);
-			cells.set(4, 4, 5, eye);
-		}
 	}
 
 	/** A framed scene on an easel, its sky at the back, its land in front of that, and something nearer still. */

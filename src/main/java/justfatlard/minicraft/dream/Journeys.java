@@ -13,7 +13,7 @@ final class Journeys {
 	private Journeys() {}
 
 	static final Piece[] PIECES = {new Piece("Airship", Journeys::airship), new Piece("Balloon", Journeys::balloon),
-		new Piece("Rowboat", Journeys::rowboat), new Piece("Minecart", Journeys::minecart), new Piece("Windmill", Journeys::windmill)};
+		new Piece("Minecart", Journeys::minecart), new Piece("Windmill", Journeys::windmill)};
 	private static final Block[] CLOTH = {Blocks.SNOW_BLOCK, Blocks.MUSHROOM_STEM, Blocks.PURPUR_BLOCK, Blocks.HONEYCOMB_BLOCK, Blocks.PRISMARINE};
 
 
@@ -44,24 +44,6 @@ final class Journeys {
 		cells.set(4, 2, 4, b(Blocks.IRON_CHAIN));
 		cells.set(4, 2, 3, b(Blocks.IRON_CHAIN));
 		cells.set(3, 2, 4, b(Blocks.IRON_CHAIN));
-	}
-
-	private static void rowboat(Cells cells, Random random) {
-		BlockState wood = state(random, WOODS), post = b(pick(random, POSTS));
-		cells.box(2, 0, 1, 5, 0, 6, wood);
-		cells.box(3, 0, 0, 4, 1, 0, wood);
-		cells.box(3, 0, 7, 4, 1, 7, wood);
-		for (int z = 1; z <= 6; z++) {
-			cells.set(2, 1, z, wood);
-			cells.set(5, 1, z, wood);
-		}
-		cells.box(3, 1, 3, 4, 1, 3, wood);
-		cells.set(1, 1, 3, post);
-		cells.set(0, 0, 3, post);
-		cells.set(6, 1, 3, post);
-		cells.set(7, 0, 3, post);
-		cells.set(3, 2, 7, post);
-		cells.set(3, 3, 7, b(Blocks.LANTERN));
 	}
 
 	private static void minecart(Cells cells, Random random) {

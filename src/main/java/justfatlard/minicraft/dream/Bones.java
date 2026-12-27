@@ -12,8 +12,7 @@ import static justfatlard.minicraft.dream.Reveries.*;
 final class Bones {
 	private Bones() {}
 
-	static final Piece[] PIECES = {new Piece("Skull", Bones::skull), new Piece("Skeleton", Bones::skeleton), new Piece("Ribcage", Bones::ribcage),
-		new Piece("Fossil", Bones::fossil)};
+	static final Piece[] PIECES = {new Piece("Skull", Bones::skull), new Piece("Ribcage", Bones::ribcage)};
 
 
 	/**
@@ -47,28 +46,6 @@ final class Bones {
 		return b(Blocks.BONE_BLOCK).setValue(RotatedPillarBlock.AXIS, axis);
 	}
 
-	private static void skeleton(Cells cells, Random random) {
-		BlockState ground = state(random, new Block[] {Blocks.SAND, Blocks.COARSE_DIRT, Blocks.MOSS_BLOCK, Blocks.SOUL_SOIL});
-		cells.box(0, 0, 0, 7, 0, 7, ground);
-		BlockState up = b(Blocks.BONE_BLOCK), alongZ = bone(Direction.Axis.Z), alongX = bone(Direction.Axis.X);
-		cells.box(2, 1, 5, 4, 2, 7, up);
-		cells.set(2, 2, 7, b(Blocks.BLACKSTONE));
-		cells.set(4, 2, 7, b(Blocks.BLACKSTONE));
-		for (int z = 1; z <= 4; z++) cells.set(3, 1, z, alongZ);
-		for (int z : new int[] {3, 4}) cells.box(1, 1, z, 5, 1, z, alongX);
-		cells.box(2, 1, 1, 4, 1, 1, alongX);
-		cells.set(2, 1, 0, alongZ);
-		cells.set(4, 1, 0, alongZ);
-		for (int z = 2; z <= 4; z++) {
-			cells.set(0, 1, z, alongZ);
-			cells.set(6, 1, z, alongZ);
-		}
-		for (int i = 0; i < 3; i++) {
-			int x = random.nextInt(DESIGN), z = random.nextInt(DESIGN);
-			if (cells.isAir(x, 1, z)) cells.set(x, 1, z, state(random, FLOWERS));
-		}
-	}
-
 	private static void ribcage(Cells cells, Random random) {
 		BlockState ground = state(random, new Block[] {Blocks.SAND, Blocks.RED_SAND, Blocks.COARSE_DIRT, Blocks.GRASS_BLOCK});
 		cells.box(0, 0, 0, 7, 0, 7, ground);
@@ -84,22 +61,5 @@ final class Bones {
 		}
 		for (int z = 0; z <= 6; z++) cells.box(3, 7, z, 4, 7, z, bone(Direction.Axis.Z));
 		cells.set(3, 1, 3, state(random, FLOWERS));
-	}
-
-	private static void fossil(Cells cells, Random random) {
-		BlockState rock = state(random, new Block[] {Blocks.STONE, Blocks.DEEPSLATE, Blocks.TUFF, Blocks.BLACKSTONE});
-		cells.box(0, 0, 1, 7, 5, 6, rock);
-		cells.box(0, 6, 1, 7, 6, 6, b(Blocks.GRASS_BLOCK));
-		for (int i = 0; i < 5; i++) cells.set(random.nextInt(DESIGN), random.nextInt(6), 6, state(random, new Block[] {Blocks.COAL_ORE, Blocks.DIORITE, Blocks.GRAVEL}));
-		BlockState bone = b(Blocks.BONE_BLOCK), alongX = bone(Direction.Axis.X);
-		cells.box(1, 3, 6, 5, 3, 6, alongX);
-		for (int x : new int[] {2, 4}) {
-			cells.set(x, 2, 6, bone);
-			cells.set(x, 4, 6, bone);
-		}
-		cells.box(6, 2, 6, 6, 4, 6, bone);
-		cells.set(6, 4, 6, b(Blocks.BLACKSTONE));
-		cells.set(0, 2, 6, bone);
-		cells.set(0, 4, 6, bone);
 	}
 }

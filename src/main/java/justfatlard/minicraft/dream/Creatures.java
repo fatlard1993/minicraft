@@ -11,7 +11,7 @@ final class Creatures {
 	private Creatures() {}
 
 	static final Piece[] PIECES = {new Piece("Snail", Creatures::snail), new Piece("Dreamer", Creatures::dreamer),
-		new Piece("Moth", Creatures::moth), new Piece("Curled Sleeper", Creatures::sleeper)};
+		new Piece("Moth", Creatures::moth)};
 
 
 	private static void snail(Cells cells, Random random) {
@@ -69,23 +69,5 @@ final class Creatures {
 		}
 		cells.set(3, 6, 4, b(Blocks.END_ROD));
 		cells.set(4, 6, 4, b(Blocks.END_ROD));
-	}
-
-	private static void sleeper(Cells cells, Random random) {
-		BlockState fur = state(random, new Block[] {Blocks.TERRACOTTA, Blocks.RAW_COPPER_BLOCK, Blocks.SNOW_BLOCK, Blocks.PACKED_MUD, Blocks.HONEYCOMB_BLOCK});
-		BlockState tip = fur.getBlock() == Blocks.SNOW_BLOCK ? b(Blocks.CALCITE) : b(Blocks.SNOW_BLOCK);
-		cells.disc(0, 3.0, b(Blocks.MOSS_BLOCK));
-		for (int y = 1; y <= 2; y++) for (int z = 0; z < DESIGN; z++) for (int x = 0; x < DESIGN; x++) {
-			double r = Math.hypot(x - 3.5, z - 3.5);
-			if (r >= 1.0 && r <= 3.0 && (y == 1 || r <= 2.4)) cells.set(x, y, z, fur);
-		}
-		cells.box(1, 1, 6, 3, 1, 7, fur);
-		cells.set(1, 1, 7, tip);
-		cells.set(0, 1, 6, tip);
-		cells.box(4, 2, 5, 5, 3, 6, fur);
-		cells.set(4, 4, 5, fur);
-		cells.set(5, 4, 5, fur);
-		cells.set(4, 3, 7, b(Blocks.PACKED_MUD));
-		cells.set(5, 3, 7, b(Blocks.PACKED_MUD));
 	}
 }

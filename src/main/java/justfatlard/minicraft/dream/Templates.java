@@ -57,6 +57,35 @@ final class Templates {
 	private static final java.util.regex.Pattern WHOLE = java.util.regex.Pattern.compile(
 		"structure/(village/[^/]+/(houses|town_centers|decor)/|igloo/top|fossil/|nether_fossils/|desert_well|"
 			+ "pillager_outpost/feature_|ruined_portal/|abandoned_camp/|trail_ruins/buildings/|underwater_ruin/|dream/).*");
+	/** Pieces that look like nothing much once small. */
+	private static final Set<String> CUT = Set.of(
+		"abandoned_camp/camp/default/campsite_default_barrel_9",
+		"abandoned_camp/camp/default/campsite_default_chest_15",
+		"abandoned_camp/camp/old_growth_spruce_taiga/campsite_old_growth_spruce_taiga_1",
+		"abandoned_camp/camp/snowy_taiga/campsite_snowy_taiga_4",
+		"fossil/skull_3_coal",
+		"fossil/skull_4",
+		"fossil/spine_4_coal",
+		"nether_fossils/fossil_13",
+		"nether_fossils/fossil_7",
+		"nether_fossils/fossil_9",
+		"pillager_outpost/feature_cage1",
+		"pillager_outpost/feature_cage2",
+		"pillager_outpost/feature_logs",
+		"pillager_outpost/feature_tent1",
+		"pillager_outpost/feature_tent2",
+		"trail_ruins/buildings/group_full_2",
+		"trail_ruins/buildings/group_full_5",
+		"trail_ruins/buildings/group_lower_2",
+		"trail_ruins/buildings/group_upper_4",
+		"trail_ruins/buildings/one_room_4",
+		"underwater_ruin/brick_8",
+		"underwater_ruin/mossy_5",
+		"underwater_ruin/warm_6",
+		"village/plains/houses/plains_accessory_1",
+		"village/plains/houses/plains_animal_pen_1",
+		"village/savanna/houses/savanna_animal_pen_2",
+		"village/snowy/houses/snowy_animal_pen_2");
 	/** Words in template names that say how they are used, not what they are. */
 	private static final Set<String> PLUMBING = Set.of("default", "special", "top", "feature", "nbt", "group");
 	private static final Set<Block> STEERING = Set.of(Blocks.JIGSAW, Blocks.STRUCTURE_VOID, Blocks.STRUCTURE_BLOCK, Blocks.AIR);
@@ -109,11 +138,17 @@ final class Templates {
 		return stack;
 	}
 
+	/** Every template a dream may draw from. */
+	static List<Identifier> all(MinecraftServer server) {
+		return families(server).stream().flatMap(List::stream).toList();
+	}
+
 	private static synchronized List<List<Identifier>> families(MinecraftServer server) {
 		if (families == null) {
 			Map<String, List<Identifier>> by = new java.util.TreeMap<>();
 			for (Identifier id : server.getResourceManager().listResources("structure",
-					id -> id.getPath().endsWith(".nbt") && WHOLE.matcher(id.getPath()).matches()).keySet()) {
+					id -> id.getPath().endsWith(".nbt") && WHOLE.matcher(id.getPath()).matches()
+						&& !CUT.contains(id.getPath().replaceAll("^structure/|\\.nbt$", ""))).keySet()) {
 				by.computeIfAbsent(family(id), f -> new ArrayList<>()).add(id);
 			}
 			by.values().forEach(list -> list.sort(null));

@@ -12,28 +12,10 @@ import static justfatlard.minicraft.dream.Reveries.*;
 final class Thingamabobs {
 	private Thingamabobs() {}
 
-	static final Piece[] PIECES = {new Piece("Orrery", Thingamabobs::orrery), new Piece("Hourglass", Thingamabobs::hourglass),
+	static final Piece[] PIECES = {new Piece("Hourglass", Thingamabobs::hourglass),
 		new Piece("Floating Crystal", Thingamabobs::crystal), new Piece("Music Box", Thingamabobs::musicBox),
-		new Piece("Telescope", Thingamabobs::telescope), new Piece("Potion Shelf", Thingamabobs::potions)};
+		new Piece("Potion Shelf", Thingamabobs::potions)};
 
-
-	private static void orrery(Cells cells, Random random) {
-		BlockState wood = state(random, WOODS);
-		cells.box(2, 0, 2, 5, 0, 5, wood);
-		cells.box(3, 1, 3, 4, 2, 4, b(Blocks.GOLD_BLOCK));
-		cells.box(3, 3, 3, 4, 4, 4, state(random, new Block[] {Blocks.GLOWSTONE, Blocks.SHROOMLIGHT, Blocks.OCHRE_FROGLIGHT}));
-		BlockState chainX = b(Blocks.IRON_CHAIN).setValue(RotatedPillarBlock.AXIS, Direction.Axis.X);
-		BlockState chainZ = b(Blocks.IRON_CHAIN).setValue(RotatedPillarBlock.AXIS, Direction.Axis.Z);
-		for (int x = 1; x <= 2; x++) cells.set(x, 4, 3, chainX);
-		for (int x = 5; x <= 6; x++) cells.set(x, 3, 4, chainX);
-		for (int z = 1; z <= 2; z++) cells.set(4, 3, z, chainZ);
-		for (int z = 5; z <= 6; z++) cells.set(3, 4, z, chainZ);
-		cells.set(0, 4, 3, b(Blocks.LAPIS_BLOCK));
-		cells.set(7, 3, 4, b(Blocks.EMERALD_BLOCK));
-		cells.set(4, 3, 0, b(COPPER));
-		cells.set(3, 4, 7, b(Blocks.AMETHYST_BLOCK));
-		cells.set(3, 5, 7, b(Blocks.END_ROD));
-	}
 
 	private static void hourglass(Cells cells, Random random) {
 		BlockState wood = state(random, WOODS), sand = state(random, new Block[] {Blocks.SAND, Blocks.RED_SAND, Blocks.SOUL_SAND});
@@ -83,18 +65,6 @@ final class Thingamabobs {
 		cells.set(3, 3, 4, b(Blocks.AMETHYST_CLUSTER).setValue(AmethystClusterBlock.FACING, Direction.UP));
 		cells.set(7, 1, 3, b(Blocks.END_ROD).setValue(EndRodBlock.FACING, Direction.EAST));
 		cells.set(4, 2, 4, b(Blocks.JUKEBOX));
-	}
-
-	private static void telescope(Cells cells, Random random) {
-		BlockState tube = state(random, new Block[] {COPPER, Blocks.GOLD_BLOCK, Blocks.IRON_BLOCK}), post = b(pick(random, POSTS));
-		cells.set(2, 0, 3, post);
-		cells.set(5, 0, 3, post);
-		cells.set(3, 0, 5, post);
-		for (int y = 1; y <= 3; y++) cells.set(3, y, 4, post);
-		int[][] path = {{1, 3}, {2, 4}, {3, 4}, {4, 5}, {5, 5}, {6, 6}};
-		for (int[] step : path) cells.set(step[0], step[1], 4, tube);
-		cells.set(7, 6, 4, b(Blocks.GLASS));
-		cells.set(0, 3, 4, b(Blocks.BLACKSTONE));
 	}
 
 	private static void potions(Cells cells, Random random) {

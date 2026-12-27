@@ -12,7 +12,7 @@ import static justfatlard.minicraft.dream.Reveries.*;
 final class Glows {
 	private Glows() {}
 
-	static final Piece[] PIECES = {new Piece("Lamp Post", Glows::lampPost), new Piece("Candelabra", Glows::candelabra),
+	static final Piece[] PIECES = {new Piece("Lamp Post", Glows::lampPost),
 		new Piece("Lantern Tree", Glows::lanternTree), new Piece("Glow Garden", Glows::glowGarden)};
 
 
@@ -26,19 +26,6 @@ final class Glows {
 		cells.box(2, 6, 2, 4, 6, 4, b(Blocks.GLASS));
 		cells.set(3, 6, 3, state(random, LIGHTS));
 		cells.box(2, 7, 2, 4, 7, 4, b(set[0]));
-	}
-
-	private static void candelabra(Cells cells, Random random) {
-		BlockState metal = state(random, new Block[] {Blocks.GOLD_BLOCK, Blocks.IRON_BLOCK, COPPER});
-		cells.box(2, 0, 2, 5, 0, 5, metal);
-		cells.box(3, 1, 3, 4, 3, 4, metal);
-		cells.box(0, 4, 3, 7, 4, 4, metal);
-		cells.box(3, 4, 0, 4, 4, 7, metal);
-		BlockState candle = b(Blocks.CANDLE).setValue(CandleBlock.LIT, true);
-		int[][] tips = {{0, 3}, {7, 4}, {3, 0}, {4, 7}};
-		for (int[] tip : tips) cells.set(tip[0], 5, tip[1], candle.setValue(CandleBlock.CANDLES, 1 + random.nextInt(4)));
-		cells.set(3, 5, 3, b(Blocks.TORCH));
-		cells.set(4, 5, 4, b(Blocks.TORCH));
 	}
 
 	private static void lanternTree(Cells cells, Random random) {

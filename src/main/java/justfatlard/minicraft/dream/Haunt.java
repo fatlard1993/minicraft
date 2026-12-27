@@ -22,9 +22,9 @@ enum Haunt {
 	WRECK(EnumSet.of(JOURNEY, HOARD), "pillager-pirates-justfatlard:dream"),
 	RUIN(EnumSet.of(HOARD, BONES, DISHES, ARCH), "underwater_ruin", "trail_ruins"),
 	PORTAL(EnumSet.of(DREAMLIKE, HOARD, ARCH), "ruined_portal"),
-	TEMPLE(EnumSet.of(HOARD, BONES, PEDESTAL, STATUE)),
+	TEMPLE(EnumSet.of(HOARD, BONES, PEDESTAL)),
 	DEEP(EnumSet.of(BONES, GLOW, DREAMLIKE, THINGAMABOB), "fossil"),
-	MANOR(EnumSet.of(FURNITURE, THINGAMABOB, PEDESTAL, STATUE, CANVAS, DISHES)),
+	MANOR(EnumSet.of(FURNITURE, THINGAMABOB, PEDESTAL, CANVAS, DISHES)),
 	OUTPOST(EnumSet.of(HOARD, JOURNEY, BONES), "pillager_outpost", "village-castles:dream"),
 	COLD(EnumSet.of(DISHES, GLOW, FURNITURE), "igloo"),
 	WITCH(EnumSet.of(THINGAMABOB, CREATURE, MUSHROOM, GLOW)),
@@ -35,7 +35,7 @@ enum Haunt {
 	ANYWHERE(EnumSet.noneOf(Reveries.Kind.class));
 
 	/** Kinds for "now and then something stranger": the dream showing through. */
-	private static final Set<Reveries.Kind> STRANGE = EnumSet.of(DREAMLIKE, CREATURE, STATUE, THINGAMABOB, PEDESTAL);
+	private static final Set<Reveries.Kind> STRANGE = EnumSet.of(DREAMLIKE, CREATURE, THINGAMABOB, PEDESTAL);
 	private static final int FITTING_PERCENT = 70, STRANGE_PERCENT = 10;
 
 	final Set<Reveries.Kind> kinds;
