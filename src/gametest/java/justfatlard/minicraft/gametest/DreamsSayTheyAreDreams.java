@@ -124,9 +124,11 @@ public final class DreamsSayTheyAreDreams implements FabricClientGameTest {
 		level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
 	}
 
+	/** As a crouched click with something in hand reaches the server: once for each hand. */
 	private static void use(ServerPlayer me, ServerLevel level, BlockPos at) {
-		ItemStack held = me.getMainHandItem();
-		me.gameMode.useItemOn(me, level, held, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(at), net.minecraft.core.Direction.WEST, at, false));
+		for (InteractionHand hand : InteractionHand.values()) {
+			me.gameMode.useItemOn(me, level, me.getItemInHand(hand), hand, new BlockHitResult(Vec3.atCenterOf(at), net.minecraft.core.Direction.WEST, at, false));
+		}
 	}
 
 	@SuppressWarnings("unchecked")

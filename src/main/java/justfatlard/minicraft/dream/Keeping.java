@@ -15,6 +15,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
@@ -64,7 +65,8 @@ final class Keeping {
 			if (!held(player, level)) return InteractionResult.PASS;
 			// Worked here rather than let by: what the door does not take would go on to place what is held.
 			BlockState state = level.getBlockState(hit.getBlockPos());
-			return opens(state.getBlock()) && state.useWithoutItem(level, player, hit).consumesAction() ? InteractionResult.SUCCESS : InteractionResult.FAIL;
+			// A crouched click with something in hand comes once for each hand, and the second would shut the door again.
+			return hand == InteractionHand.MAIN_HAND && opens(state.getBlock()) && state.useWithoutItem(level, player, hit).consumesAction() ? InteractionResult.SUCCESS : InteractionResult.FAIL;
 		});
 		UseEntityCallback.EVENT.register((player, level, hand, entity, hit) ->
 			held(player, level) ? InteractionResult.FAIL : InteractionResult.PASS);
