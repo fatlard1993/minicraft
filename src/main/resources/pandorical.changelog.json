@@ -5,6 +5,10 @@
 	],
 	"group": "Building",
 	"versions": {
+		"0.5.9": [
+			"Miniatures standing in structures and miniatures for village loot are switched on and off separately.",
+			"Pebbles, twigs, toadstools, old bones, boulders and leafy branches can lie about in newly explored land."
+		],
 		"0.5.8": [
 			"A dreamt chair or painting faces you as the rest do, instead of showing its back.",
 			"Dreams and structures no longer hold 41 miniatures nobody wanted: towers, statues, a candelabra, a rowboat, some fossils, pens and camps.",
