@@ -146,6 +146,12 @@ public class MiniatureBlock extends Block implements EntityBlock, WorldlyContain
 		return shapeFor(state, level, pos, context);
 	}
 
+	/** The game remembers this for a block whose shape is always the same, and works it out at every asking for any other. */
+	@Override
+	protected boolean isCollisionShapeFullBlock(BlockState state, BlockGetter level, BlockPos pos) {
+		return level.getBlockEntity(pos) instanceof MiniatureBlockEntity miniature ? miniature.whole() : super.isCollisionShapeFullBlock(state, level, pos);
+	}
+
 	/**
 	 * The build's own shape, except to a player whose client cannot know it: a plain block (or
 	 * the half a slab fills) for them, which is what their client takes it for, so the two sides

@@ -60,6 +60,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * What a placed miniature is: its looks, what it works as, what it is mostly made of, and how it
@@ -91,8 +92,20 @@ public class MiniatureBlockEntity extends BlockEntity {
 	static final String FUNCTION_KEY = "function_state";
 
 	private Looks looks;
-	/** One shape per look, built when first wanted: see {@link #lookIndex}. */
-	private final Map<Integer, VoxelShape> shapes = new HashMap<>();
+	/** A shape and whether it is a whole block, which every face of the miniature asks as its chunk is built. */
+	private record Solid(VoxelShape shape, boolean whole) {
+		static final Solid BLOCK = new Solid(Shapes.block(), true);
+
+		Solid(VoxelShape shape) {
+			this(shape, Block.isShapeFullBlock(shape));
+		}
+	}
+
+	/**
+	 * One per look, built when first wanted, by a thread building a chunk as soon as by the game's own: see {@link #lookIndex}.
+	 * Another map once anything they are made from has changed, never this one emptied: one still being worked out goes in the old.
+	 */
+	private volatile Map<Integer, Solid> shapes = new ConcurrentHashMap<>();
 	/** Stamped afresh whenever the look it wears may have changed; see {@link #version}. */
 	private long version = VERSIONS.incrementAndGet();
 	private static final java.util.concurrent.atomic.AtomicLong VERSIONS = new java.util.concurrent.atomic.AtomicLong();
@@ -143,17 +156,15 @@ public class MiniatureBlockEntity extends BlockEntity {
 		Miniature look = looks.circuit().map(circuit -> circuit.look(this.state))
 			.orElseGet(() -> looks.look(state.getValue(MiniatureBlock.POWERED), state.getValue(MiniatureBlock.HANDLED)));
 		if (transform.isNone()) return look;
-		if (look != transformedFrom || !transform.equals(transformedBy)) {
-			transformed = transform.apply(look).build();
-			transformedFrom = look;
-			transformedBy = transform;
-		}
-		return transformed;
+		Transformed last = transformed;
+		if (last == null || look != last.from || !transform.equals(last.by)) transformed = last = new Transformed(look, transform, transform.apply(look).build());
+		return last.to;
 	}
 
-	/** The last look transformed, what it was transformed from and by: asked for on every redraw and shape. */
-	private Miniature transformed, transformedFrom;
-	private Transform transformedBy;
+	private record Transformed(Miniature from, Transform by, Miniature to) {}
+
+	/** The last look transformed: asked for on every redraw and shape. */
+	private Transformed transformed;
 
 	/** The four of a miniature's looks are 0 to 3; a chip's are counted on from there. */
 	private int lookIndex() {
@@ -196,7 +207,7 @@ public class MiniatureBlockEntity extends BlockEntity {
 		Miniature before = miniature();
 		double liftBefore = lift();
 		this.transform = transform;
-		shapes.clear();
+		shapes = new ConcurrentHashMap<>();
 		setChanged();
 		if (level instanceof ServerLevel server && looks != null) {
 			redraw(server, before, liftBefore);
@@ -222,7 +233,7 @@ public class MiniatureBlockEntity extends BlockEntity {
 	private void setLooks(Looks found) {
 		Item before = looks == null ? null : looks.function().orElse(null);
 		looks = found;
-		shapes.clear();
+		shapes = new ConcurrentHashMap<>();
 		BlockState most = found.off().majority();
 		majority = most.isAir() ? Blocks.STONE.defaultBlockState() : most;
 		Item now = found.function().orElse(null);
@@ -341,7 +352,7 @@ public class MiniatureBlockEntity extends BlockEntity {
 	void join(ServerLevel level, OtherHalf joining) {
 		ownHalf = getBlockState().getValue(MiniatureBlock.TYPE);
 		other = joining;
-		shapes.clear();
+		shapes = new ConcurrentHashMap<>();
 		setChanged();
 		level.setBlock(worldPosition, withOther(getBlockState().setValue(MiniatureBlock.TYPE, SlabType.DOUBLE)), Block.UPDATE_ALL);
 		show(level);
@@ -351,7 +362,7 @@ public class MiniatureBlockEntity extends BlockEntity {
 	void part(ServerLevel level) {
 		SlabType half = half();
 		other = null;
-		shapes.clear();
+		shapes = new ConcurrentHashMap<>();
 		setChanged();
 		level.setBlock(worldPosition, withOther(getBlockState().setValue(MiniatureBlock.TYPE, half)), Block.UPDATE_ALL);
 		show(level);
@@ -362,7 +373,7 @@ public class MiniatureBlockEntity extends BlockEntity {
 		BlockState was = carried();
 		if (was == null) return;
 		other = new OtherHalf.Placed(Toppers.carried(was.getBlock(), on));
-		shapes.clear();
+		shapes = new ConcurrentHashMap<>();
 		setChanged();
 		BlockState next = withOther(getBlockState());
 		if (next != getBlockState()) level.setBlock(worldPosition, next, Block.UPDATE_ALL);
@@ -882,19 +893,38 @@ public class MiniatureBlockEntity extends BlockEntity {
 	 * their rows first, so a solid wall is a handful of boxes, not hundreds. Built once per look.
 	 */
 	public VoxelShape shape() {
+		return solid().shape();
+	}
+
+	/** Whether its shape is a whole block. */
+	boolean whole() {
+		return solid().whole();
+	}
+
+	private Solid solid() {
+		Map<Integer, Solid> into = shapes;
+		int index = lookIndex();
+		Solid known = into.get(index);
+		if (known != null) return known;
 		Miniature look = miniature();
-		if (look == null) return Shapes.block();
-		return shapes.computeIfAbsent(lookIndex(), index -> {
-			VoxelShape out = Shapes.or(cellsShape(look, lift(), turns()), otherShape());
-			return out.isEmpty() ? MiniatureBlock.fallbackShape(getBlockState().setValue(MiniatureBlock.TYPE, half())) : out;
-		});
+		if (look == null) return Solid.BLOCK;
+		VoxelShape out = cellsShape(look, lift(), turns());
+		// Never the game's own join: even with nothing to join it takes the shape apart and joins it box by box.
+		if (other instanceof OtherHalf sharing) {
+			List<AABB> boxes = new ArrayList<>(out.toAabbs());
+			boxes.addAll(otherShape(sharing).toAabbs());
+			out = BoxShapes.union(boxes);
+		}
+		Solid made = new Solid(out.isEmpty() ? MiniatureBlock.fallbackShape(getBlockState().setValue(MiniatureBlock.TYPE, half())) : out);
+		// It may have changed its look meanwhile, on the game's own thread.
+		if (lookIndex() == index) into.put(index, made);
+		return made;
 	}
 
 	/** What shares the block, solid as it is drawn: a block's own outline, half a block up if it rests on the miniature; another miniature's cells. */
-	private VoxelShape otherShape() {
-		if (other == null) return Shapes.empty();
-		if (other instanceof OtherHalf.Mini mini) return cellsShape(mini.looks().off(), otherLift(mini.looks().off()), turns(mini.facing()));
-		OtherHalf.Placed placed = (OtherHalf.Placed) other;
+	private VoxelShape otherShape(OtherHalf sharing) {
+		if (sharing instanceof OtherHalf.Mini mini) return cellsShape(mini.looks().off(), otherLift(mini.looks().off()), turns(mini.facing()));
+		OtherHalf.Placed placed = (OtherHalf.Placed) sharing;
 		VoxelShape own = placed.state().getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
 		return placed.resting(otherInTop()) ? own.move(0, 0.5, 0) : own;
 	}
@@ -1067,7 +1097,7 @@ public class MiniatureBlockEntity extends BlockEntity {
 		input.read("looks", CustomData.CODEC).flatMap(Looks::of).ifPresent(this::setLooks);
 		version = VERSIONS.incrementAndGet();
 		if (looks == null || looks.circuit().map(circuit -> state >= circuit.states()).orElse(true)) state = 0;
-		shapes.clear();
+		shapes = new ConcurrentHashMap<>();
 		if (function == null) return;
 		Optional<ValueInput> held = input.child("function");
 		if (held.isPresent()) function.load(held.get());

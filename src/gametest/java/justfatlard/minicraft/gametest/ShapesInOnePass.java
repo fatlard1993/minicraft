@@ -12,6 +12,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.Block;
@@ -40,7 +41,7 @@ import java.util.Random;
 public final class ShapesInOnePass implements FabricClientGameTest {
 	private static final int DREAMS = 60;
 
-	private long ours, theirs;
+	private long ours, theirs, placed;
 	private int looked, shapes;
 
 	@Override
@@ -53,13 +54,24 @@ public final class ShapesInOnePass implements FabricClientGameTest {
 				MiniatureBlockEntity any = new MiniatureBlockEntity(BlockPos.ZERO, Main.MINIATURE.defaultBlockState());
 				Random random = new Random(5);
 				for (int i = 0; i < DREAMS; i++) {
-					Miniature dreamt = Looks.of(Reveries.dream(random, server)).orElseThrow().off();
+					ItemStack item = Reveries.dream(random, server);
+					Miniature dreamt = Looks.of(item).orElseThrow().off();
 					// The first few only warm it up.
-					if (i == 10) ours = theirs = 0;
+					if (i == 10) ours = theirs = placed = 0;
 					check(cellsShape, any, dreamt, "a dreamt miniature, " + i);
+					// And as one that has been placed asks for it: four times, for the four turns the others are worked out in.
+					for (int time = 0; time < 4; time++) {
+						MiniatureBlockEntity stood = new MiniatureBlockEntity(BlockPos.ZERO, Main.MINIATURE.defaultBlockState());
+						stood.applyComponentsFromItemStack(item);
+						long from = System.nanoTime();
+						stood.shape();
+						placed += System.nanoTime() - from;
+					}
 				}
 				System.out.printf("[shapes] %d dreamt, %d shapes: %d ms in one pass, %d ms joined one by one%n", looked, shapes, ours / 1_000_000, theirs / 1_000_000);
 				if (ours * 3 > theirs) throw new AssertionError("working out shapes takes " + ours / 1_000_000 + " ms, joining cell by cell " + theirs / 1_000_000);
+				System.out.printf("[shapes] as placed ones ask for them: %d ms%n", placed / 1_000_000);
+				if (placed * 3 > theirs) throw new AssertionError("a placed miniature's shape takes " + placed / 1_000_000 + " ms, joining cell by cell " + theirs / 1_000_000);
 				String saved = System.getenv("MINICRAFT_BUILDS");
 				if (saved != null) saved(cellsShape, any, Path.of(saved));
 			} catch (ReflectiveOperationException | IOException e) {
