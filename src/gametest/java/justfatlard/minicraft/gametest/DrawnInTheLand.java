@@ -11,13 +11,16 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerConnection;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.DataLayer;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -45,9 +48,15 @@ public final class DrawnInTheLand implements FabricClientGameTest {
 			BlockPos at = server.computeOnServer(s -> connection.getServerPlayer().blockPosition()).east(4);
 			Looks looks = new Looks(filled(Blocks.STONE), Optional.of(filled(Blocks.GOLD_BLOCK)), Optional.empty(), Optional.empty(), Optional.empty(),
 				Optional.empty(), Optional.empty(), false, Optional.empty());
-			server.runOnServer(s -> MiniatureBlock.stand(s.overworld(), at, looks.toItem()));
+			server.runOnServer(s -> {
+				// On solid ground, so the open sky ends in its block and nothing under it is as bright.
+				s.overworld().setBlockAndUpdate(at.below(), Blocks.STONE.defaultBlockState());
+				MiniatureBlock.stand(s.overworld(), at, looks.toItem());
+			});
 			context.waitTicks(20);
 			expect(context, server, at, 1, 0, "standing still");
+			int sky = server.computeOnServer(s -> s.overworld().getBrightness(LightLayer.SKY, at)), open = server.computeOnServer(s -> s.overworld().getBrightness(LightLayer.SKY, at.above()));
+			check(open == 15 && sky == 15, "under a sky of " + open + " it has " + sky + " within: a stair loses none, and one that does is drawn darker");
 
 			// A redstone block coming and going beside it, as from a clock.
 			for (int i = 0; i < 4; i++) {
@@ -93,8 +102,12 @@ public final class DrawnInTheLand implements FabricClientGameTest {
 			server.runOnServer(s -> older.close());
 			context.waitTicks(15);
 			check(standing(server, at) == 0, "a piece from before the chunk unloaded was left standing");
+			savedDark(context, server, at);
 			awayAndBack(context, server, connection, at);
 			expect(context, server, at, 1, 0, "its chunk loaded again");
+			context.waitTicks(60);
+			int lit = server.computeOnServer(s -> s.overworld().getBrightness(LightLayer.SKY, at)), over = server.computeOnServer(s -> s.overworld().getBrightness(LightLayer.SKY, at.above()));
+			check(lit == 15, "saved by an older version with a level of its light gone, it has " + lit + " within once its chunk is back, not 15, under " + over + ", with the sky's light ending at " + server.computeOnServer(s -> s.overworld().getChunk(at).getSkyLightSources().getLowestSourceY(at.getX() & 15, at.getZ() & 15)) + " where it stands at " + at.getY() + ": " + state(server, connection, at));
 			server.runOnServer(s -> {
 				ServerLevel level = s.overworld();
 				level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
@@ -103,6 +116,22 @@ public final class DrawnInTheLand implements FabricClientGameTest {
 			check(context.computeOnClient(client -> drawnIn(at)) == 0, "it is still drawn where it was broken");
 		}
 		System.out.println("[minicraft-test] drawn in the land passed");
+	}
+
+	/** Its block a level darker than the sky over it, as a miniature used to leave it, for its chunk to be saved so. */
+	private static void savedDark(ClientGameTestContext context, TestServerContext server, BlockPos at) {
+		server.runOnServer(s -> {
+			var light = s.overworld().getChunkSource().getLightEngine();
+			var section = SectionPos.of(at);
+			var sky = light.getLayerListener(LightLayer.SKY).getDataLayerData(section);
+			var darker = sky == null ? new DataLayer(15) : sky.copy();
+			darker.set(at.getX() & 15, at.getY() & 15, at.getZ() & 15, 14);
+			light.queueSectionData(LightLayer.SKY, section, darker);
+			s.overworld().getChunk(at).markUnsaved();
+		});
+		context.waitTicks(10);
+		int within = server.computeOnServer(s -> s.overworld().getBrightness(LightLayer.SKY, at));
+		check(within == 14, "its block could not be left dark: it has " + within);
 	}
 
 	/** Far enough that its chunk unloads, on the server and the client, and back beside it. */

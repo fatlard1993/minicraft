@@ -130,6 +130,12 @@ public class MiniatureBlock extends Block implements EntityBlock, WorldlyContain
 		return false;
 	}
 
+	/** The game asks the state alone, which says a whole block, and would take a level of light from it: its inner faces a tenth darker than a stair's. */
+	@Override
+	protected boolean propagatesSkylightDown(BlockState state) {
+		return true;
+	}
+
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
 		return shapeFor(state, level, pos, context);

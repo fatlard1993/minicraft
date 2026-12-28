@@ -35,6 +35,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.RenderShape;
@@ -49,8 +50,10 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -1112,10 +1115,26 @@ public class MiniatureBlockEntity extends BlockEntity {
 		workedWithItem.clear();
 		GONE.clear();
 		ARRIVED.clear();
+		LIT_WHEN_SAVED.clear();
 		STANDING.clear();
 		ATTENDED.clear();
 		LIVELY.clear();
 		SAVED.clear();
+	}
+
+	/** Newly arrived, in the order they came; and how long the light saved with a chunk is given to be read, as it comes after the chunk does. */
+	private static final Deque<MiniatureBlockEntity> LIT_WHEN_SAVED = new ArrayDeque<>();
+	private static final int LIGHT_READ_AFTER = 40;
+	private int arrivedAt;
+
+	/** A miniature used to take a level of the sky's light, and a chunk saved then says so still: worked out again. */
+	private static void lightAgain(int now) {
+		while (!LIT_WHEN_SAVED.isEmpty() && now - LIT_WHEN_SAVED.peek().arrivedAt >= LIGHT_READ_AFTER) {
+			MiniatureBlockEntity miniature = LIT_WHEN_SAVED.poll();
+			if (miniature.isRemoved() || !(miniature.level instanceof ServerLevel level)) continue;
+			BlockPos at = miniature.worldPosition;
+			if (level.getBrightness(LightLayer.SKY, at) < 15 && level.getBrightness(LightLayer.SKY, at.above()) == 15) level.getChunkSource().getLightEngine().checkBlock(at);
+		}
 	}
 
 	/**
@@ -1149,9 +1168,14 @@ public class MiniatureBlockEntity extends BlockEntity {
 			for (MiniatureBlockEntity miniature : arrived) {
 				if (miniature.isRemoved() || STANDING.contains(miniature) || !(miniature.level instanceof ServerLevel level)) continue;
 				BlockPos at = miniature.worldPosition;
-				if (level.isLoaded(at) && level.getBlockEntity(at) == miniature) miniature.show(level);
+				if (level.isLoaded(at) && level.getBlockEntity(at) == miniature) {
+					miniature.show(level);
+					miniature.arrivedAt = server.getTickCount();
+					LIT_WHEN_SAVED.add(miniature);
+				}
 			}
 		}
+		if (!LIT_WHEN_SAVED.isEmpty()) lightAgain(server.getTickCount());
 		if (!LIVELY.isEmpty()) settleLively();
 		if (server.getTickCount() % SETTLE_EVERY == 0) settleOnlookers(server);
 	}

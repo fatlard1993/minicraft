@@ -22,7 +22,8 @@ import java.util.Set;
 
 /**
  * A glowing miniature placed by hand on a dedicated server lights the world at once, for the
- * player who placed it, without their leaving and coming back.
+ * player who placed it, without their leaving and coming back; and the sky's light within it is a
+ * stair's, none of it lost, on the client too.
  */
 public final class LitOnAServer implements FabricClientGameTest {
 	@Override
@@ -67,6 +68,16 @@ public final class LitOnAServer implements FabricClientGameTest {
 			check(stateLight == 15 && serverLight == 14, "the server does not light it: state " + stateLight + ", light " + serverLight);
 			check(clientEmission == 15, "the client takes it for a block giving " + clientEmission + " light: " + clientState);
 			check(clientLight == 14, "the client does not light the air above it: " + clientLight);
+			// Open sky reaches into it undimmed, as told by the server and again once the client has worked the light out for itself.
+			String drawnBy = context.computeOnClient(client -> client.level.getBlockState(at).getBlock().getClass().getName());
+			int told = context.computeOnClient(client -> client.level.getBrightness(LightLayer.SKY, at));
+			server.runOnServer(s -> s.overworld().setBlockAndUpdate(at.east(), Blocks.STONE.defaultBlockState()));
+			context.waitTicks(10);
+			server.runOnServer(s -> s.overworld().setBlockAndUpdate(at.east(), Blocks.AIR.defaultBlockState()));
+			context.waitTicks(10);
+			int worked = context.computeOnClient(client -> client.level.getBrightness(LightLayer.SKY, at));
+			System.out.println("[minicraft-test] sky within it on the client: " + told + ", then " + worked + ", as " + drawnBy);
+			check(told == 15 && worked == 15, "a miniature under open sky has " + told + " within it on the client, and " + worked + " once a block beside it has come and gone, as " + drawnBy);
 			System.out.println("[minicraft-test] lit on a server passed");
 		}
 	}
