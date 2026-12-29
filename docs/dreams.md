@@ -4,6 +4,8 @@
 
 Sometimes a night's sleep goes somewhere, once dreams are turned on (Dreams, under Pandorical in `/pandorical settings`). Once you are well asleep you may wake in the dream: floating islands of blossom, meadow, flowers, mushrooms and birch under a lavender sky, crowded with the world's structures and hiding miniatures nobody built.
 
+![A miniature of dark wood with a gold band, standing on a rooftop in the dream, with purple towers hanging in a lavender sky and houses along a cliff behind it](../screenshots/a-miniature-in-a-dream.jpg)
+
 - **You are told it is a dream.** The words cross your screen as it begins, and a bar along the top says so for as long as it lasts, with the time left and how to wake.
 - **You arrive with nothing.** Your pack is put aside, all of it, the pointer, crafting grid and the slots other mods add to your inventory included, and you can see in the dark there. Everyone lands on one of a handful of the same islands, night after night, so the dream fills in around them and you may find another dreamer's trail.
 - **The dream is crowded.** Villages of every kind, pillager outposts, shipwrecks run aground in the sky, end cities, igloos, pyramids, temples, witch huts, ruined portals, trail ruins, camps and the odd mansion, packed close enough to grow through one another. Their traps still work.

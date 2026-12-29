@@ -27,3 +27,8 @@ run/
 # Mac
 
 .DS_Store
+
+# The docs site, built
+
+site/build/
+site/node_modules/

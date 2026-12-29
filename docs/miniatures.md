@@ -2,6 +2,8 @@
 
 Chosen on the bench before finishing, and tried out on the full-size build as it finishes:
 
+![Two miniatures of one cottage: on the left each piece is a whole block shrunk down, on the right each material's texture runs once across the whole miniature](../screenshots/tiny-blocks-and-full-scale.jpg)
+
 - **Respond to redstone.** The floor under the box becomes redstone blocks for a moment and the powered look is captured. Placed, the miniature changes look when the world around it powers it, and gives off the light of its brightest block: a miniature lamp lights the room.
 - **Texture.** Tiny blocks, the start, draws every piece as a whole block shrunk down, each with its own texture. Full scale draws it as one block carved to its shape: each material's texture is cut once across the whole block, the way a slab or a stair is cut from a full block, so a wall of planks shows one plank texture across it rather than a grid of tiny ones. Pieces that are a picture rather than a slice of a block (a torch, a flower, a fence post) keep their own look. It stays with the miniature placed, broken, in hand and back on a bench to be edited.
 - **A handle.** Optional, and instead of a block to work as. In the box, choose Mark the handle on the bench beside the box, then right-click one lever, button or door. Finishing captures a look with it worked. Right-click the placed miniature to work it: the look changes, and while it is on the miniature gives off a redstone signal, as a lever does. A tiny door that opens, a tiny lever that runs a real circuit. The first few times you step in, chat says so.
