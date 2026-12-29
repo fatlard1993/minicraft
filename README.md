@@ -38,7 +38,7 @@ A build you would otherwise leave standing somewhere becomes a block you carry: 
 
 ### Dream settings
 
-The dream is one of Pandorical's: its chance and whether anyone dreams at all are set under Dreams in Pandorical's own server settings (`/pandorical settings pandorical`), off until an op turns them on, beside any other mod's dreams and how often each comes. Under Minicraft (`/pandorical settings minicraft-justfatlard`):
+The dream is one of Pandorical's: its chance and whether anyone dreams at all are set under Dreams in Pandorical's own server settings (`/pandorical settings`), off until an op turns them on, beside any other mod's dreams and how often each comes. Under Minicraft on the same screen, or by name (`/pandorical settings minicraft-justfatlard dreamMinutes 20`):
 
 - `dreamChestPrizeChance` (35): per cent of the structures' loot chests and barrels that hold a miniature; the rest are gone.
 - `dreamMinutes` (10): how many minutes a dream lasts before the dreamer wakes by themselves; 0 for no end.
