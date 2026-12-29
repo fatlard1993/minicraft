@@ -1584,10 +1584,23 @@ public final class Behaviours implements FabricClientGameTest {
 			level.getBlockEntity(at).saveWithId(output);
 			level.removeBlockEntity(at);
 			level.setBlock(at, Blocks.AIR.defaultBlockState(), flags);
+			// Under way in the same tick, she carries what stood on her deck along with her.
+			for (var piece : level.getEntitiesOfClass(net.minecraft.world.entity.Display.BlockDisplay.class, new AABB(at).inflate(0.01))) piece.setPos(piece.position().add(0.3, 0, 0));
 			return output.buildResult();
 		});
 		context.waitTicks(3);
-		check(drawn(server, at) == 0, "a miniature carried off left its drawing where it stood: " + drawn(server, at) + " pieces");
+		int left = server.computeOnServer(s -> s.overworld().getEntitiesOfClass(net.minecraft.world.entity.Display.BlockDisplay.class, new AABB(at).inflate(1.5)).size());
+		check(left == 0, "a miniature carried off left its drawing behind, or adrift: " + left + " pieces");
+		// One adrift from before that was so, loading back in with nothing under it.
+		server.runOnServer(s -> {
+			var stray = new net.minecraft.world.entity.Display.BlockDisplay(net.minecraft.world.entity.EntityTypes.BLOCK_DISPLAY, s.overworld());
+			stray.setPos(net.minecraft.world.phys.Vec3.atLowerCornerOf(at).add(0.000001, 0, 0));
+			stray.addTag(MiniatureBlockEntity.ANCHOR_TAG);
+			s.overworld().addFreshEntity(stray);
+		});
+		context.waitTicks(3);
+		int strays = server.computeOnServer(s -> s.overworld().getEntitiesOfClass(net.minecraft.world.entity.Display.BlockDisplay.class, new AABB(at).inflate(1.5)).size());
+		check(strays == 0, "a drawing with no miniature under it was left standing");
 		check(server.computeOnServer(s -> s.overworld().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new AABB(at).inflate(2)).isEmpty()),
 			"a miniature carried off dropped something");
 

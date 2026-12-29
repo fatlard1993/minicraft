@@ -779,8 +779,7 @@ public class MiniatureBlockEntity extends BlockEntity {
 	private List<Display.BlockDisplay> piecesHere(ServerLevel level) {
 		Vec3 corner = Vec3.atLowerCornerOf(worldPosition);
 		return level.getEntitiesOfClass(Display.BlockDisplay.class, new AABB(worldPosition).inflate(0.01),
-			piece -> (piece.entityTags().contains(FIGURE_TAG) || piece.entityTags().contains(ANCHOR_TAG) || piece.entityTags().contains(OTHER_PIECE_TAG))
-				&& piece.position().distanceToSqr(corner) < 1.0E-6);
+			piece -> isDrawing(piece) && piece.position().distanceToSqr(corner) < 1.0E-6);
 	}
 
 	void hide(ServerLevel level) {
@@ -887,7 +886,10 @@ public class MiniatureBlockEntity extends BlockEntity {
 	@Override
 	public void setRemoved() {
 		super.setRemoved();
-		if (level instanceof ServerLevel) GONE.add(this);
+		if (level instanceof ServerLevel server) {
+			leaving = piecesHere(server);
+			GONE.add(this);
+		}
 		STANDING.remove(this);
 		if (function != null) function.removed();
 	}
@@ -1006,6 +1008,51 @@ public class MiniatureBlockEntity extends BlockEntity {
 	private static final List<MiniatureBlockEntity> GONE = new ArrayList<>();
 
 	/**
+	 * Its drawing as it was removed. A ship getting under way carries whatever stands on her deck
+	 * the moment she takes the block, the drawing with it, and looked for a tick later where the
+	 * miniature stood it is no longer there: it sailed with her, a second copy of the one she draws.
+	 */
+	private List<Display.BlockDisplay> leaving = List.of();
+
+	/** Drawings come into a world since the last tick, to be looked at for one whose miniature is not there. */
+	private static final List<Display.BlockDisplay> LOADED = new ArrayList<>();
+
+	static void loaded(Display.BlockDisplay piece) {
+		if (isDrawing(piece)) LOADED.add(piece);
+	}
+
+	/**
+	 * Lets go a drawing with no miniature: one a ship carried off before this could take it down is
+	 * saved wherever she left it. One turned with her at her mooring lies on another corner of its
+	 * block, so it may stand over a miniature that has a drawing of its own.
+	 */
+	private static void clearStrays() {
+		if (LOADED.isEmpty()) return;
+		List<Display.BlockDisplay> loaded = List.copyOf(LOADED);
+		LOADED.clear();
+		for (Display.BlockDisplay piece : loaded) {
+			if (piece.isRemoved() || !(piece.level() instanceof ServerLevel level)) continue;
+			BlockPos at = BlockPos.containing(piece.position().add(0.5, 0.5, 0.5));
+			if (!level.isLoaded(at)) {
+				LOADED.add(piece);
+				continue;
+			}
+			boolean kept = level.getBlockEntity(at) instanceof MiniatureBlockEntity miniature && !(isAnchor(piece)
+				&& miniature.piecesHere(level).stream().anyMatch(other -> other != piece && !other.isRemoved() && isAnchor(other)
+					&& other.entityTags().contains(OTHER_TAG) == piece.entityTags().contains(OTHER_TAG)));
+			if (!kept) piece.discard();
+		}
+	}
+
+	private static boolean isAnchor(Display.BlockDisplay piece) {
+		return piece.entityTags().contains(ANCHOR_TAG);
+	}
+
+	private static boolean isDrawing(Display.BlockDisplay piece) {
+		return isAnchor(piece) || piece.entityTags().contains(FIGURE_TAG) || piece.entityTags().contains(OTHER_PIECE_TAG);
+	}
+
+	/**
 	 * Come into a world since the last tick, by any road: placed, loaded with its chunk, or set
 	 * back by something that never places it (a ship docking, a structure pasted), which would
 	 * leave it undrawn.
@@ -1022,6 +1069,7 @@ public class MiniatureBlockEntity extends BlockEntity {
 		workedWithItem.clear();
 		GONE.clear();
 		ARRIVED.clear();
+		LOADED.clear();
 		STANDING.clear();
 	}
 
@@ -1039,8 +1087,11 @@ public class MiniatureBlockEntity extends BlockEntity {
 				if (!(miniature.level instanceof ServerLevel level) || !level.isLoaded(miniature.worldPosition)) continue;
 				if (level.getBlockState(miniature.worldPosition).is(Main.MINIATURE)) continue;
 				miniature.hide(level);
+				for (Display.BlockDisplay piece : miniature.leaving) if (!piece.isRemoved()) piece.discard();
+				miniature.leaving = List.of();
 			}
 		}
+		clearStrays();
 		if (!ARRIVED.isEmpty()) {
 			List<MiniatureBlockEntity> arrived = List.copyOf(ARRIVED);
 			ARRIVED.clear();

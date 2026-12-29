@@ -19,6 +19,8 @@
 			"justfatlard.minicraft.gametest.BenchShowsTheBuild",
 			"justfatlard.minicraft.gametest.FinishSaysWhy",
 			"justfatlard.minicraft.gametest.Behaviours",
+			"justfatlard.minicraft.gametest.AboardShip",
+			"justfatlard.minicraft.gametest.PicturesStay",
 			"justfatlard.minicraft.gametest.NotFromAnArena",
 			"justfatlard.minicraft.gametest.SharedBox",
 			"justfatlard.minicraft.gametest.StaysInTheBox",

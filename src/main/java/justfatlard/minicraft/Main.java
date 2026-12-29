@@ -242,6 +242,7 @@ public class Main implements ModInitializer {
 		});
 		// Pandorical keeps structures in memory only: draw each miniature again as its anchor loads, and let it go as it unloads.
 		ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
+			if (entity instanceof Display.BlockDisplay piece) MiniatureBlockEntity.loaded(piece);
 			if (entity instanceof Display.BlockDisplay anchor && anchor.entityTags().contains(MiniatureBlockEntity.ANCHOR_TAG)
 					&& level.getBlockEntity(anchor.blockPosition()) instanceof MiniatureBlockEntity miniature) {
 				miniature.build(anchor);
