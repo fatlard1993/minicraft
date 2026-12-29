@@ -1,0 +1,97 @@
+#!/bin/bash
+# Retakes the site's pictures: take [group...], every group by default (the names in `tests` below).
+#
+# All of them in one real client, in generated worlds, drawn on a virtual screen, in a copy of this checkout and
+# Pandorical's so nothing here is built or changed but screenshots/. Its players and their names are made up. It needs
+# Java 25, xvfb-run, jq, curl and mc-shots, and ten minutes a group. One game at a time, all in one turn at the suite's
+# lock where there is one. SHOTS_WORK names a folder to keep the copies in, with every frame taken and take.log.
+#
+# The other two pictures, screenshots/bench-and-miniatures.jpg and other-mods-miniatures.jpg, are in DEVELOPMENT.md.
+set -euo pipefail
+
+here=$(dirname "$(readlink -f "$0")")
+repo=$(readlink -f "$here/../..")
+suite=$(dirname "$repo")
+work=${SHOTS_WORK:-$(mktemp -d)}
+[ -n "${SHOTS_WORK:-}" ] || trap 'command rm -rf "$work"' EXIT
+
+# The game tests that take each group's pictures
+declare -A tests=(
+	[miniatures]=MiniaturesPictured
+	[workshop]=WorkshopPictured
+	[dream]=DreamPictured
+)
+
+# What each test leaves in its run folder that the site shows, as <picture>[@<left,top,right,bottom>]
+declare -A pictures=(
+	[miniatures]="a-shelf-of-miniatures full-size-and-one-block worn-and-held tiny-blocks-and-full-scale a-door-that-opens a-lever-lights-it a-room-of-miniatures full-size-preview build-it-full-size"
+	[workshop]="crafting-a-bench choosing-a-size building-the-armchair ready-to-finish in-the-box"
+	[dream]="a-miniature-in-a-dream"
+)
+
+groups=("$@")
+((${#groups[@]})) || groups=(miniatures workshop dream)
+for group in "${groups[@]}"; do
+	[ -n "${tests[$group]:-}" ] || { echo "no group $group: ${!tests[*]}" >&2; exit 2; }
+done
+
+copy() {
+	mkdir -p "$work/$2"
+	(cd "$1" && git ls-files -z --cached --others --exclude-standard | xargs -0 sh -c 'for f; do [ -e "$f" ] && printf "%s\0" "$f"; done' _ |
+		tar --null -T - -c) | tar -C "$work/$2" -x
+}
+
+copy "$repo" minicraft
+copy "$suite/pandorical" pandorical
+for mod in "$suite"/*/; do
+	mod=$(basename "$mod")
+	[ -e "$work/$mod" ] || ln -s "$suite/$mod" "$work/$mod"
+done
+
+# The two this one compiles against, from their releases where the suite has not built the version it is at
+for mod in pvp-dimensions block-tip; do
+	version=$(sed -n 's/^mod_version *= *//p' "$suite/$mod/gradle.properties")
+	id=$(sed -n 's/^mod_id *= *//p' "$suite/$mod/gradle.properties")
+	jar=${id:-$(sed -n 's/^archives_base_name *= *//p' "$suite/$mod/gradle.properties")}-$version.jar
+	[ -e "$suite/$mod/build/libs/$jar" ] && continue
+	[ ! -L "$work/$mod" ] || rm -f "$work/$mod"
+	mkdir -p "$work/$mod/build/libs"
+	cp "$suite/$mod/gradle.properties" "$work/$mod/"
+	curl -sfL -o "$work/$mod/build/libs/$jar" "https://github.com/fatlard1993/$mod/releases/download/v$version/$jar"
+done
+
+manifest=$work/minicraft/src/gametest/resources/fabric.mod.json
+cp "$manifest" "$work/manifest.json"
+mkdir -p "$work/shots"
+
+# Every group in turn, each in a game of its own so that one that fails does not lose the rest
+games() {
+	local group failed=0
+	for group in "${groups[@]}"; do
+		jq --arg test "justfatlard.minicraft.gametest.${tests[$group]}" '.entrypoints["fabric-client-gametest"] = [$test]' "$work/manifest.json" > "$manifest"
+		(cd "$work/minicraft" && nice xvfb-run -a -s "-screen 0 2048x1152x24" \
+			./gradlew runClientGameTest -Ppictures -Ptest.level=full -Ptest.heap=2g --no-daemon --console=plain) || failed=1
+		cp "$work/minicraft/build/run/clientGameTest/screenshots/"*.png "$work/shots/" || true
+	done
+	return $failed
+}
+
+failed=0
+(
+	if command -v mc-suite-lock > /dev/null; then . mc-suite-lock; fi
+	games
+) > "$work/take.log" 2>&1 || failed=1
+
+shots=$work/shots
+for group in "${groups[@]}"; do
+	for spec in ${pictures[$group]}; do
+		name=${spec%@*}
+		crop=${spec#*@}
+		[ "$crop" = "$spec" ] && crop=
+		[ -e "$shots/$name.png" ] || { echo "not taken: $name" >&2; failed=1; continue; }
+		cp "$shots/$name.png" "$repo/screenshots/$name.png"
+		mc-shots "$repo/screenshots/$name.png" ${crop:+--crop "$crop"}
+	done
+done
+((failed == 0)) || grep -E 'AssertionError|error:|Exception|FAILED' "$work/take.log" | head -20 >&2 || true
+exit $failed
