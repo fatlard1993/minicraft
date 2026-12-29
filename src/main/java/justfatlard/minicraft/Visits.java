@@ -120,16 +120,7 @@ public final class Visits {
 	public static void leave(ServerPlayer player) {
 		Session session = Session.of(player);
 		if (session == null) return;
-		MinecraftServer server = player.level().getServer();
-		Home home = session.home();
-		ServerLevel there = server.getLevel(home.dimension());
-		if (there != null) {
-			PandoricalApi.visits().throughDoor(() ->
-				player.teleportTo(there, home.x(), home.y(), home.z(), Set.<Relative>of(), home.yaw(), home.pitch(), true));
-		} else {
-			// The world they came from is gone. Spawn always exists, and beats a sealed workshop.
-			toSpawn(player);
-		}
+		session.home().lead(player);
 		// Crossing out of the workshop finishes the visit as it happens (see Main); finished once only.
 		if (Session.of(player) != null) finish(player, session);
 	}
