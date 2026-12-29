@@ -5,6 +5,15 @@
 	],
 	"group": "Building",
 	"versions": {
+		"0.6.0": [
+			"A town full of miniatures no longer slows the game down: each is drawn as part of the ground it stands on.",
+			"A detailed miniature appears, and the land around it is drawn again, in a fraction of the time.",
+			"A carved miniature is as bright as the real block inside its corners, instead of a tenth darker.",
+			"Miniatures aboard a ship are no longer doubled when she casts off, and doubles left behind go when their part of the world next loads.",
+			"A miniature built of another mod's blocks keeps its design and what is in it while that mod is missing.",
+			"A miniature that gives off light says so on the bench while it is built, and on the card for one standing in the world.",
+			"Crouching with something in hand no longer opens a door in a dream and shuts it again in the same click."
+		],
 		"0.5.9": [
 			"Miniatures standing in structures and miniatures for village loot are switched on and off separately.",
 			"Pebbles, twigs, toadstools, old bones, boulders and leafy branches can lie about in newly explored land."
