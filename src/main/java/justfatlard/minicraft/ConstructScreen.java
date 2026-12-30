@@ -162,13 +162,14 @@ public final class ConstructScreen {
 			: text("minicraft-justfatlard.construct.title", "Miniature");
 		ScreenBuilder screen = new ScreenBuilder(TYPE).size(WIDTH, height).title(title);
 		screen.panel("frame", 0, 0, WIDTH, height, Map.of());
-		screen.text("name", PAD, PAD, Map.of(ComponentType.PROP_TEXT, title, ComponentType.PROP_COLOR, DARK));
+		screen.text("name", PAD, PAD, Map.of(ComponentType.PROP_TEXT, title, ComponentType.PROP_COLOR, DARK,
+			ComponentType.PROP_WRAP_WIDTH, String.valueOf(WIDTH - PAD * 2), ComponentType.PROP_MAX_LINES, "1"));
 		screen.text("heading", PAD, PAD + 12, Map.of(
 			ComponentType.PROP_TEXT, text("minicraft-justfatlard.construct.heading", "Build it full size: %s across, %s deep, %s high",
 				survey.n(), survey.n(), survey.height()),
 			ComponentType.PROP_COLOR, DARK));
 		screen.text("note", PAD, PAD + 24, Map.of(
-			ComponentType.PROP_TEXT, text("minicraft-justfatlard.construct.note", "Runs north, east and up from this block, its south-west corner."),
+			ComponentType.PROP_TEXT, text("minicraft-justfatlard.construct.note", "Runs north, east and up from this block."),
 			ComponentType.PROP_COLOR, GREY));
 		if (lines == 0) {
 			screen.text("line0", PAD, listTop + 4, Map.of(
@@ -178,7 +179,8 @@ public final class ConstructScreen {
 		for (int i = 0; i < listed; i++) {
 			Constructing.Line line = survey.lines().get(i);
 			screen.itemIcon("icon" + i, PAD, listTop + i * ROW, BuiltInRegistries.ITEM.getKey(line.item()).toString(), 1);
-			screen.text("line" + i, PAD + 20, listTop + i * ROW + 4, Map.of(ComponentType.PROP_TEXT, "", ComponentType.PROP_COLOR, DARK));
+			screen.text("line" + i, PAD + 20, listTop + i * ROW + 4, Map.of(ComponentType.PROP_TEXT, "", ComponentType.PROP_COLOR, DARK,
+				ComponentType.PROP_WRAP_WIDTH, String.valueOf(WIDTH - PAD * 2 - 20), ComponentType.PROP_MAX_LINES, "1"));
 		}
 		if (lines > listed) {
 			screen.text("more", PAD, listTop + listed * ROW + 4, Map.of(ComponentType.PROP_TEXT, "", ComponentType.PROP_COLOR, DARK));
@@ -253,7 +255,7 @@ public final class ConstructScreen {
 			Constructing.Line line = lines.get(i);
 			String name = new ItemStack(line.item()).getHoverName().getString();
 			texts.put("line" + i, new String[] {
-				text("minicraft-justfatlard.construct.line", "%s: %s needed, %s carried", name, line.cost(), line.held()),
+				text("minicraft-justfatlard.construct.line", "%s needed, %s carried: %s", line.cost(), line.held(), name),
 				survey.free() || line.enough() ? DARK : RED});
 		}
 		if (shown.lines() > shown.shown() && lines.size() > shown.shown()) {

@@ -124,9 +124,9 @@ public final class MiniatureChoice {
 			Line line = lines.get(i);
 			screen.itemIcon("icon" + i, PAD, listTop + i * ROW, BuiltInRegistries.ITEM.getKey(line.item()).toString(), 1);
 			screen.text("line" + i, PAD + 20, listTop + i * ROW + 4, Map.of(
-				ComponentType.PROP_TEXT, text("minicraft-justfatlard.choice.line", "%s: %s cells (%s whole)",
-					new ItemStack(line.item()).getHoverName().getString(), line.cells(), line.cells() / perBlock),
-				ComponentType.PROP_COLOR, DARK));
+				ComponentType.PROP_TEXT, text("minicraft-justfatlard.choice.line", "%s cells (%s whole): %s",
+					line.cells(), line.cells() / perBlock, new ItemStack(line.item()).getHoverName().getString()),
+				ComponentType.PROP_COLOR, DARK, ComponentType.PROP_WRAP_WIDTH, String.valueOf(WIDTH - PAD * 2 - 20), ComponentType.PROP_MAX_LINES, "1"));
 		}
 		int below = listTop + Math.max(1, shownLines) * ROW;
 		if (lines.size() > SHOWN) {

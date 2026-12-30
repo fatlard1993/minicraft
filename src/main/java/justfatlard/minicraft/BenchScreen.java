@@ -444,7 +444,7 @@ public final class BenchScreen {
 					.prop(ComponentType.PROP_ITEM_ID, BuiltInRegistries.ITEM.getKey(item).toString())
 					.prop(ComponentType.PROP_ITEM_COUNT, "1").build());
 				rows.add(new ComponentBuilder("count" + i, ComponentType.TEXT).pos(20, y + 4)
-					.prop(ComponentType.PROP_TEXT, text("minicraft-justfatlard.bench.material", "%s: %s cells (%s whole)", new ItemStack(item).getHoverName().getString(), cells, blocks))
+					.prop(ComponentType.PROP_TEXT, text("minicraft-justfatlard.bench.material", "%s cells (%s whole): %s", cells, blocks, new ItemStack(item).getHoverName().getString()))
 					.prop(ComponentType.PROP_COLOR, DARK)
 					.prop(ComponentType.PROP_WRAP_WIDTH, String.valueOf(textWidth))
 					.prop(ComponentType.PROP_MAX_LINES, "1").build());
