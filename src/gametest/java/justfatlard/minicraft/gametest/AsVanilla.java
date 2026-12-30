@@ -28,6 +28,11 @@ final class AsVanilla implements AutoCloseable {
 		return new AsVanilla(player, Set.of(Capabilities.BLOCK_CELLS));
 	}
 
+	/** One that cannot be shown a screen either. */
+	static AsVanilla screenless(ServerPlayer player) {
+		return new AsVanilla(player, Set.of(Capabilities.BLOCK_CELLS, Capabilities.SCALED_STRUCTURES, "screens"));
+	}
+
 	private AsVanilla(ServerPlayer player, Set<String> unknown) {
 		this.player = player.getUUID();
 		this.before = capabilities().get(this.player);

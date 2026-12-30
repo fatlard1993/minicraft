@@ -75,6 +75,7 @@ public class BenchBlock extends Block implements EntityBlock {
 		boolean function = !miniature && !loadable && Functions.worksPlaced(stack.getItem());
 		if (!miniature && !loadable && !function) return InteractionResult.TRY_WITH_EMPTY_HAND;
 		if (level instanceof ServerLevel server && player instanceof ServerPlayer user) {
+			if (!BenchScreen.canShow(user)) return InteractionResult.SUCCESS;
 			if (miniature) MiniatureChoice.open(user, server, pos, hand);
 			else if (function) Bench.putFunction(user, server, pos, stack);
 			else Bench.load(user, server, pos, stack);

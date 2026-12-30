@@ -251,11 +251,14 @@ public final class BenchScreen {
 		notices.computeIfPresent(player.getUUID(), (id, notice) -> new Notice(notice.text(), true));
 	}
 
+	/** Whether this player can be shown the bench's screens, told so if not. What went in by hand could not be taken out without them. */
+	static boolean canShow(ServerPlayer player) {
+		return PandoricalApi.hasCapability(player, "screens")
+			|| Bench.say(player, "minicraft-justfatlard.needs_pandorical", "The bench needs the Pandorical mod on your client.");
+	}
+
 	public static void open(ServerPlayer player, ServerLevel level, BlockPos bench) {
-		if (!PandoricalApi.hasCapability(player, "screens")) {
-			Bench.say(player, "minicraft-justfatlard.needs_pandorical", "The bench needs the Pandorical mod on your client.");
-			return;
-		}
+		if (!canShow(player)) return;
 		Ledger.Project project = Ledger.get(level.getServer()).project(Bench.plotOf(level, bench));
 		if (project == null) return;
 		int plot = Bench.plotOf(level, bench);
@@ -280,10 +283,7 @@ public final class BenchScreen {
 	 * screen, when what is loaded is cut again to the size chosen.
 	 */
 	public static void openSizes(ServerPlayer player, ServerLevel level, BlockPos bench) {
-		if (!PandoricalApi.hasCapability(player, "screens")) {
-			Bench.say(player, "minicraft-justfatlard.needs_pandorical", "The bench needs the Pandorical mod on your client.");
-			return;
-		}
+		if (!canShow(player)) return;
 		Ledger.Project project = Ledger.get(level.getServer()).project(Bench.plotOf(level, bench));
 		if (project == null) return;
 		ScreenBuilder screen = sizeScreen(project, notices.remove(player.getUUID()));

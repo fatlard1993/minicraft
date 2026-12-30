@@ -1354,7 +1354,7 @@ public final class Behaviours implements FabricClientGameTest {
 	}
 
 	/** A build cut {@code n} to a side and this high, from its filled cells. */
-	private static Miniature mini(int n, int height, List<Cell> cells) {
+	static Miniature mini(int n, int height, List<Cell> cells) {
 		List<BlockState> palette = new java.util.ArrayList<>();
 		byte[] bytes = new byte[n * height * n];
 		for (Cell cell : cells) {
@@ -1372,7 +1372,7 @@ public final class Behaviours implements FabricClientGameTest {
 	 * Place a miniature on a stone, on a stone floor laid where its build would stand and the air
 	 * above it cleared, with the player stood just in front of it, out of its way.
 	 */
-	private static BlockPos site(TestServerContext server, TestServerConnection connection, ItemStack item, BlockPos stand) {
+	static BlockPos site(TestServerContext server, TestServerConnection connection, ItemStack item, BlockPos stand) {
 		server.runOnServer(s -> {
 			ServerLevel level = s.overworld();
 			for (int x = -1; x <= FULL; x++) for (int z = -FULL; z <= 1; z++) {
@@ -1385,7 +1385,7 @@ public final class Behaviours implements FabricClientGameTest {
 	}
 
 	/** The dialog opened as a sneaking empty-handed right-click opens it. */
-	private static void openDialog(TestServerContext server, TestServerConnection connection, BlockPos at) {
+	static void openDialog(TestServerContext server, TestServerConnection connection, BlockPos at) {
 		sneakUse(server, connection, at, ItemStack.EMPTY, Direction.SOUTH);
 		check(server.computeOnServer(s -> ConstructScreen.openId(connection.getServerPlayer()) != null), "a sneaking empty-handed right-click did not open the dialog");
 	}
@@ -1534,7 +1534,7 @@ public final class Behaviours implements FabricClientGameTest {
 		});
 	}
 
-	private record Cell(int x, int y, int z, BlockState state) {}
+	record Cell(int x, int y, int z, BlockState state) {}
 
 	/** Straight into the box, as a builder would have left it; sized afresh if the last finish ended the project. */
 	private static void build(TestServerContext server, int plot, List<Cell> cells) {

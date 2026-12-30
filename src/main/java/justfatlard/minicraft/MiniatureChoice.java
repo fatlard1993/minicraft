@@ -90,10 +90,6 @@ public final class MiniatureChoice {
 		Optional<Looks> looks = Looks.of(stack);
 		Ledger.Project project = Ledger.get(level.getServer()).project(Bench.plotOf(level, bench));
 		if (looks.isEmpty() || project == null) return;
-		if (!PandoricalApi.hasCapability(player, "screens")) {
-			Bench.edit(player, level, bench, stack);
-			return;
-		}
 		Miniature build = looks.get().off();
 		int to = project.n() == 0 ? build.n() : project.n();
 		List<Line> lines = new ArrayList<>();
