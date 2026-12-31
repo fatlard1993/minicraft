@@ -5,6 +5,10 @@
 	],
 	"group": "Building",
 	"versions": {
+		"0.6.1": [
+			"The bench no longer takes blocks from a player without Pandorical, who has no screen to take them back out.",
+			"The full-size window's lines no longer run off its edge, and a long block name is cut short after the count, not before it."
+		],
 		"0.6.0": [
 			"A town full of miniatures no longer slows the game down: each is drawn as part of the ground it stands on.",
 			"A detailed miniature appears, and the land around it is drawn again, in a fraction of the time.",
