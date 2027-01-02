@@ -7,6 +7,7 @@ import justfatlard.minicraft.Ledger;
 import justfatlard.minicraft.Looks;
 import justfatlard.minicraft.Main;
 import justfatlard.minicraft.Workshop;
+import justfatlard.minicraft.api.MinicraftApi;
 import justfatlard.pandorical.gametest.Smoke;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -101,6 +102,21 @@ public class Seats implements FabricClientGameTest {
 			sit(server, connection, at);
 			context.waitTicks(3);
 			check(seats(server, at) == 1, "the chair stood again could not be sat on");
+
+			// Another mod sits a villager down on a second chair, where the world is then closed on both.
+			server.runOnServer(s -> {
+				ServerLevel level = s.overworld();
+				BlockPos second = at.east(2);
+				justfatlard.minicraft.MiniatureBlock.stand(level, second, item.copy());
+				check(MinicraftApi.isSeat(level, second) && !MinicraftApi.isSeat(level, second.below()), "a chair is not told from the floor");
+				var villager = net.minecraft.world.entity.EntityTypes.VILLAGER.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+				villager.snapTo(second.getX() + 0.5, second.getY(), second.getZ() + 1.5, 90, 0);
+				level.addFreshEntity(villager);
+				check(!MinicraftApi.sit(level, at, villager), "a villager sat down on a chair the player sits on");
+				check(MinicraftApi.sit(level, second, villager) && villager.isPassenger(), "the villager could not sit down");
+				check(!MinicraftApi.sit(level, second, villager), "a chair with somebody on it was given away again");
+				check(villager.getYRot() == 0, "the villager sits facing " + villager.getYRot() + ", not away from the chair's back");
+			});
 		}
 		// Left while sitting: the world comes back with the player stood up and no seat in it.
 		try (TestSingleplayerContext world = save.world.open()) {
@@ -111,6 +127,12 @@ public class Seats implements FabricClientGameTest {
 			check(y >= chair[0].getY(), "back in the world " + (chair[0].getY() - y) + " under the floor the chair stands on");
 			check(world.getServer().computeOnServer(server -> server.overworld().noCollision(world.getConnection().getServerPlayer())), "back in the world stood inside something");
 			check(seats(world.getServer(), chair[0]) == 0, "leaving while sitting left the seat in the world");
+			world.getServer().runOnServer(s -> {
+				var villagers = s.overworld().getEntitiesOfClass(net.minecraft.world.entity.npc.villager.Villager.class, new AABB(chair[0]).inflate(12));
+				check(villagers.size() == 1, villagers.size() + " villagers came back of the one that sat on a chair as the world closed");
+				check(!villagers.getFirst().isPassenger() && s.overworld().noCollision(villagers.getFirst()), "the villager came back still sitting, or stood inside something");
+				check(seats(s.overworld(), chair[0].east(2)) == 0, "the villager's seat was left in the world");
+			});
 		}
 		System.out.println("[minicraft-test] seats passed");
 	}
@@ -159,8 +181,12 @@ public class Seats implements FabricClientGameTest {
 
 	/** The seats at the chair, by their tag. */
 	private static int seats(TestServerContext server, BlockPos at) {
-		return server.computeOnServer(s -> s.overworld().getEntitiesOfClass(Display.BlockDisplay.class, new AABB(at).inflate(1),
-			piece -> piece.entityTags().contains("minicraft_seat") && !((Entity) piece).isRemoved()).size());
+		return server.computeOnServer(s -> seats(s.overworld(), at));
+	}
+
+	private static int seats(ServerLevel level, BlockPos at) {
+		return level.getEntitiesOfClass(Display.BlockDisplay.class, new AABB(at).inflate(0.9),
+			piece -> piece.entityTags().contains("minicraft_seat") && !((Entity) piece).isRemoved()).size();
 	}
 
 	private static void check(boolean holds, String otherwise) {

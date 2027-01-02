@@ -184,6 +184,15 @@ public class MiniatureBlockEntity extends BlockEntity {
 		return function;
 	}
 
+	public boolean isSeat() {
+		return function instanceof Seat.Sitting;
+	}
+
+	/** Sits them down on it; false when it is no seat or is taken. */
+	public boolean sit(net.minecraft.world.entity.LivingEntity who, net.minecraft.server.level.ServerLevel level) {
+		return function instanceof Seat.Sitting seat && seat.sit(who, level, getBlockPos());
+	}
+
 	/** The name it was given at the bench, or null. */
 	public Component name() {
 		return name;

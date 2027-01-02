@@ -12,6 +12,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.DismountHelper;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
@@ -48,18 +49,31 @@ final class Seat extends Display.BlockDisplay {
 
 		@Override
 		public void use(ServerPlayer player, ServerLevel level, BlockPos pos) {
-			if (seat != null && !seat.isRemoved()) return;
+			sit(player, level, pos);
+		}
+
+		boolean isTaken() {
+			return seat != null && !seat.isRemoved();
+		}
+
+		/** Sits somebody down, a player or a mob; false when somebody sits there already, or they could not. */
+		boolean sit(LivingEntity who, ServerLevel level, BlockPos pos) {
+			if (isTaken()) return false;
 			Seat made = new Seat(host, level);
 			made.setPos(pos.getX() + 0.5, pos.getY() + height(host.shape()), pos.getZ() + 0.5);
-			if (!level.addFreshEntity(made)) return;
-			if (!player.startRiding(made)) {
+			if (!level.addFreshEntity(made)) return false;
+			if (!who.startRiding(made)) {
 				made.discard();
-				return;
+				return false;
 			}
 			seat = made;
-			Direction out = facing(host.shape(), player.getYRot());
-			if (out != null) player.forceSetRotation(out.toYRot(), false, 0, false);
+			Direction out = facing(host.shape(), who.getYRot());
+			if (out != null) {
+				who.forceSetRotation(out.toYRot(), false, 0, false);
+				who.setYBodyRot(out.toYRot());
+			}
 			level.playSound(null, pos, SoundEvents.CUSHION_SIT, SoundSource.BLOCKS, 1.0F, 1.0F);
+			return true;
 		}
 
 		@Override
@@ -152,10 +166,13 @@ final class Seat extends Display.BlockDisplay {
 		return level != null ? level : DismountHelper.findSafeDismountLocation(passenger.getType(), passenger.level(), spot.below(), true);
 	}
 
-	/** Not with its chunk. Somebody who leaves while sitting is saved with it, as with any vehicle: see {@link #loaded}. */
+	/**
+	 * Not with its chunk, unless a mob sits on it: a rider is only ever saved with what it rides, and
+	 * would be lost. A player who leaves while sitting is saved with it too: see {@link #loaded}.
+	 */
 	@Override
 	public boolean shouldBeSaved() {
-		return false;
+		return super.shouldBeSaved() && getFirstPassenger() != null && !(getFirstPassenger() instanceof Player);
 	}
 
 	/** Seats come back with somebody who left while sitting, to be got up from at the end of the tick. */

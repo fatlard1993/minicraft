@@ -5,6 +5,7 @@ import justfatlard.minicraft.MiniatureBlockEntity;
 import justfatlard.minicraft.Miniature;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
@@ -101,6 +102,19 @@ public final class MinicraftApi {
 			case EAST -> 3;
 			default -> 0;
 		};
+	}
+
+	/** Whether the miniature at this spot is a seat: one with a cushion in its functional slot. */
+	public static boolean isSeat(Level level, BlockPos pos) {
+		return level.getBlockEntity(pos) instanceof MiniatureBlockEntity miniature && miniature.isSeat();
+	}
+
+	/**
+	 * Sits a mob or a player down on the seat at this spot, as a right-click does: they ride it until
+	 * they {@code stopRiding}, or until it is broken. False when it is no seat, or somebody sits there.
+	 */
+	public static boolean sit(ServerLevel level, BlockPos pos, LivingEntity who) {
+		return level.getBlockEntity(pos) instanceof MiniatureBlockEntity miniature && miniature.sit(who, level);
 	}
 
 	/** The cells of the miniature at this spot, if one stands there with a build to read. */
