@@ -5,6 +5,9 @@
 	],
 	"group": "Building",
 	"versions": {
+		"0.6.3": [
+			"A mob can sit on a miniature seat."
+		],
 		"0.6.2": [
 			"Leaving the workshop, you are back aboard the ship you left from, on the same spot, wherever she has sailed since."
 		],
