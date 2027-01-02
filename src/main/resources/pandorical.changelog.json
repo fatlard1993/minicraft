@@ -5,6 +5,9 @@
 	],
 	"group": "Building",
 	"versions": {
+		"0.6.2": [
+			"Leaving the workshop, you are back aboard the ship you left from, on the same spot, wherever she has sailed since."
+		],
 		"0.6.1": [
 			"The bench no longer takes blocks from a player without Pandorical, who has no screen to take them back out.",
 			"The full-size window's lines no longer run off its edge, and a long block name is cut short after the count, not before it."
